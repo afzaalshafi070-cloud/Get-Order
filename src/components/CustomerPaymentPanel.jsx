@@ -29,7 +29,7 @@ export default function CustomerPaymentPanel({ sessionId, tableId, order, whatsa
     try {
       const { data, error } = await supabase.rpc('customer_submit_payment_claim', { p_session_id: sessionId, p_table_id: tableId, p_order_id: order.id })
       if (error) throw error
-      if (data?.ok) { setMessage('Your payment claim has been sent. The restaurant will verify it.'); await load() }
+      if (data?.ok) { setMessage('Done. Your payment confirmation has been sent to the restaurant.'); await load() }
     } catch (e) { setMessage(e.message || 'Payment claim could not be sent. Please try again.') }
     finally { setBusy(false) }
   }
@@ -55,11 +55,11 @@ export default function CustomerPaymentPanel({ sessionId, tableId, order, whatsa
     {showPayment && <>
       <div style={{ fontWeight: 800, fontSize: 13 }}>Payment: {status.replaceAll('_', ' ')}</div>
       {payment.method_name && <div style={{ fontSize: 12, marginTop: 3 }}>{payment.method_name} · PKR {Number(payment.amount || order.total || 0).toFixed(0)}</div>}
-      {status === 'PAYMENT_PENDING' && <><p style={{ fontSize: 12, margin: '8px 0' }}>After sending the payment to the restaurant, confirm below. This only sends a claim. Staff must verify the transaction.</p><button type="button" disabled={busy} onClick={claim} style={{ width: '100%', border: 0, borderRadius: 8, padding: 10, background: 'var(--brand-primary)', color: 'var(--brand-primary-text)', fontWeight: 800 }}>{busy ? 'Sending…' : "I've Completed Payment"}</button></>}
-      {status === 'PAYMENT_CLAIMED' && <div style={{ fontSize: 12, marginTop: 6 }}>Your claim has been received. Waiting for restaurant verification.</div>}
-      {status === 'REJECTED' && <><div style={{ fontSize: 12, marginTop: 6, color: '#b91c1c' }}>Payment was not confirmed. {payment.rejection_reason || 'Please contact the restaurant.'}</div><button type="button" disabled={busy} onClick={retryPayment} style={{ width: '100%', marginTop: 8, border: '1px solid var(--line)', borderRadius: 8, padding: 9, background: 'var(--paper)', color: 'var(--ink)', fontWeight: 800 }}>Retry Payment</button></>}
-      {status === 'VERIFIED' && <div style={{ fontSize: 12, marginTop: 6, color: '#166534', fontWeight: 700 }}>Payment verified by the restaurant.</div>}
-      {(status === 'PAYMENT_PENDING' || status === 'REJECTED') && (wa ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello, I need help with payment for order ${order.id}.`)}`} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 9, textAlign: 'center', border: '1px solid #dc2626', borderRadius: 8, padding: 9, color: '#b91c1c', fontSize: 12, fontWeight: 800, textDecoration: 'none' }}>Having Trouble With Payment? · WhatsApp</a> : <div style={{ marginTop: 9, padding: 9, border: '1px solid #dc2626', borderRadius: 8, color: '#b91c1c', fontSize: 12 }}>Having Trouble With Payment? Please contact restaurant staff. WhatsApp support number is not configured.</div>)}
+      {status === 'PAYMENT_PENDING' && <><p style={{ fontSize: 12, margin: '8px 0' }}>Once you have sent the money, tap the button below. The restaurant will confirm your payment.</p><button type="button" disabled={busy} onClick={claim} style={{ width: '100%', border: 0, borderRadius: 8, padding: 10, background: 'var(--brand-primary)', color: 'var(--brand-primary-text)', fontWeight: 800 }}>{busy ? 'Sending…' : "I've Sent the Payment"}</button></>}
+      {status === 'PAYMENT_CLAIMED' && <div style={{ fontSize: 12, marginTop: 6 }}>Payment confirmation received. The restaurant is checking it now.</div>}
+      {status === 'REJECTED' && <><div style={{ fontSize: 12, marginTop: 6, color: '#b91c1c' }}>Payment could not be confirmed. {payment.rejection_reason || 'Please contact the restaurant.'}</div><button type="button" disabled={busy} onClick={retryPayment} style={{ width: '100%', marginTop: 8, border: '1px solid var(--line)', borderRadius: 8, padding: 9, background: 'var(--paper)', color: 'var(--ink)', fontWeight: 800 }}>Retry Payment</button></>}
+      {status === 'VERIFIED' && <div style={{ fontSize: 12, marginTop: 6, color: '#166534', fontWeight: 700 }}>Payment successful. The restaurant has verified it.</div>}
+
     </>}
     {isDelivery && <div style={{ marginTop: showPayment ? 12 : 0, paddingTop: showPayment ? 10 : 0, borderTop: showPayment ? '1px solid var(--line)' : 0 }}>
       <div style={{ fontWeight: 800, fontSize: 13 }}>Delivery verification</div>

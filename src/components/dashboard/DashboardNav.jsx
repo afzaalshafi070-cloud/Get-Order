@@ -77,6 +77,14 @@ export default function DashboardNav({ active, onSelect, restaurantName, logoUrl
         </button>
       </motion.aside>
 
+      <div className="dash-mobile-brand" aria-label={restaurantName || t('dash_counter')}>
+        {logoUrl
+          ? <img src={logoUrl} alt="" className="dash-mobile-brand__logo" />
+          : <span className="dash-mobile-brand__logo dash-sidebar__logo--fallback">{(restaurantName || 'R').charAt(0).toUpperCase()}</span>}
+        <span className="dash-mobile-brand__name">{restaurantName || t('dash_counter')}</span>
+        <small>{t('dash_counter')}</small>
+      </div>
+
       <nav className="dash-bottombar" aria-label={t('nav_sections')}>
         {NAV_ITEMS.map(item => (
           <NavButton key={item.id} item={item} variant="bottom" active={active === item.id} onSelect={onSelect} />

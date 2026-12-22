@@ -15,7 +15,11 @@ export default function LogoUploader({ sessionId, existingLogoUrl, onApplied, co
     setError(null)
 
     try {
-      const ext = file.name.split('.').pop()
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+        throw new Error('Please upload a JPG, PNG, WEBP or GIF image.')
+      }
+      if (file.size > 10 * 1024 * 1024) throw new Error('Logo must be 10 MB or smaller.')
+      const ext = file.name.split('.').pop().toLowerCase()
       const path = `${sessionId}/logo-${Date.now()}.${ext}`
 
       const { error: uploadError } = await supabase.storage
@@ -31,15 +35,16 @@ export default function LogoUploader({ sessionId, existingLogoUrl, onApplied, co
       applyTheme(theme)
       applyBrandSurface(theme)
 
-      await supabase.from('sessions')
+      const { error: saveError } = await supabase.from('sessions')
         .update({ logo_url: publicUrl, theme })
         .eq('id', sessionId)
+      if (saveError) throw saveError
 
       setPreview(publicUrl)
       onApplied?.(publicUrl, theme)
     } catch (err) {
       console.error(err)
-      setError("Logo upload nahi ho saka. Dobara koshish karein.")
+      setError(err?.message || "Logo upload nahi ho saka. Dobara koshish karein.")
     } finally {
       setBusy(false)
     }

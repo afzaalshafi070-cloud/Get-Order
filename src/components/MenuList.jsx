@@ -65,6 +65,18 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
 
   return (
     <div style={{ paddingBottom: 140 }}>
+      <div style={{
+        margin: '2px 16px 14px', padding: '11px 14px', borderRadius: 13,
+        display: 'flex', alignItems: 'center', gap: 10,
+        background: 'var(--brand-soft)', border: '1px solid var(--border, var(--line))',
+        color: 'var(--ink)', fontSize: 12, fontWeight: 700,
+      }}>
+        <span aria-hidden="true" style={{
+          width: 30, height: 30, borderRadius: 10, display: 'grid', placeItems: 'center',
+          background: 'var(--brand-primary)', color: 'var(--brand-primary-text)', fontSize: 20, flex: '0 0 auto',
+        }}>+</span>
+        <span>Tap the + ADD button on any item to add it to your order.</span>
+      </div>
       {/* Category pills — the active highlight slides between them (shared layoutId) */}
       <div role="group" aria-label={t('menu_categories_aria')} style={{
         display: 'flex', gap: 8, overflowX: 'auto', padding: '4px 16px 14px',
@@ -216,7 +228,7 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
         display: 'flex', flexDirection: 'column', flex: 1,
         opacity: available ? 1 : 0.55,
       }}>
-        <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'var(--paper-dim)', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', aspectRatio: '1 / 1', background: 'var(--paper-dim)', overflow: 'hidden' }}>
           {item.photo_url ? (
             <motion.img
               variants={imageVariants}
@@ -321,7 +333,7 @@ function Stepper({ qty, label, onAdd, onRemove }) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
               aria-hidden="true"
-            >+</motion.span>
+            >{qty === 0 ? '+ ADD' : '+'}</motion.span>
           )}
         </AnimatePresence>
       </motion.button>
@@ -330,7 +342,7 @@ function Stepper({ qty, label, onAdd, onRemove }) {
 }
 
 const qtyBtn = {
-  width: 28, height: 28, borderRadius: 8, border: '1px solid var(--border, var(--line))',
-  background: 'var(--surface)', fontWeight: 800, fontSize: 16, cursor: 'pointer',
-  display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink)',
+  width: qty > 0 ? 36 : 62, height: 42, borderRadius: 12, border: '1px solid var(--border, var(--line))',
+  background: 'var(--surface)', fontWeight: 900, fontSize: 18, cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink)', whiteSpace: 'nowrap',
 }

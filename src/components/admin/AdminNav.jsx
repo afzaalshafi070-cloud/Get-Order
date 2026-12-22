@@ -10,6 +10,7 @@ export const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4h6v5h-6zM4 20h6v-5H4z' },
   { id: 'restaurants', label: 'Restaurants', icon: 'M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1' },
   { id: 'branches', label: 'Branch Requests', icon: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
+  { id: 'reviews', label: 'Reviews', icon: 'M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' },
   { id: 'add', label: 'Add Restaurant', icon: 'M12 5v14M5 12h14' },
   { id: 'codes', label: 'Activation Codes', icon: 'M4 4h16v6H4zM4 14h16v6H4z' },
   { id: 'payments', label: 'Payments', icon: 'M3 6h18v12H3zM3 10h18' },
@@ -22,7 +23,7 @@ export const ADMIN_NAV = [
  * AdminNav — sidebar on desktop (collapsible, state remembered), horizontal
  * scrolling section bar on phones and tablets. Both render; CSS shows one.
  */
-export default function AdminNav({ active, onSelect, title = 'Table Order', subtitle = 'Control Center' }) {
+export default function AdminNav({ active, onSelect, title = 'Get Order', subtitle = 'Control Center' }) {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSE_KEY) === '1' } catch { return false }
   })
