@@ -342,7 +342,7 @@ function Stepper({ qty, label, onAdd, onRemove }) {
 }
 
 const qtyBtn = {
-  width: qty > 0 ? 36 : 62, height: 42, borderRadius: 12, border: '1px solid var(--border, var(--line))',
+  width: 36, height: 42, borderRadius: 12, border: '1px solid var(--border, var(--line))',
   background: 'var(--surface)', fontWeight: 900, fontSize: 18, cursor: 'pointer',
   display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink)', whiteSpace: 'nowrap',
 }
