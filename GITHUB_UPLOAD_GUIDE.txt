@@ -1,0 +1,13 @@
+GET ORDER - GITHUB UPLOAD
+
+This ZIP contains the complete project with package.json and index.html at the archive root.
+
+To replace the GitHub repository:
+1. Extract this ZIP on your computer.
+2. Open the extracted project folder (the folder containing package.json and index.html).
+3. Upload/replace the repository contents from this folder at the ROOT of the GitHub repository. Do not upload the outer ZIP or create an extra nested project folder.
+4. Keep the existing Supabase project and its database. Do not run SQL files unless a separate migration instruction specifically says to.
+5. Cloudflare Pages settings for this Vite project: Root directory blank (repository root), Build command: npm run build, Build output directory: dist.
+6. Make sure the existing VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables remain configured in Cloudflare Pages.
+
+Important: this source package has not passed a fresh production build in this environment because dependency installation timed out. Verify the Cloudflare build log after pushing. Do not delete the existing deployment until the new one is confirmed working.
