@@ -1,0 +1,73 @@
+/* Brand Book & Printables — screen styles */
+.bb-root { display: flex; flex-direction: column; gap: 14px; }
+.bb-head { display: flex; flex-direction: column; gap: 4px; }
+.bb-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--ink, #1f1b16); }
+.bb-sub { margin: 0; font-size: 13px; color: var(--muted, #6b6258); }
+
+.bb-tabs { display: flex; gap: 6px; padding: 6px; background: var(--paper-dim, #f5f5f4); border-radius: 14px; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.bb-tabs button { border: none; border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--paper, #fff); color: var(--ink, #1f1b16); }
+.bb-tabs button.on { background: var(--brand-primary, #e2a13a); color: var(--brand-primary-text, #111); }
+
+.bb-warn { padding: 10px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+
+.bb-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 900px) { .bb-grid { grid-template-columns: 320px minmax(0, 1fr); } }
+
+.bb-preview-col { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 100%; }
+.bb-preview { position: relative; overflow: hidden; border-radius: 14px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.12); border: 1px solid var(--line, #e7e2da); max-width: 100%; }
+.bb-note { margin: 0; font-size: 12px; color: var(--muted, #6b6258); line-height: 1.4; }
+.bb-error { color: #b91c1c; font-weight: 700; }
+
+.bb-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bb-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bb-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink, #1f1b16); min-width: 0; }
+.bb-field > span { font-weight: 700; }
+.bb-field input:not([type="color"]), .bb-field textarea, .bb-field select {
+  width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line, #d9d3c9); background: var(--surface-elevated, #fff); color: var(--ink, #1f1b16); font-size: 14px; font-family: inherit;
+}
+.bb-field select:disabled { opacity: 0.6; }
+.bb-field input[type="color"] { width: 44px; height: 36px; padding: 0; border: none; background: none; cursor: pointer; }
+.bb-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bb-muted { color: var(--muted, #6b6258); font-size: 12px; font-weight: 400; }
+.bb-link { border: none; background: none; color: var(--brand-deep, #7a4d00); font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
+
+.bb-layouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 520px) { .bb-layouts { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.bb-layout { border: 1px solid var(--line, #d9d3c9); background: var(--surface-elevated, #fff); color: var(--ink, #1f1b16); border-radius: 10px; padding: 8px 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.bb-layout.on { border-color: var(--brand-primary, #e2a13a); box-shadow: inset 0 0 0 2px var(--brand-primary, #e2a13a); }
+
+.bb-print { border: none; border-radius: 12px; padding: 11px 16px; background: var(--brand-primary, #e2a13a); color: var(--brand-primary-text, #111); font-size: 14px; font-weight: 800; cursor: pointer; }
+.bb-print:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* QR frame: always white so phones can scan it on any colour */
+.bb-qr-box { background: #ffffff; border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
+.bb-qr-box svg { display: block; }
+
+/* Print-only pieces stay hidden on screen */
+.bb-print-root { display: none; }
+
+@media print {
+  /* A4 portrait, zero margins. Every sheet is exactly one page: no zoom, no transform, no rotation. */
+  @page { size: A4 portrait; margin: 0; }
+
+  /* The dashboard uses fixed heights and hidden overflow. Release them for print. */
+  html, body, #root { height: auto !important; min-height: 0 !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body > *:not(.bb-print-root) { display: none !important; }
+
+  .bb-print-root { display: block !important; position: absolute; left: 0; top: 0; width: 210mm; margin: 0; padding: 0; }
+  .bb-print-root, .bb-print-root * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* One page per sheet. Break after each page except the last. */
+  .bb-page { width: 210mm; height: 297mm; overflow: hidden; box-sizing: border-box; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }
+  .bb-page:last-child { page-break-after: auto; break-after: auto; }
+
+  /* Card sheet: strict grid of true-size cards, spare space spread evenly around them */
+  .bb-sheet-cards { display: grid; width: 210mm; height: 297mm; box-sizing: border-box; justify-content: space-evenly; align-content: space-evenly; overflow: hidden; }
+  .bb-card-cell { overflow: hidden; box-sizing: border-box; break-inside: avoid; page-break-inside: avoid; }
+
+  /* Sticker sheet: 2 columns x 3 rows, each cell 105 x 99 mm */
+  .bb-sheet-stickers { display: grid; width: 210mm; height: 297mm; box-sizing: border-box; grid-template-columns: 105mm 105mm; grid-template-rows: 99mm 99mm 99mm; overflow: hidden; }
+  .bb-cell-stickers { position: relative; width: 105mm; height: 99mm; overflow: hidden; box-sizing: border-box; }
+
+  .bb-center { display: flex; align-items: center; justify-content: center; }
+}
