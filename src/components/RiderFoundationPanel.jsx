@@ -82,11 +82,11 @@ export default function RiderFoundationPanel({ sessionId, restaurantId }) {
   }
 
   return (
-    <div style={{ padding: '4px 0' }}>
+    <div className="rider-foundation-panel" style={{ padding: '4px 0', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
       <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 12, padding: 12, marginBottom: 14, fontSize: 13, color: '#1e3a8a', lineHeight: 1.45 }}>
         <b>Rider App:</b> Counter par rider ki basic detail + PIN fill karein. Save karte hi permanent login link banega. Link WhatsApp par bhej dein. Link ki expiry nahi hai, sirf Counter se Delete/Regenerate hone par band hota hai.
       </div>
-      <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--line)', borderRadius: 12, padding: 14, marginBottom: 14 }}>
+      <div style={{ background: 'var(--surface, #fff)', border: '1px solid var(--line)', borderRadius: 12, padding: 14, marginBottom: 14, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
         <div style={{ fontWeight: 800, marginBottom: 8 }}>Add Rider <InfoTip helpKey="help_add_rider" /></div>
         <div style={{ display: 'grid', gap: 8 }}>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Full name" style={inp} />
@@ -101,7 +101,7 @@ export default function RiderFoundationPanel({ sessionId, restaurantId }) {
       <div style={{ display: 'grid', gap: 9 }}>
         {riders.map(r => {
           const link = r.link_token ? `${baseUrl}/rider/${restaurantId}/${r.link_token}` : ''
-          return <div key={r.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12, background: 'var(--surface, #fff)' }}>
+          return <div key={r.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12, background: 'var(--surface, #fff)', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               {r.photo_url ? <img src={r.photo_url} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--brand-soft)', display: 'grid', placeItems: 'center', fontWeight: 900 }}>{(r.full_name || 'R')[0]}</div>}
               <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 800 }}>{r.full_name}</div><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{r.phone}{r.primary_area ? ` · ${r.primary_area}` : ''}</div><div style={{ fontSize: 11, fontWeight: 800, marginTop: 3 }}>{r.duty_status} · {r.deliveries_completed_count || 0} deliveries{r.avg_rating != null ? ` · ★ ${r.avg_rating}` : ''}</div></div>
@@ -113,7 +113,7 @@ export default function RiderFoundationPanel({ sessionId, restaurantId }) {
               <button type="button" onClick={() => regenerate(r.id)} style={miniBtn}>Regenerate</button>
               <button type="button" onClick={() => deactivate(r.id)} style={{ ...miniBtn, color: '#b91c1c' }}>Deactivate</button>
             </div>
-            {link && <div style={{ marginTop: 7, fontSize: 10, color: '#78716c', wordBreak: 'break-all' }}>{link}</div>}
+            {link && <div style={{ marginTop: 7, fontSize: 10, color: '#78716c', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{link}</div>}
           </div>
         })}
         {riders.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Abhi koi rider nahi.</div>}
