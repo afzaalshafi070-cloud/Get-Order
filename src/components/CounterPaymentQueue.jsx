@@ -43,8 +43,38 @@ export default function CounterPaymentQueue({ session, orders = [] }) {
     try {
       const { data, error } = await supabase.rpc('staff_review_payment', { p_session_id: session.id, p_tab_secret: secret, p_order_id: claim.order_id, p_decision: decision, p_reason: reason })
       if (error) throw error
-      if (decision === 'VERIFY' && data?.delivery_pin) setPins(p => ({ ...p, [claim.order_id]: { pin_status: 'ACTIVE', delivery_pin: data.delivery_pin } }))
-      setMessage(decision === 'VERIFY' ? 'Payment verified.' : 'Payment rejected and reason recorded.')
+      if (decision === 'VERIFY' && claim.fulfillment === 'delivery') {
+        // The review RPC normally issues the PIN atomically. Read it back
+        // from the authoritative encrypted record so the counter always sees it.
+        let pinView = null
+        const readPin = async () => {
+          const result = await supabase.rpc('staff_get_delivery_pin', {
+            p_session_id: session.id, p_tab_secret: secret, p_order_id: claim.order_id
+          })
+          if (result.error) throw result.error
+          return result.data
+        }
+        pinView = await readPin()
+        if (!pinView?.delivery_pin && ['NOT_ISSUED','EXPIRED','LOCKED','NOT_RECOVERABLE'].includes(pinView?.pin_status)) {
+          try {
+            await supabase.rpc('staff_issue_delivery_pin', {
+              p_session_id: session.id, p_tab_secret: secret, p_order_id: claim.order_id,
+              p_regenerate: ['EXPIRED','LOCKED','NOT_RECOVERABLE'].includes(pinView?.pin_status)
+            })
+          } catch (issueError) {
+            console.warn('Delivery PIN recovery:', issueError?.message || issueError)
+          }
+          pinView = await readPin()
+        }
+        if (pinView) setPins(p => ({ ...p, [claim.order_id]: pinView }))
+        if (!pinView?.delivery_pin) {
+          setMessage('Payment verified, lekin Delivery PIN retrieve nahi hua. Queue refresh karke dobara check karein.')
+        } else {
+          setMessage('Payment verified. Delivery PIN counter par show ho raha hai.')
+        }
+      } else {
+        setMessage(decision === 'VERIFY' ? 'Payment verified.' : 'Payment rejected and reason recorded.')
+      }
       await load()
     } catch (e) { setMessage(e.message || 'Payment review failed.') }
     finally { setBusyId('') }
