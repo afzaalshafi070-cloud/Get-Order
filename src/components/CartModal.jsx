@@ -40,6 +40,8 @@ export default function CartModal({
   const [customerName, setCustomerName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
+  const [customerLocation, setCustomerLocation] = useState(null)
+  const [locationBusy, setLocationBusy] = useState(false)
   const [areaName, setAreaName] = useState(defaultAreaName || '')
   const [formError, setFormError] = useState(null)
   // Default: prefer cash when available, else online if enabled
@@ -69,6 +71,22 @@ export default function CartModal({
     }
   }, [areaName, mode, areas])
 
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) { setFormError('Is device/browser par location available nahi. Address manually enter karein.'); return }
+    setLocationBusy(true); setFormError(null)
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setCustomerLocation({ lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy })
+        setLocationBusy(false)
+      },
+      error => {
+        setLocationBusy(false)
+        setFormError(error.code === 1 ? 'Location permission allow karein, ya address manually enter karein.' : 'Current location nahi mil saki. Address manually enter karein.')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+    )
+  }
+
   const placeOrder = () => {
     if (paymentMethod === 'online' && !selectedOnlineMethod) { setFormError('Please select an available online payment method, or choose cash.'); return }
     if (!takeawayFlow) {
@@ -90,6 +108,8 @@ export default function CartModal({
         phone: phone.trim(),
         address: address.trim(),
         areaName,
+        customerLat: customerLocation?.lat ?? null,
+        customerLng: customerLocation?.lng ?? null,
         deliveryCharge,
         paymentMethod,
         paymentMethodId: selectedPaymentMethodId,
@@ -223,6 +243,10 @@ export default function CartModal({
             <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="03xx-xxxxxxx" style={{ ...inputStyle, marginBottom: 8 }} inputMode="tel" />
             <label style={labelStyle}>{t('cart_address_req')}</label>
             <input value={address} onChange={e => setAddress(e.target.value)} placeholder={t('cart_house')} style={{ ...inputStyle, marginBottom: 8 }} />
+            <button type="button" onClick={useCurrentLocation} disabled={locationBusy} style={{ width: '100%', marginBottom: 8, padding: '10px 12px', borderRadius: 10, border: '1px solid var(--sky)', background: 'var(--surface)', color: 'var(--sky)', fontWeight: 800, fontSize: 13, opacity: locationBusy ? .6 : 1 }}>
+              {locationBusy ? 'Getting current location…' : customerLocation ? '✓ Current location attached' : '📍 Share my current location'}
+            </button>
+            {customerLocation && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>GPS location attached. Address remains required for delivery details.</div>}
             <label style={labelStyle}>{t('cart_area_req')}</label>
             {defaultAreaName ? (
               <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--sky)', fontWeight: 800 }}>
