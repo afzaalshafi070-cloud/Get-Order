@@ -645,7 +645,7 @@ function PinChangeSection({ session }) {
 function Section({ title, help, children }) {
   return (
     <section style={{
-      background: 'var(--surface-elevated, #fff)', border: '1px solid var(--line, #e7e5e4)', borderRadius: 14, padding: 16, marginBottom: 12,
+      background: 'var(--surface-elevated, #fff)', border: '1px solid var(--line, #e7e5e4)', borderRadius: 14, padding: 16, marginBottom: 12, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box',
     }}>
       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 12 }}>{title}{help && <InfoTip helpKey={help} />}</div>
       {children}
