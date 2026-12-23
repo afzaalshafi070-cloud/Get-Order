@@ -576,11 +576,19 @@ export default function CounterDashboard() {
 
     await supabase
       .from('alerts')
-      .update({
-        resolved: true
-      })
+      .update({ resolved: true })
       .eq('session_id', session.id)
       .eq('table_id', tableId)
+  }
+
+  const resolveSingleAlert = async alertId => {
+    if (!session?.id || !alertId) return
+    const { error } = await supabase
+      .from('alerts')
+      .update({ resolved: true, resolved_at: new Date().toISOString() })
+      .eq('session_id', session.id)
+      .eq('id', alertId)
+    if (error) console.error('Could not resolve service request:', error)
   }
 
   // ============================================================
@@ -823,6 +831,27 @@ export default function CounterDashboard() {
         <>
         <CounterPaymentQueue session={session} orders={activeOrders} />
         <ShiftStats orders={orders} />
+
+        {alerts.length > 0 && (
+          <section aria-label="Customer service requests" style={{ margin: '12px 16px 4px', padding: 14, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--paper)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+              <strong style={{ fontSize: 15 }}>Customer requests</strong>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>{alerts.length} waiting</span>
+            </div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {alerts.map(item => (
+                <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 12px', borderRadius: 9, background: 'var(--paper-dim)', border: '1px solid var(--line)' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{locationLabel(item.table_id)} · {{ waiter: 'Waiter needed', water: 'Water requested', bill: 'Bill requested' }[item.type] || 'Customer request'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{new Date(item.created_at).toLocaleTimeString()}</div>
+                  </div>
+                  <button type="button" onClick={() => resolveSingleAlert(item.id)} style={{ flex: '0 0 auto', border: 0, borderRadius: 8, padding: '8px 12px', background: 'var(--brand-primary)', color: 'var(--brand-primary-text)', fontWeight: 700 }}>Done</button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div
           className="order-grid"
           style={{
