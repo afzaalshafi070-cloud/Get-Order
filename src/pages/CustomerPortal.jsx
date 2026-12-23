@@ -437,7 +437,7 @@ export default function CustomerPortal() {
     const { error } = await supabase.rpc('customer_raise_alert', {
       p_session_id: sessionId,
       p_table_id: tableId,
-      p_alert_type: type,
+      p_type: type,
     })
     if (error) {
       const m = error.message || ''
