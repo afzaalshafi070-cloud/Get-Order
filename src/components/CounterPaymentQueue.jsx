@@ -22,7 +22,9 @@ export default function CounterPaymentQueue({ session, orders = [] }) {
       const { data: pin } = await supabase.rpc('staff_get_delivery_pin', { p_session_id: session.id, p_tab_secret: secret, p_order_id: o.id })
       return [o.id, pin || null]
     }))
-    setPins(Object.fromEntries(pairs))
+    // Keep a PIN already issued during verification even if the order list
+    // temporarily omits that order or the read RPC returns no row.
+    setPins(previous => ({ ...previous, ...Object.fromEntries(pairs.filter(([, pin]) => pin)) }))
   }, [session?.id, secret, deliveryOrderKey])
   useEffect(() => {
     if (!session?.id) return
@@ -55,6 +57,11 @@ export default function CounterPaymentQueue({ session, orders = [] }) {
           return result.data
         }
         pinView = await readPin()
+        // staff_review_payment is the source that creates the original 5-digit OTP.
+        // Use its returned PIN immediately instead of depending only on a second read.
+        if (!pinView?.delivery_pin && data?.delivery_pin) {
+          pinView = { ...(pinView || {}), delivery_pin: data.delivery_pin, pin_status: 'ACTIVE' }
+        }
         if (!pinView?.delivery_pin && ['NOT_ISSUED','EXPIRED','LOCKED','NOT_RECOVERABLE'].includes(pinView?.pin_status)) {
           try {
             await supabase.rpc('staff_issue_delivery_pin', {
