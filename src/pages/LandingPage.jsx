@@ -635,7 +635,6 @@ export default function LandingPage() {
             <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
               <Link to="/dashboard?mode=register" style={{ color: 'var(--lux-gold-bright)', textDecoration: 'none', fontWeight: 700 }}>Register Restaurant</Link>
               <Link to="/dashboard?mode=login" style={{ color: 'var(--lux-muted)', textDecoration: 'none' }}>Counter Login</Link>
-              <Link to="/admin" style={{ color: 'var(--lux-muted)', textDecoration: 'none' }}>Admin Control Center</Link>
             </div>
           </div>
         </footer>
