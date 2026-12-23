@@ -202,7 +202,8 @@ export default function OrderCard({
           <button
             onClick={() => onServe(order)}
             style={{
-              flex: 1,
+              flex: '1 1 120px',
+              minWidth: 120,
               background: 'var(--ink)',
               color: '#fff',
               border: 'none',
@@ -216,7 +217,9 @@ export default function OrderCard({
           </button>
         )}
         {order.status === 'cooking' && order.prep_ready_at && (
-          <OrderTimer readyAt={order.prep_ready_at} compact />
+          <span style={{ flex: '0 0 auto', display: 'inline-flex', minWidth: 'max-content' }}>
+            <OrderTimer readyAt={order.prep_ready_at} compact />
+          </span>
         )}
         {order.status === 'served' && !order.paid_at && (
           <>
