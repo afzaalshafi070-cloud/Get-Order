@@ -83,14 +83,15 @@ export default function DeliveryAreas({ sessionId }) {
           Area add karein aur uske liye delivery charge set karein (e.g., Gulshan = 100 PKR).
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12, width: '100%', minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12, width: '100%', minWidth: 0 }}>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g., Gulshan, Johar, DHA"
             onKeyDown={e => e.key === 'Enter' && add()}
             style={{
-              flex: 1,
+              flex: '1 1 150px',
+              width: '100%',
               minWidth: 0,
               boxSizing: 'border-box',
               border: '1px solid var(--line)',
@@ -102,7 +103,7 @@ export default function DeliveryAreas({ sessionId }) {
         </div>
 
         {/* FIX #3: Add delivery charge input */}
-        <div style={{ display: 'flex', gap: 8, width: '100%', minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%', minWidth: 0 }}>
           <input
             type="number"
             min="0"
@@ -133,7 +134,9 @@ export default function DeliveryAreas({ sessionId }) {
               padding: '10px 16px',
               fontWeight: 700,
               opacity: busy || !name.trim() ? 0.5 : 1,
-              minWidth: 100
+              minWidth: 0,
+              flex: '0 1 110px',
+              width: '100%'
             }}
           >
             Add Area
