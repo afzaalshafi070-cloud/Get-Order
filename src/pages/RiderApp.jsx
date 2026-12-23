@@ -377,7 +377,11 @@ export default function RiderApp() {
   }
 
 
-  const mapsUrl = (o) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.customer_address || '')}&travelmode=driving`
+  const mapsUrl = (o) => {
+    const hasGps = o.customer_lat != null && o.customer_lng != null && Number.isFinite(Number(o.customer_lat)) && Number.isFinite(Number(o.customer_lng))
+    const destination = hasGps ? `${o.customer_lat},${o.customer_lng}` : (o.customer_address || '')
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`
+  }
   // WhatsApp targets the CUSTOMER number (the original linked the rider's own number).
   const toWa = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '92')
   const onDuty = Boolean(rider && rider.duty_status !== 'OFF_DUTY')
