@@ -367,20 +367,44 @@ export default function CounterDashboard() {
   useEffect(() => {
     if (!session?.id) return undefined
 
+    let consecutiveDenied = 0
+    let stopped = false
     const beat = async () => {
-      const { data } = await supabase.rpc('staff_heartbeat', {
-        p_session_id: session.id,
-        p_tab_secret: getOrCreateTabSecret(),
-      })
-      if (data !== true) {
-        setSession(null)
+      try {
+        const { data, error } = await supabase.rpc('staff_heartbeat', {
+          p_session_id: session.id,
+          p_tab_secret: getOrCreateTabSecret(),
+        })
+        if (stopped) return
+        // Network/auth transport errors are transient. Never log staff out
+        // unless the server explicitly confirms that the lease is invalid.
+        if (error) {
+          console.warn('Staff heartbeat temporarily unavailable:', error.message || error)
+          return
+        }
+        if (data === true) {
+          consecutiveDenied = 0
+          return
+        }
+        if (data === false) {
+          consecutiveDenied += 1
+          if (consecutiveDenied >= 2) setSession(current => current?.id === session.id ? null : current)
+        }
+      } catch (error) {
+        console.warn('Staff heartbeat failed temporarily:', error?.message || error)
       }
     }
 
     beat()
     const timer = window.setInterval(beat, HEARTBEAT_MS)
+    const onVisible = () => { if (document.visibilityState === 'visible') beat() }
+    document.addEventListener('visibilitychange', onVisible)
 
-    return () => window.clearInterval(timer)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [session?.id])
 
   // ============================================================
