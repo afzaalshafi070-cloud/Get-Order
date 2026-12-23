@@ -81,7 +81,7 @@ export default function CartModal({
       },
       error => {
         setLocationBusy(false)
-        setFormError(error.code === 1 ? 'Location permission allow karein, ya address manually enter karein.' : 'Current location nahi mil saki. Address manually enter karein.')
+        setFormError(error.code === 1 ? 'Chrome ne location permission block ki hui hai. Address bar ke left site icon par tap karein → Permissions → Location → Allow, phir dobara try karein.' : error.code === 2 ? 'Phone ki location/GPS ON karein aur dobara try karein. Address manually bhi enter kar sakte hain.' : 'Location milne mein waqt lag gaya. Dobara try karein ya address manually enter karein.')
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     )

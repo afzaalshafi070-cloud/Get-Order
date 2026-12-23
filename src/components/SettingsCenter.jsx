@@ -375,7 +375,7 @@ export default function SettingsCenter({
 
       {section === 'language' && (
         <Section title={t('set_lang_title')}>
-          <p style={{ fontSize: 13, color: '#78716c', marginTop: 0 }}>{t('set_lang_sub')}</p>
+          <p style={{ fontSize: 13, color: '#78716c', marginTop: 0, overflowWrap: 'anywhere' }}>{t('set_lang_sub')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 140px), 1fr))', gap: 8 }}>
             {LANGUAGES.map(l => (
               <button
@@ -464,7 +464,7 @@ export default function SettingsCenter({
             <DeliveryAreas
               sessionId={session.id}
             />
-            <div style={{ marginTop: 24, borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+            <div style={{ marginTop: 24, borderTop: '1px solid var(--line)', paddingTop: 16, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Riders &amp; Live GPS Tracking</div>
               {hasFeature(planInfo, 'rider_portal') ? (
                 <RiderFoundationPanel
@@ -645,7 +645,7 @@ function PinChangeSection({ session }) {
 function Section({ title, help, children }) {
   return (
     <section style={{
-      background: 'var(--surface-elevated, #fff)', border: '1px solid var(--line, #e7e5e4)', borderRadius: 14, padding: 16, marginBottom: 12,
+      background: 'var(--surface-elevated, #fff)', border: '1px solid var(--line, #e7e5e4)', borderRadius: 14, padding: 16, marginBottom: 12, width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box', width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box',
     }}>
       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 12 }}>{title}{help && <InfoTip helpKey={help} />}</div>
       {children}
