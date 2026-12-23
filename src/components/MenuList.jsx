@@ -34,6 +34,9 @@ const imageVariants = {
 export default function MenuList({ items, deals = [], mood = null, cart, onAdd, onRemove }) {
   const { t } = useT()
   const [activeCategory, setActiveCategory] = useState('All')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [favoriteIds, setFavoriteIds] = useState([])
+  const toggleFavorite = (id) => setFavoriteIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
 
   const categories = useMemo(() => {
     const cats = [...new Set((items || []).map(i => i.category))]
@@ -54,6 +57,9 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
   const visibleItems = activeCategory === 'All' || activeCategory === 'Deals'
     ? (activeCategory === 'Deals' ? [] : items)
     : (items || []).filter(i => i.category === activeCategory)
+  const query = searchTerm.trim().toLowerCase()
+  const filteredItems = (visibleItems || []).filter(item => !query || `${item.name || ''} ${item.description || ''} ${item.category || ''}`.toLowerCase().includes(query))
+  const filteredDeals = moodDeals.filter(deal => !query || `${deal.name || ''} ${deal.description || ''}`.toLowerCase().includes(query))
 
   if ((!items || items.length === 0) && deals.length === 0) {
     return (
@@ -65,6 +71,12 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
 
   return (
     <div style={{ paddingBottom: 140 }}>
+      <div style={{ padding: '8px 16px 14px' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 14, background: 'var(--surface)', border: '1px solid var(--line)', boxShadow: '0 3px 12px rgba(0,0,0,.08)' }}>
+          <span aria-hidden="true" style={{ fontSize: 19, color: 'var(--text-muted)' }}>⌕</span>
+          <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search menu items" aria-label="Search menu items" style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'var(--ink)', fontSize: 14 }} />
+        </label>
+      </div>
       {/* Category pills — the active highlight slides between them (shared layoutId) */}
       <div role="group" aria-label={t('menu_categories_aria')} style={{
         display: 'flex', gap: 8, overflowX: 'auto', padding: '4px 16px 14px',
@@ -113,7 +125,7 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {moodDeals.map((deal, i) => {
+            {filteredDeals.map((deal, i) => {
               const cartKey = `deal:${deal.id}`
               const qty = cart[cartKey]?.qty || 0
               return (
@@ -174,14 +186,16 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
       )}
 
       {/* Photo-forward 2-column grid for regular items */}
-      {visibleItems.length > 0 && (
+      {filteredItems.length > 0 && (
         <div className="menu-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, padding: '0 16px' }}>
-          {visibleItems.map((item, idx) => (
+          {filteredItems.map((item, idx) => (
             <MenuCard
               key={item.id}
               item={item}
               index={idx}
               qty={cart[item.id]?.qty || 0}
+              favorite={favoriteIds.includes(item.id)}
+              onToggleFavorite={() => toggleFavorite(item.id)}
               onAdd={() => onAdd(item)}
               onRemove={() => onRemove(item)}
             />
@@ -192,7 +206,7 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
   )
 }
 
-function MenuCard({ item, qty, index, onAdd, onRemove }) {
+function MenuCard({ item, qty, index, favorite, onToggleFavorite, onAdd, onRemove }) {
   const { lang } = useT()
   const name = itemName(item, lang)
   const soldOut = item.stock_quantity != null && Number(item.stock_quantity) <= 0
@@ -222,8 +236,9 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
         }
       }}
       style={{
-        background: 'var(--surface)', borderRadius: 14, overflow: 'hidden',
+        background: 'var(--surface)', borderRadius: 17, overflow: 'hidden',
         border: '1px solid var(--border, var(--line))',
+        boxShadow: '0 5px 16px rgba(0,0,0,.12)',
         display: 'flex', flexDirection: 'column',
         cursor: available ? 'pointer' : 'default',
         outlineOffset: 3,
@@ -246,6 +261,7 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
           ) : (
             <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 28 }}>🍽</div>
           )}
+          <button type="button" onClick={event => { event.stopPropagation(); onToggleFavorite() }} aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite} style={{ position: 'absolute', top: 9, right: 9, width: 34, height: 34, border: '1px solid rgba(255,255,255,.75)', borderRadius: '50%', background: 'rgba(255,255,255,.96)', color: favorite ? '#dc3545' : '#7b8490', display: 'grid', placeItems: 'center', fontSize: 20, lineHeight: 1, boxShadow: '0 2px 8px rgba(0,0,0,.18)', cursor: 'pointer' }}>{favorite ? '♥' : '♡'}</button>
           {item.badge && (
             <span style={{
               position: 'absolute', top: 8, left: 8, background: 'var(--brand-primary)',
@@ -254,7 +270,7 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
             }}>{item.badge}</span>
           )}
         </div>
-        <div style={{ padding: '10px 10px 12px', display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+        <div style={{ padding: '11px 10px 12px', display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }}>
           <div style={{ fontWeight: 750, fontSize: 14, lineHeight: 1.3, color: 'var(--ink)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{name}</div>
           {item.description && (
             <div style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--text-muted)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -301,14 +317,15 @@ function Stepper({ qty, label, onAdd, onRemove }) {
         whileTap={{ scale: 0.96 }}
         onClick={handleAdd}
         style={{
-          minWidth: 68,
-          height: 34,
-          padding: '0 11px',
-          borderRadius: 9,
+          width: '100%',
+          minWidth: 0,
+          height: 42,
+          padding: '0 8px',
+          borderRadius: 11,
           border: '1px solid var(--brand-primary)',
-          background: 'var(--surface)',
-          color: 'var(--brand-primary-dark, var(--brand-primary))',
-          fontWeight: 700,
+          background: 'var(--brand-primary)',
+          color: 'var(--brand-primary-text)',
+          fontWeight: 800,
           fontSize: 12,
           letterSpacing: '0.01em',
           cursor: 'pointer',
@@ -320,7 +337,7 @@ function Stepper({ qty, label, onAdd, onRemove }) {
         }}
       >
         <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>+</span>
-        <span>{justAdded ? 'Added' : (t('menu_add') || 'Add')}</span>
+        <span>{justAdded ? 'Added' : 'Add to Cart'}</span>
       </motion.button>
     )
   }
