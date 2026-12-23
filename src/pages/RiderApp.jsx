@@ -534,7 +534,7 @@ export default function RiderApp() {
           disabled={busy || dutyLocked}
           onToggle={(next) => setDuty(next ? 'AVAILABLE' : 'OFF_DUTY')}
           label={onDuty ? 'On duty' : 'Off duty'}
-          meta={`Status: ${rider?.duty_status || '—'}${rider?.primary_area ? ` · ${rider.primary_area}` : ''}`}
+          meta={`Area: ${rider?.primary_area || 'Not set'} · Status: ${rider?.duty_status || '—'}`}
         />
 
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
