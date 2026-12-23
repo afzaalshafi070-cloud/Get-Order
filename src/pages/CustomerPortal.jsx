@@ -320,7 +320,7 @@ export default function CustomerPortal() {
 
     let paymentSetupError = ''
     try {
-      const { data, error } = await supabase.rpc('place_customer_order', {
+      const { data, error } = await supabase.rpc('place_customer_order_with_location', {
         p_session_id: sessionId,
         p_table_id: tableId,
         p_items: items,
@@ -330,6 +330,8 @@ export default function CustomerPortal() {
         p_customer_phone: contact.phone || null,
         p_customer_address: contact.address || null,
         p_area_name: contact.areaName || brandDeliveryMeta.areaName || null,
+        p_customer_lat: contact.customerLat ?? null,
+        p_customer_lng: contact.customerLng ?? null,
       })
       if (error) {
         console.error('Order insert failed:', error)

@@ -380,7 +380,8 @@ export default function RiderApp() {
   const mapsUrl = (o) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.customer_address || '')}&travelmode=driving`
   // WhatsApp targets the CUSTOMER number (the original linked the rider's own number).
   const toWa = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '92')
-  const onDuty = rider?.duty_status === 'AVAILABLE'
+  const onDuty = Boolean(rider && rider.duty_status !== 'OFF_DUTY')
+  const dutyLocked = ['ASSIGNED', 'ACCEPTED', 'PICKING_UP', 'OUT_FOR_DELIVERY'].includes(rider?.duty_status)
   const selectedOrder = orders.find(o => o.id === selectedId) || null
   const openInfo = () => { setEdit({ ...rider }); setShowInfo(true) }
 
@@ -526,7 +527,7 @@ export default function RiderApp() {
       <main className="rdr-main" style={{ padding: 'var(--space-4)', paddingBottom: 'var(--space-10)', display: 'grid', gap: 'var(--space-4)' }}>
         <DutySwitch
           on={onDuty}
-          disabled={busy}
+          disabled={busy || dutyLocked}
           onToggle={(next) => setDuty(next ? 'AVAILABLE' : 'OFF_DUTY')}
           label={onDuty ? 'On duty' : 'Off duty'}
           meta={`Status: ${rider?.duty_status || '—'}${rider?.primary_area ? ` · ${rider.primary_area}` : ''}`}
