@@ -1009,7 +1009,11 @@ export default function AdminPanel() {
                   hint="PIN secure hash ke sath store hota hai."
                 />
               </div>
-              <Button variant="secondary" onClick={() => setAddPin(String(Math.floor(100000 + Math.random() * 900000)))}>
+              <Button variant="secondary" onClick={() => {
+                const values = new Uint32Array(1)
+                crypto.getRandomValues(values)
+                setAddPin(String(100000 + (values[0] % 900000)))
+              }}>
                 Generate PIN
               </Button>
             </div>
