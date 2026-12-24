@@ -98,7 +98,7 @@ $function$;
 create or replace function public.snapshot_order_payment_currency()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $function$
 declare
