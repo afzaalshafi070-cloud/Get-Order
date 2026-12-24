@@ -561,11 +561,28 @@ export default function CounterDashboard() {
   // BILLING CLOSED (Served -> Paid)
   // ============================================================
   const markPaid = async order => {
-    const { error } = await supabase
-      .from('orders')
-      .update({ paid_at: new Date().toISOString() })
-      .eq('id', order.id)
-    if (error) alert('Paid mark nahi ho saka: ' + error.message)
+    if (!session?.id || !order?.id) return
+    const confirmed = window.confirm('Kya customer se cash payment receive ho chuki hai?')
+    if (!confirmed) return
+
+    const { data, error } = await supabase.rpc('staff_mark_order_paid', {
+      p_session_id: session.id,
+      p_tab_secret: getOrCreateTabSecret(),
+      p_order_id: order.id,
+      p_payment_method: 'CASH',
+    })
+
+    if (error) {
+      const message = error.message || 'Unknown error'
+      if (message.includes('QR_PAYMENT_REVIEW_PENDING')) {
+        alert('Is order ki QR payment verification pending hai. Pehle QR payment verify ya reject karein.')
+      } else {
+        alert('Payment record nahi ho saki: ' + message)
+      }
+      return
+    }
+
+    if (!data?.ok) alert('Payment record confirm nahi ho saka. Dobara status check karein.')
   }
 
   // ============================================================
