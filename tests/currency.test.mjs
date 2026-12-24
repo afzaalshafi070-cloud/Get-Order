@@ -5,7 +5,7 @@ import { DEFAULT_CURRENCY, formatCurrency, normalizeCurrencyCode } from '../src/
 test('keeps PKR as the backward-compatible default', () => {
   assert.equal(DEFAULT_CURRENCY, 'PKR')
   assert.equal(normalizeCurrencyCode(), 'PKR')
-  assert.match(formatCurrency(1250), /1/)
+  assert.match(formatCurrency(1250), /PKR|Rs/)
 })
 
 test('normalizes valid ISO currency codes', () => {
