@@ -37,7 +37,7 @@ begin
     end if;
     update order_payments set
       payment_method_id=m.id,method_code=m.method_code,method_name=m.display_name,
-      amount=o.total,status='PAYMENT_PENDING',updated_at=now()
+      amount=o.total,status='PAYMENT_PENDING',rejected_at=null,rejection_reason=null,updated_at=now()
     where id=op.id;
   else
     insert into order_payments(
