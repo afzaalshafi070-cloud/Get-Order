@@ -289,11 +289,9 @@ export default function CounterDashboard() {
   // ============================================================
   useEffect(() => {
     async function resumeExistingLogin() {
-      const navigationEntry = window.performance?.getEntriesByType?.('navigation')?.[0]
-      if (navigationEntry?.type !== 'reload') {
-        setResuming(false)
-        return
-      }
+      // Attempt silent resume on every document start, not only a browser
+      // "reload". Mobile browsers can discard an idle tab and restore it as
+      // a fresh navigation; skipping that case incorrectly sends staff to login.
       try {
         await ensureAnonymousAuth()
         const tabSecret = getOrCreateTabSecret()
@@ -369,8 +367,15 @@ export default function CounterDashboard() {
 
     let consecutiveDenied = 0
     let stopped = false
+    let heartbeatInFlight = false
     const beat = async () => {
+      if (stopped || heartbeatInFlight) return
+      heartbeatInFlight = true
       try {
+        // A backgrounded mobile tab may miss token refresh timing. Restore or
+        // refresh its tab-scoped anonymous auth before asking the server to
+        // renew the staff lease.
+        await ensureAnonymousAuth()
         const { data, error } = await supabase.rpc('staff_heartbeat', {
           p_session_id: session.id,
           p_tab_secret: getOrCreateTabSecret(),
@@ -392,6 +397,8 @@ export default function CounterDashboard() {
         }
       } catch (error) {
         console.warn('Staff heartbeat failed temporarily:', error?.message || error)
+      } finally {
+        heartbeatInFlight = false
       }
     }
 
@@ -399,11 +406,17 @@ export default function CounterDashboard() {
     const timer = window.setInterval(beat, HEARTBEAT_MS)
     const onVisible = () => { if (document.visibilityState === 'visible') beat() }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', beat)
+    window.addEventListener('focus', beat)
+    window.addEventListener('online', beat)
 
     return () => {
       stopped = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', beat)
+      window.removeEventListener('focus', beat)
+      window.removeEventListener('online', beat)
     }
   }, [session?.id])
 
