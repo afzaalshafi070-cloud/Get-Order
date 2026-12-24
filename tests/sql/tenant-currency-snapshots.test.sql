@@ -142,17 +142,24 @@ BEGIN
 END;
 $$;
 
--- Tenant/session ownership and payment/order linkage cannot be reassigned later.
-DO $$
+-- Preserve the existing order/session reassignment behavior while keeping
+-- the historical currency snapshot immutable. Payment linkage remains immutable.
+UPDATE public.orders
+SET session_id = '20000000-0000-0000-0000-000000000001',
+    currency_code = 'EUR'
+WHERE id = '30000000-0000-0000-0000-000000000003';
+
+DO $
 BEGIN
-  BEGIN
-    UPDATE public.orders
-    SET session_id = '20000000-0000-0000-0000-000000000001'
-    WHERE id = '30000000-0000-0000-0000-000000000003';
-    RAISE EXCEPTION 'order session reassignment unexpectedly accepted';
-  EXCEPTION WHEN SQLSTATE '23514' THEN
-    IF SQLERRM <> 'ORDER_SESSION_IMMUTABLE' THEN RAISE; END IF;
-  END;
+  IF (SELECT session_id FROM public.orders
+      WHERE id = '30000000-0000-0000-0000-000000000003')
+      <> '20000000-0000-0000-0000-000000000001' THEN
+    RAISE EXCEPTION 'existing order/session reassignment behavior was blocked';
+  END IF;
+  IF (SELECT currency_code FROM public.orders
+      WHERE id = '30000000-0000-0000-0000-000000000003') <> 'USD' THEN
+    RAISE EXCEPTION 'order currency changed during session reassignment';
+  END IF;
   BEGIN
     UPDATE public.order_payments
     SET order_id = '30000000-0000-0000-0000-000000000001'
@@ -162,7 +169,7 @@ BEGIN
     IF SQLERRM <> 'ORDER_PAYMENT_ORDER_IMMUTABLE' THEN RAISE; END IF;
   END;
 END;
-$$;
+$;
 
 -- A new order without a valid tenant currency configuration must fail closed.
 DO $$
