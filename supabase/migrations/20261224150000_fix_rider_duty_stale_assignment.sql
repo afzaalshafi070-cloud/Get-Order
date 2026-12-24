@@ -13,6 +13,8 @@ declare
   ps public.rider_portal_sessions%rowtype;
   r public.riders%rowtype;
   v_active_status text;
+  v_waiting record;
+  v_rider_id uuid;
   thash text := encode(digest(trim(p_portal_token), 'sha256'), 'hex');
 begin
   select * into ps
@@ -90,7 +92,29 @@ begin
    where id = ps.id;
 
   if p_duty_status = 'AVAILABLE' then
-    perform public.dispatch_waiting_deliveries_impl(ps.restaurant_id, 50);
+    -- Rider sessions are not restaurant staff sessions, so the public
+    -- dispatch wrappers correctly reject them. Use the internal helpers
+    -- only after validating this rider's signed portal session above.
+    for v_waiting in
+      select o.id
+      from public.orders o
+      join public.sessions s on s.id = o.session_id
+      where s.restaurant_id = trim(ps.restaurant_id)
+        and s.is_active = true
+        and o.fulfillment = 'delivery'
+        and o.status in ('pending', 'cooking')
+        and o.assigned_rider_id is null
+      order by o.created_at asc
+      limit 50
+    loop
+      v_rider_id := public.pick_fair_rider(ps.restaurant_id, (
+        select o.area_name from public.orders o where o.id = v_waiting.id
+      ), true);
+      if v_rider_id is null then
+        exit;
+      end if;
+      perform public.assign_order_to_rider_impl(v_waiting.id, v_rider_id, 15);
+    end loop;
   end if;
 
   select duty_status into r.duty_status
