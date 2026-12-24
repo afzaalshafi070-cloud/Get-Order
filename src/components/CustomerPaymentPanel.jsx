@@ -29,7 +29,12 @@ export default function CustomerPaymentPanel({ sessionId, tableId, order, whatsa
     try {
       const { data, error } = await supabase.rpc('customer_submit_payment_claim', { p_session_id: sessionId, p_table_id: tableId, p_order_id: order.id })
       if (error) throw error
-      if (data?.ok) { setMessage('Done. Your payment confirmation has been sent to the restaurant.'); await load() }
+      if (!data?.ok) throw new Error(data?.error || data?.code || 'Payment claim was not accepted.')
+      // Reflect the accepted claim immediately; the next poll confirms the
+      // authoritative server status even if a follow-up read is temporarily slow.
+      setPayment(prev => ({ ...(prev || {}), status: data.status || 'PAYMENT_CLAIMED' }))
+      setMessage('Done. Your payment confirmation has been sent to the restaurant.')
+      await load()
     } catch (e) { setMessage(e.message || 'Payment claim could not be sent. Please try again.') }
     finally { setBusy(false) }
   }
