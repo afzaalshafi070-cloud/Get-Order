@@ -28,8 +28,8 @@ Get Order is a multi-restaurant QR ordering system with:
 | Counter cannot mark delivery as served | Guard added to UI and server-side customer completion RPC | Code + production migration history |
 | Customer cannot complete delivery without rider PIN | Server-side RPC guard applied | Production SQL verification |
 | Payment lifecycle guards for cancelled and completed delivery orders | Passed | Isolated PostgreSQL regression suite + production migration verification |
-| Payment rejection and successful verification display | Passed before latest rejection-message correction | User-reported manual test |
-| Payment rejection message correction | Code/deployment status not independently re-verified in this final pass; final live UI retest still required | Verify exact production commit and customer-visible state before claiming closure |
+| Payment rejection and successful verification display | Rejection state confirmed on live customer screen: `Payment: REJECTED`, rejection reason and `Retry Payment` appear; the old incorrect success message is absent. The reason text `yuu` was intentionally entered for testing. | User-reported live manual test + screenshot |
+| Payment success state and refresh persistence | Still requires final live verification after the latest correction | User test pending |
 
 ## 3. Important production safety rules
 
@@ -46,7 +46,7 @@ Get Order is a multi-restaurant QR ordering system with:
 ### A. Must verify before declaring sale-ready
 - [x] Confirm latest main commit `d748308def314078a71a7fcf80c01f07d615d6e0`: GitHub Release Checks run #29 completed successfully.
 - [x] Confirm Cloudflare Pages deployment `ee24e6d1` is successful and corresponds to main commit `e1215912160ff085bd000519589c6ee0f1a9cf54`.
-- [ ] Re-test payment rejection message after the latest correction.
+- [x] Re-test payment rejection message after the latest correction: rejected status, intentionally entered reason and retry action are visible; no false success message appears.
 - [ ] Re-test payment success state and ensure action buttons disappear only after successful verification.
 - [ ] Verify customer payment status remains correct after refresh and reopening the order.
 - [x] Complete focused production RLS and SECURITY DEFINER review, including prioritized admin/registration/payment/rider RPCs, remaining RPC triage, triggers, views and Edge Function inventory. See `docs/SECURITY_TENANT_AUDIT_2026-12-25.md`.
@@ -84,7 +84,7 @@ The following must not be represented to a buyer as independently certified or g
 
 **Current decision: NOT YET DECLARED SALE-READY.**
 
-The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented. GitHub Release Checks run #29 passed for commit `d748308...`; the later documentation-only commit `e121591...` has no associated workflow run. Cloudflare deployment `ee24e6d1` for `e121591...` is verified successful. Isolated two-tenant adversarial testing, full Git-history secret scanning, final manual payment-state retest and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
+The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented. GitHub Release Checks run #29 passed for commit `d748308...`; the later documentation-only commit `e121591...` has no associated workflow run. Cloudflare deployment `ee24e6d1` for `e121591...` is verified successful. The live rejection-state retest is now passed. Payment-success state/refresh persistence, isolated two-tenant adversarial testing, full Git-history secret scanning and buyer-specific migration/backup validation remain open. Do not yet claim independent security certification or final sale readiness.
 
 ## 7. Change control
 
