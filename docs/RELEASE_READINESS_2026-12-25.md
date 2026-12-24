@@ -29,7 +29,7 @@ Get Order is a multi-restaurant QR ordering system with:
 | Customer cannot complete delivery without rider PIN | Server-side RPC guard applied | Production SQL verification |
 | Payment lifecycle guards for cancelled and completed delivery orders | Passed | Isolated PostgreSQL regression suite + production migration verification |
 | Payment rejection and successful verification display | Passed before latest rejection-message correction | User-reported manual test |
-| Payment rejection message correction | Change reported merged/deployed; final live UI retest still required | Deployment claim requires fresh verification |
+| Payment rejection message correction | Code/deployment status not independently re-verified in this final pass; final live UI retest still required | Verify exact production commit and customer-visible state before claiming closure |
 
 ## 3. Important production safety rules
 
@@ -45,7 +45,7 @@ Get Order is a multi-restaurant QR ordering system with:
 
 ### A. Must verify before declaring sale-ready
 - [x] Confirm latest main commit `d748308def314078a71a7fcf80c01f07d615d6e0`: GitHub Release Checks run #29 completed successfully.
-- [x] Confirm Cloudflare Pages production deployment `ca47fd89` is successful and corresponds to main commit `d748308def314078a71a7fcf80c01f07d615d6e0`.
+- [x] Confirm Cloudflare Pages deployment `ee24e6d1` is successful and corresponds to main commit `e1215912160ff085bd000519589c6ee0f1a9cf54`.
 - [ ] Re-test payment rejection message after the latest correction.
 - [ ] Re-test payment success state and ensure action buttons disappear only after successful verification.
 - [ ] Verify customer payment status remains correct after refresh and reopening the order.
@@ -83,7 +83,7 @@ The following must not be represented to a buyer as independently certified or g
 
 **Current decision: NOT YET DECLARED SALE-READY.**
 
-The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented. Latest CI and Cloudflare production deployment are verified green. Isolated two-tenant adversarial testing, full Git-history secret scanning, final manual payment-state retest and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
+The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented. GitHub Release Checks run #29 passed for commit `d748308...`; the later documentation-only commit `e121591...` has no associated workflow run. Cloudflare deployment `ee24e6d1` for `e121591...` is verified successful. Isolated two-tenant adversarial testing, full Git-history secret scanning, final manual payment-state retest and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
 
 ## 7. Change control
 
