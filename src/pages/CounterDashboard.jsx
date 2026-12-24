@@ -560,6 +560,13 @@ export default function CounterDashboard() {
   // SERVE ORDER
   // ============================================================
   const serveOrder = async order => {
+    // Delivery completion belongs to the rider PIN-verification workflow.
+    // Marking a delivery as served here hides it from the Rider Portal while
+    // leaving its rider assignment open.
+    if (order?.fulfillment === 'delivery') {
+      alert('Delivery ko Counter se served mark nahi kar sakte. Rider App mein customer PIN verify karke delivery complete karein.')
+      return
+    }
     await supabase
       .from('orders')
       .update({

@@ -198,7 +198,7 @@ export default function OrderCard({
             {t('oc_accept')}
           </button>
         )}
-        {order.status === 'cooking' && (
+        {order.status === 'cooking' && order.fulfillment !== 'delivery' && (
           <button
             onClick={() => onServe(order)}
             style={{
