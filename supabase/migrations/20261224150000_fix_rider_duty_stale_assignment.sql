@@ -90,7 +90,7 @@ begin
    where id = ps.id;
 
   if p_duty_status = 'AVAILABLE' then
-    perform public.dispatch_waiting_deliveries(ps.restaurant_id, 50);
+    perform public.dispatch_waiting_deliveries_impl(ps.restaurant_id, 50);
   end if;
 
   select duty_status into r.duty_status
