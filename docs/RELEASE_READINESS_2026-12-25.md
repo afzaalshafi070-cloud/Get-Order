@@ -49,8 +49,9 @@ Get Order is a multi-restaurant QR ordering system with:
 - [ ] Re-test payment rejection message after the latest correction.
 - [ ] Re-test payment success state and ensure action buttons disappear only after successful verification.
 - [ ] Verify customer payment status remains correct after refresh and reopening the order.
-- [ ] Run a fresh tenant-isolation review of RLS policies and SECURITY DEFINER RPCs.
-- [ ] Review exposed frontend configuration and repository history for accidental secrets.
+- [x] Complete focused production RLS and SECURITY DEFINER review, including prioritized admin/registration/payment/rider RPCs, remaining RPC triage, triggers, views and Edge Function inventory. See `docs/SECURITY_TENANT_AUDIT_2026-12-25.md`.
+- [ ] Complete isolated two-tenant adversarial runtime tests. No free Supabase development branch currently exists; do not create a billable branch without owner approval.
+- [ ] Complete frontend bundle and repository-history secret scan. Do not treat database catalog review as proof that no secret ever entered Git history.
 - [ ] Review Supabase backup/restore options and document what is actually available on the current plan.
 - [ ] Run a final browser/mobile smoke test for customer, counter, rider and admin routes.
 - [ ] Record known limitations and supported browser/device expectations.
@@ -71,7 +72,7 @@ Get Order is a multi-restaurant QR ordering system with:
 ## 5. Known boundaries and claims not yet justified
 
 The following must not be represented to a buyer as independently certified or guaranteed:
-- No independent third-party penetration test is recorded.
+- Focused database authorization review is complete, but no isolated two-tenant adversarial test or independent third-party penetration test is recorded.
 - No formal load/stress test or capacity guarantee is recorded.
 - No formal disaster-recovery drill is recorded.
 - No complete legal, privacy or jurisdictional compliance review is recorded.
@@ -82,7 +83,7 @@ The following must not be represented to a buyer as independently certified or g
 
 **Current decision: NOT YET DECLARED SALE-READY.**
 
-The core order, rider and payment paths have substantial recorded testing, but the outstanding checks in section 4A and the buyer handover package in section 4B must be closed or explicitly disclosed before making a final sale-readiness claim.
+The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented, but isolated two-tenant adversarial testing, deployment/configuration checks and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
 
 ## 7. Change control
 
