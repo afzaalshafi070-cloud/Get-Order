@@ -76,6 +76,10 @@ declare
   v_currency text;
 begin
   if tg_op = 'UPDATE' then
+    if new.session_id is distinct from old.session_id then
+      raise exception 'ORDER_SESSION_IMMUTABLE'
+        using errcode = '23514';
+    end if;
     new.currency_code := old.currency_code;
     return new;
   end if;
@@ -107,6 +111,10 @@ declare
   v_currency text;
 begin
   if tg_op = 'UPDATE' then
+    if new.order_id is distinct from old.order_id then
+      raise exception 'ORDER_PAYMENT_ORDER_IMMUTABLE'
+        using errcode = '23514';
+    end if;
     new.currency_code := old.currency_code;
     return new;
   end if;
@@ -128,12 +136,12 @@ $function$;
 
 drop trigger if exists trg_orders_currency_snapshot on public.orders;
 create trigger trg_orders_currency_snapshot
-before insert or update of currency_code on public.orders
+before insert or update of currency_code, session_id on public.orders
 for each row execute function public.snapshot_order_currency();
 
 drop trigger if exists trg_order_payments_currency_snapshot on public.order_payments;
 create trigger trg_order_payments_currency_snapshot
-before insert or update of currency_code on public.order_payments
+before insert or update of currency_code, order_id on public.order_payments
 for each row execute function public.snapshot_order_payment_currency();
 
 commit;
