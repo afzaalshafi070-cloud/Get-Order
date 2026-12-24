@@ -109,6 +109,61 @@ BEGIN
 END;
 $$;
 
+-- Changing tenant defaults affects only future orders, never existing snapshots.
+UPDATE public.restaurant_plans
+SET currency_code = 'GBP'
+WHERE restaurant_id = '10000000-0000-0000-0000-000000000002';
+
+INSERT INTO public.orders (id, session_id, currency_code)
+VALUES ('30000000-0000-0000-0000-000000000005',
+        '20000000-0000-0000-0000-000000000002', 'USD');
+INSERT INTO public.order_payments (id, order_id, currency_code)
+VALUES ('40000000-0000-0000-0000-000000000004',
+        '30000000-0000-0000-0000-000000000005', 'USD');
+
+DO $
+BEGIN
+  IF (SELECT currency_code FROM public.orders
+      WHERE id = '30000000-0000-0000-0000-000000000003') <> 'USD' THEN
+    RAISE EXCEPTION 'tenant currency change rewrote an existing order';
+  END IF;
+  IF (SELECT currency_code FROM public.order_payments
+      WHERE id = '40000000-0000-0000-0000-000000000002') <> 'USD' THEN
+    RAISE EXCEPTION 'tenant currency change rewrote an existing payment';
+  END IF;
+  IF (SELECT currency_code FROM public.orders
+      WHERE id = '30000000-0000-0000-0000-000000000005') <> 'GBP' THEN
+    RAISE EXCEPTION 'new order did not use updated tenant currency';
+  END IF;
+  IF (SELECT currency_code FROM public.order_payments
+      WHERE id = '40000000-0000-0000-0000-000000000004') <> 'GBP' THEN
+    RAISE EXCEPTION 'new payment did not snapshot new order currency';
+  END IF;
+END;
+$;
+
+-- Tenant/session ownership and payment/order linkage cannot be reassigned later.
+DO $
+BEGIN
+  BEGIN
+    UPDATE public.orders
+    SET session_id = '20000000-0000-0000-0000-000000000001'
+    WHERE id = '30000000-0000-0000-0000-000000000003';
+    RAISE EXCEPTION 'order session reassignment unexpectedly accepted';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    IF SQLERRM <> 'ORDER_SESSION_IMMUTABLE' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.order_payments
+    SET order_id = '30000000-0000-0000-0000-000000000001'
+    WHERE id = '40000000-0000-0000-0000-000000000002';
+    RAISE EXCEPTION 'payment order reassignment unexpectedly accepted';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    IF SQLERRM <> 'ORDER_PAYMENT_ORDER_IMMUTABLE' THEN RAISE; END IF;
+  END;
+END;
+$;
+
 -- A new order without a valid tenant currency configuration must fail closed.
 DO $$
 BEGIN
