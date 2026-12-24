@@ -92,3 +92,17 @@ Before writing the SQL migration:
 - 28 order-payment rows: all 28 have a matching session and tenant plan.
 - 0 non-PKR values in existing subscription/payment record currency fields.
 - RLS enabled on the relevant tenant, session, order, and payment tables.
+
+
+## Frontend and test-path confirmation
+
+Current `src/pages/CustomerPortal.jsx` uses RPC calls, not a direct browser insert:
+- `place_customer_order_with_location` creates the order.
+- `customer_begin_online_payment` creates the online payment row.
+- The customer portal does not call the legacy `customer_place_order` function.
+
+The legacy SQL function may still have database execute grants or external callers, so its existence and permissions must be checked before any retirement decision.
+
+The existing SQL payment regression fixture directly inserts rows into `orders` for legacy and security tests. Keeping a safe `DEFAULT 'PKR'` on the new snapshot column preserves those fixtures and any supported internal insert callers during rollout. Do not make the new column required without a default.
+
+The current customer portal visibly renders the total with a hard-coded PKR prefix in the order-history view. This is a future formatting callsite, but it must only be wired after tenant currency is available on the returned order row. Preserve all markup and styling because the customer portal design is locked.
