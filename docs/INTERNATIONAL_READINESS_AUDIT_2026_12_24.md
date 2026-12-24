@@ -108,7 +108,7 @@ Verified in the successful run for commit `82f885d`:
 The disposable database is PostgreSQL 17.12; production reports PostgreSQL 17.11.0.003. This is a same-major-version logic test, not a complete production-schema replay.
 
 ## Production baseline remains a release blocker
-A read-only Supabase catalog check found 33 applied migration-history entries in the live project, but the GitHub repository does not currently contain a `supabase/migrations/` directory. The repo has standalone SQL patch files, not a reproducible migration chain. Therefore this fixture proves the draft SQL behavior against the required table/column contract, but does not prove the complete migration can be replayed alongside every production object. Before any production rollout, the migration baseline must be reconstructed and compared with the live schema, then the draft must be tested against that full disposable baseline.
+A fresh read-only check of the live Supabase migration ledger returned **32 applied migration entries** (the earlier 33-entry count was incorrect). The repository has no `supabase/migrations/` directory. It does contain `supabase/schema.sql`, but this is only a partial bootstrap artifact: it has 10 `CREATE TABLE` declarations, while the live `public` schema has 49 tables. The live catalog also contains 50 RLS policies, 202 public functions, 15 user-defined triggers, and no public views. All 49 public tables currently have RLS enabled. The repo's standalone SQL patches are not an ordered, complete replayable migration chain. Therefore the isolated fixture proves the draft SQL behavior against its minimal table/column contract, but does not prove the full migration can be replayed alongside every production object. Before any production rollout, the baseline must be reconstructed from the live catalog and historical SQL artifacts, then compared and replay-tested against a complete disposable schema.
 
 Additional read-only trigger review:
 - `orders` already has delivery verification, rate-limit, stock, protection and timestamp triggers. The new trigger name does not collide with existing names.
@@ -116,4 +116,30 @@ Additional read-only trigger review:
 - `order_payments` currently has no user-defined triggers.
 - No production trigger, function, grant, policy, schema or data was changed by this review.
 
+## Phase A9: migration baseline reconstruction inventory (read-only)
+
+Repository review confirmed that both main and the feature branch have a supabase/ folder, but neither has supabase/migrations/. The existing supabase/schema.sql is not a complete baseline: it contains only 10 CREATE TABLE declarations and does not represent the full current public schema. It is unsafe to rename or copy it into a first migration and assume it can recreate production.
+
+Live Supabase ledger:
+- Applied migration rows: **32** (read-only list_migrations result).
+- Ledger versions span 2026-12-21 through 2026-12-24.
+- The repository contains numerous standalone SQL patches, but no authoritative mapping from every ledger version to its exact applied SQL body. Some recent patch files document applied changes, but this is not sufficient to reconstruct the full historical sequence or prove each file matches the applied migration.
+
+Live public catalog snapshot (read-only):
+- 49 tables; all 49 have RLS enabled.
+- 50 RLS policies.
+- 202 public functions.
+- 15 user-defined triggers.
+- 0 public views/materialized views.
+- 0 public enum types.
+- Extensions observed: pg_stat_statements, pg_trgm, pgcrypto, plpgsql, supabase_vault, uuid-ossp.
+
+Safety conclusion:
+1. Do not create a fake first migration from the partial schema.sql.
+2. Do not apply the currency draft to production or merge/deploy it yet.
+3. A complete baseline must include table/column definitions, constraints, indexes, RLS policies, functions and their exact bodies, triggers, grants/ownership, extensions, and relevant Supabase-managed dependencies.
+4. The next safe reconstruction step is to export the complete schema from the source project using a read-only schema dump (for example, Supabase CLI db dump --schema-only or pg_dump --schema-only) and separately retrieve the exact 32 migration SQL bodies where available. Then compare the dump with the repository's bootstrap and patches. Do not include row data, secrets, auth user data, or storage objects in a public repository.
+5.. No production schema, data, function, grant, policy, or deployment was changed during this phase.
+
+**Exact blocker requiring user-side input:** the connected Supabase catalog tools can inspect metadata and definitions, but do not provide a complete schema-only dump artifact or a trustworthy export of all historical migration bodies. To finish exact reconstruction without paid compute, a schema-only export from the Supabase project's SQL/CLI environment is needed. It must exclude data and secrets. Until that export is available, only inventory and partial comparison are safe.
 No Supabase development branch was created because branch compute can incur hourly charges. The test used a temporary GitHub Actions PostgreSQL service container instead.
