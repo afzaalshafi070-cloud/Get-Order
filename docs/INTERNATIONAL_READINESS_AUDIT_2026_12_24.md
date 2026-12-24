@@ -72,3 +72,21 @@ This is a read-only product and schema audit plus a release roadmap. No producti
 
 ## Release decision
 Get Order has a meaningful multilingual and multi-tenant foundation, but it is **not yet an international-ready product**. The largest technical blocker is the current single-platform currency model and PKR hard-coding. The safest next implementation is a backward-compatible, per-restaurant currency foundation with historical order currency snapshots, developed and tested before any production rollout.
+
+## Phase A currency call-site inventory (read-only code scan)
+The formatter foundation is intentionally not wired into production UI until tenant currency is stored and snapshotted. A source scan found these hard-coded PKR display/configuration call sites that must be migrated in dependency-aware batches, not by a blind global replacement:
+
+- **Customer checkout and menu:** `src/pages/CustomerPortal.jsx`, `src/components/CartModal.jsx`, `src/components/MenuList.jsx`, `src/components/CartBar.jsx`.
+- **Counter and payment review:** `src/components/OrderCard.jsx`, `src/components/CounterPaymentQueue.jsx`, `src/components/CustomerPaymentPanel.jsx`, `src/components/SettingsCenter.jsx`.
+- **Receipts and reports:** `src/components/PrintableTicket.jsx`, `src/components/EODReport.jsx`, `src/utils/pdf.js`, `src/components/dashboard/ShiftStats.jsx`.
+- **Rider and delivery:** `src/pages/RiderApp.jsx`, `src/components/rider/RiderUi.jsx`, `src/pages/BrandDelivery.jsx`, `src/components/DeliveryAreas.jsx`.
+- **Admin, plans and business costs:** `src/pages/AdminPanel.jsx`, `src/components/BillingPanel.jsx`, `src/components/UpgradeGate.jsx`, `src/components/TaxSettings.jsx`, `src/components/RawMaterials.jsx`, `src/components/OverheadsManager.jsx`, `src/components/MenuEditor.jsx`, `src/components/PromoSettings.jsx`, `src/pages/LandingPage.jsx`.
+
+Migration boundaries:
+1. Customer/order/payment/receipt/rider values must format from the currency snapshot belonging to that order, not the current restaurant setting.
+2. Menu, delivery charges, inventory cost and overhead values must format from the owning restaurant's configured currency.
+3. Platform subscription prices and admin platform revenue must keep using platform billing currency, not tenant order currency.
+4. Demo/marketing examples may remain explicitly PKR-labelled until their copy is intentionally localized.
+5. Translation dictionaries containing PKR in examples are not automatically runtime price sources and must be reviewed separately.
+
+No UI call sites were changed in this scan. A blind replacement would be unsafe because these call sites mix tenant money, historical order money, platform subscription money and illustrative copy.
