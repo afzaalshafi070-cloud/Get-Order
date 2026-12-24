@@ -1,5 +1,6 @@
 -- Behavioural tests for supabase/PAYMENT_VERIFICATION_CORE_2027_01.sql.
--- Run against a scratch database that has the stub prerequisites + the migration.
+-- Run against a scratch database with stub prerequisites, the payment-core migration,
+-- and supabase/patches/2026-12-24_guard_payment_order_state.sql applied.
 -- Any failed assertion raises an exception and ABORTS the run (ON_ERROR_STOP=1).
 \set ON_ERROR_STOP 1
 create or replace function t_expect_error(p_sql text, p_expected text) returns void language plpgsql as $$
