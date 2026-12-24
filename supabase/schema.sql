@@ -634,14 +634,24 @@ $$;
 
 create or replace function customer_mark_served(p_order_id uuid)
 returns orders language plpgsql security definer set search_path = public, pg_temp
-as $$
+as $
 declare v_row orders%rowtype;
 begin
-  update orders set status='served' where id=p_order_id and customer_user_id=auth.uid() and status in ('pending','cooking') returning * into v_row;
-  if not found then raise exception 'Order cannot be completed'; end if;
+  -- Delivery completion is exclusively handled by the rider PIN verification flow.
+  update orders
+     set status='served'
+   where id=p_order_id
+     and customer_user_id=auth.uid()
+     and status in ('pending','cooking')
+     and coalesce(fulfillment, '') <> 'delivery'
+  returning * into v_row;
+
+  if not found then
+    raise exception 'Order cannot be completed through customer flow';
+  end if;
   return v_row;
 end;
-$$;
+$;
 
 create or replace function customer_rate_order(p_order_id uuid, p_rating int)
 returns orders language plpgsql security definer set search_path = public, pg_temp
