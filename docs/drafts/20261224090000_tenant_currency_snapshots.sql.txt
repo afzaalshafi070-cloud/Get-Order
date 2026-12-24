@@ -1,4 +1,4 @@
-DRAFT ONLY. NOT A SUPABASE MIGRATION. Do not place this file in supabase/migrations or run it against production.
+-- DRAFT ONLY. NOT A SUPABASE MIGRATION. Do not place this file in supabase/migrations or run it against production.
 
 -- Get Order: tenant currency and immutable order/payment snapshots.
 -- DRAFT ONLY. Do not apply to production until historical PKR treatment is approved
