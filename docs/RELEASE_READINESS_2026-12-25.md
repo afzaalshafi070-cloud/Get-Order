@@ -1,0 +1,89 @@
+# Get Order — Release Readiness & Buyer Handover
+
+**Review date:** 2026-12-25  
+**Repository:** `afzaalshafi070-cloud/Table-Order`  
+**Production platform:** Cloudflare Pages  
+**Database platform:** Supabase
+
+This document separates evidence-backed results from work that still requires verification. A checklist marked "passed" is based on a recorded automated check or a user-reported manual test. It is not a substitute for a fresh independent penetration test or a buyer's own acceptance test.
+
+## 1. Product scope
+
+Get Order is a multi-restaurant QR ordering system with:
+- Customer menu, cart, order placement and order tracking
+- Counter/staff dashboard
+- Rider portal with duty and delivery workflow
+- Restaurant branding and QR entry points
+- Admin panel for platform operations
+- Supabase-backed data, RPCs, RLS and realtime features
+
+## 2. Evidence-backed checks
+
+| Area | Recorded result | Evidence type |
+|---|---|---|
+| Rider duty ON/OFF | Passed | User-reported manual test |
+| Rider accepts and completes delivery using customer PIN | Passed | User-reported manual test |
+| Delivery completion timestamp | Fix applied and production function verified | Production SQL verification |
+| Counter dashboard session recovery after background/refresh | Passed | User-reported manual test |
+| Counter cannot mark delivery as served | Guard added to UI and server-side customer completion RPC | Code + production migration history |
+| Customer cannot complete delivery without rider PIN | Server-side RPC guard applied | Production SQL verification |
+| Payment lifecycle guards for cancelled and completed delivery orders | Passed | Isolated PostgreSQL regression suite + production migration verification |
+| Payment rejection and successful verification display | Passed before latest rejection-message correction | User-reported manual test |
+| Payment rejection message correction | Change reported merged/deployed; final live UI retest still required | Deployment claim requires fresh verification |
+
+## 3. Important production safety rules
+
+- Do not change the locked customer portal layout or styling without explicit owner approval.
+- Do not run destructive SQL or alter historical order/payment records as cleanup.
+- Do not expose Supabase service-role keys, admin keys, staff PINs, rider tokens or customer secrets in frontend code, screenshots or buyer documentation.
+- Do not use real customer orders for false payment claims. Use a dedicated demo tenant or a controlled low-value test transaction.
+- Delivery orders must be completed through the rider workflow and customer PIN, not the Counter "Serve" action.
+- Never deploy a database migration until its SQL has been reviewed and its rollback/impact understood.
+- Keep all new work on free tiers unless the owner explicitly approves a cost.
+
+## 4. Final release checklist
+
+### A. Must verify before declaring sale-ready
+- [ ] Confirm latest main commit and its GitHub Actions checks are green.
+- [ ] Confirm the latest Cloudflare Pages production deployment corresponds to the intended main commit.
+- [ ] Re-test payment rejection message after the latest correction.
+- [ ] Re-test payment success state and ensure action buttons disappear only after successful verification.
+- [ ] Verify customer payment status remains correct after refresh and reopening the order.
+- [ ] Run a fresh tenant-isolation review of RLS policies and SECURITY DEFINER RPCs.
+- [ ] Review exposed frontend configuration and repository history for accidental secrets.
+- [ ] Review Supabase backup/restore options and document what is actually available on the current plan.
+- [ ] Run a final browser/mobile smoke test for customer, counter, rider and admin routes.
+- [ ] Record known limitations and supported browser/device expectations.
+
+### B. Buyer handover package
+- [ ] Product overview and feature list
+- [ ] Architecture and deployment map
+- [ ] Environment variable names (never secret values)
+- [ ] Supabase schema/migration inventory and application order
+- [ ] Cloudflare Pages deployment instructions
+- [ ] GitHub repository and branch/release process
+- [ ] Admin/staff/rider onboarding and credential rotation procedure
+- [ ] Backup, restore and incident recovery procedure
+- [ ] Third-party services, plan limits and recurring-cost disclosure
+- [ ] Ownership transfer checklist for GitHub, Cloudflare, Supabase and domain
+- [ ] Post-transfer smoke test and acceptance checklist
+
+## 5. Known boundaries and claims not yet justified
+
+The following must not be represented to a buyer as independently certified or guaranteed:
+- No independent third-party penetration test is recorded.
+- No formal load/stress test or capacity guarantee is recorded.
+- No formal disaster-recovery drill is recorded.
+- No complete legal, privacy or jurisdictional compliance review is recorded.
+- A successful test of the main workflows does not guarantee every browser, device, network or restaurant configuration.
+- A target sale price is not a verified market valuation.
+
+## 6. Release decision
+
+**Current decision: NOT YET DECLARED SALE-READY.**
+
+The core order, rider and payment paths have substantial recorded testing, but the outstanding checks in section 4A and the buyer handover package in section 4B must be closed or explicitly disclosed before making a final sale-readiness claim.
+
+## 7. Change control
+
+Any final fixes should be narrow, tested and reviewed. Avoid feature additions, broad refactors and customer-portal visual changes during release closure. Record each production change with its commit, test result and deployment identifier.
