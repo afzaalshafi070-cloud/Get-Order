@@ -1,5 +1,6 @@
 -- Behavioural tests for supabase/PAYMENT_VERIFICATION_CORE_2027_01.sql.
--- Run against a scratch database that has the stub prerequisites + the migration.
+-- Run against a scratch database with stub prerequisites, the payment-core migration,
+-- and supabase/patches/2026-12-24_guard_payment_order_state.sql applied.
 -- Any failed assertion raises an exception and ABORTS the run (ON_ERROR_STOP=1).
 \set ON_ERROR_STOP 1
 create or replace function t_expect_error(p_sql text, p_expected text) returns void language plpgsql as $$
@@ -28,7 +29,7 @@ declare
   tokA text := 'token-rider-a'; tokA2 text := 'token-rider-a2';
   oDeliv uuid := gen_random_uuid(); oDeliv2 uuid := gen_random_uuid(); oDineIn uuid := gen_random_uuid();
   oCod uuid := gen_random_uuid(); oExp uuid := gen_random_uuid(); oB uuid := gen_random_uuid();
-  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid();
+  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid(); oCancelled uuid := gen_random_uuid();
   mJazz uuid; mBank uuid; mEasy uuid;
   r jsonb; pin text; pin2 text; n int; st text; hits int; pinrow order_delivery_pins%rowtype;
   wrong text;
@@ -58,6 +59,8 @@ begin
            (oDeliv3,sA,'takeaway',250,'delivery',uCustA,rdA2,'ACCEPTED');
   insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id)
     values (oB,sB,'takeaway',999,'delivery',uCustB);
+  insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)
+    values (oCancelled,sA,'T05',650,'takeaway',uCustA,'cancelled');
 
   insert into restaurant_payment_methods(restaurant_id,method_code,display_name,account_number,is_enabled)
     values (rA,'JAZZCASH','JazzCash','0300-0000000',true) returning id into mJazz;
@@ -283,6 +286,42 @@ begin
   end loop;
   if hits <> 0 then raise exception 'T18 bad generated pins'; end if;
   raise notice 'T18 PASS: 3000 generated PINs are 5 digits';
+
+
+  -- ---------- 19. order lifecycle guard + retry metadata ----------
+  perform t_as(uCustA);
+  perform t_expect_error(format($q$select customer_begin_online_payment(%L,'T05',%L,%L)$q$,sA,oCancelled,mJazz),'ORDER_NOT_PAYABLE');
+  perform t_expect_error(format($q$select customer_submit_payment_claim(%L,'T05',%L)$q$,sA,oCancelled),'ORDER_NOT_PAYABLE');
+  perform t_expect_error(format($q$select customer_begin_online_payment(%L,'T05',%L,%L)$q$,sA,oLegacy,mJazz),'ORDER_NOT_PAYABLE');
+  perform t_expect_error(format($q$select customer_submit_payment_claim(%L,'T05',%L)$q$,sA,oLegacy),'ORDER_NOT_PAYABLE');
+
+  insert into order_payments(order_id,session_id,restaurant_id,method_code,method_name,amount,status)
+    values (oCancelled,sA,rA,'JAZZCASH','JazzCash',650,'PAYMENT_CLAIMED'),
+           (oLegacy,sA,rA,'JAZZCASH','JazzCash',120,'PAYMENT_CLAIMED');
+  perform t_as(uStaffA);
+  perform t_expect_error(format($q$select staff_review_payment(%L,'tabA',%L,'VERIFY',null)$q$,sA,oCancelled),'ORDER_NOT_PAYABLE');
+  perform t_expect_error(format($q$select staff_review_payment(%L,'tabA',%L,'VERIFY',null)$q$,sA,oLegacy),'ORDER_NOT_PAYABLE');
+
+  update orders set status='served' where id=oTake;
+  perform t_as(uCustA);
+  r := customer_begin_online_payment(sA,'T05',oTake,mJazz);
+  if r->>'status'<>'PAYMENT_PENDING' then raise exception 'T19 served takeaway begin failed %',r; end if;
+  r := customer_submit_payment_claim(sA,'T05',oTake);
+  if r->>'status'<>'PAYMENT_CLAIMED' then raise exception 'T19 served takeaway claim failed %',r; end if;
+  perform t_as(uStaffA);
+  r := staff_review_payment(sA,'tabA',oTake,'VERIFY',null);
+  if r->>'status'<>'VERIFIED' then raise exception 'T19 served takeaway verification failed %',r; end if;
+
+  update order_payments set status='REJECTED',rejected_at=now(),
+    rejection_reason='old rejection reason' where order_id=oCod;
+  perform t_as(uCustA);
+  r := customer_begin_online_payment(sA,'T05',oCod,mJazz);
+  if r->>'status'<>'PAYMENT_PENDING' then raise exception 'T19 rejected retry status %',r; end if;
+  if exists(select 1 from order_payments where order_id=oCod and
+    (rejected_at is not null or rejection_reason is not null)) then
+    raise exception 'T19 stale rejection metadata not cleared';
+  end if;
+  raise notice 'T19 PASS: cancelled and completed delivery payments blocked; served takeaway remains payable; rejected retry clears stale metadata';
 
   raise notice '=== ALL PAYMENT CORE TESTS PASSED ===';
 end $$;
