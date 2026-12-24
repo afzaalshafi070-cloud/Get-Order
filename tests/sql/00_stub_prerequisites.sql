@@ -19,7 +19,8 @@ create table if not exists riders(id uuid primary key default gen_random_uuid(),
 create table if not exists orders(id uuid primary key default gen_random_uuid(), session_id uuid not null references sessions(id),
   table_id text not null default 'T05', items jsonb not null default '[]', total numeric(10,2) not null default 0, delivery_charge numeric(10,2) default 0,
   status text not null default 'pending', fulfillment text, customer_name text, customer_phone text, customer_address text, area_name text,
-  customer_user_id uuid, assigned_rider_id uuid references riders(id), assignment_status text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+  customer_user_id uuid, assigned_rider_id uuid references riders(id), assignment_status text, created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  paid_at timestamptz, payment_status text default 'pending', payment_method text default 'cash');
 create table if not exists rider_portal_sessions(id uuid primary key default gen_random_uuid(), rider_id uuid references riders(id), restaurant_id text,
   auth_user_id uuid, token_hash text unique, last_seen_at timestamptz default now(), revoked_at timestamptz);
 create table if not exists rider_assignment_history(id uuid primary key default gen_random_uuid(), order_id uuid, rider_id uuid, status text, completed_at timestamptz);
