@@ -67,7 +67,7 @@ comment on column public.order_payments.currency_code is
 create or replace function public.snapshot_order_currency()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $function$
 declare
@@ -85,7 +85,12 @@ begin
       on rp.restaurant_id = s.restaurant_id
    where s.id = new.session_id;
 
-  new.currency_code := coalesce(v_currency, 'PKR');
+  if v_currency is null then
+    raise exception 'TENANT_CURRENCY_CONFIG_NOT_FOUND'
+      using errcode = '23503';
+  end if;
+
+  new.currency_code := v_currency;
   return new;
 end;
 $function$;
@@ -118,9 +123,6 @@ begin
   return new;
 end;
 $function$;
-
-revoke all on function public.snapshot_order_currency() from public, anon, authenticated;
-revoke all on function public.snapshot_order_payment_currency() from public, anon, authenticated;
 
 drop trigger if exists trg_orders_currency_snapshot on public.orders;
 create trigger trg_orders_currency_snapshot
