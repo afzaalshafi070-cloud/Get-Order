@@ -411,7 +411,13 @@ export default function RiderApp() {
   // WhatsApp targets the CUSTOMER number (the original linked the rider's own number).
   const toWa = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '92')
   const onDuty = Boolean(rider && rider.duty_status !== 'OFF_DUTY')
-  const dutyLocked = ['ASSIGNED', 'ACCEPTED', 'PICKING_UP', 'OUT_FOR_DELIVERY'].includes(rider?.duty_status)
+  // Lock the switch only while a delivery is actually visible as active. A stale
+  // rider status (for example ASSIGNED after an order was marked served) must
+  // not permanently disable the control.
+  const dutyLocked = orders.some(o =>
+    ['ASSIGNED', 'ACCEPTED', 'PICKING_UP', 'OUT_FOR_DELIVERY'].includes(o.assignment_status) &&
+    ['pending', 'cooking'].includes(String(o.status || '').toLowerCase())
+  )
   const selectedOrder = orders.find(o => o.id === selectedId) || null
   const openInfo = () => { setEdit({ ...rider }); setShowInfo(true) }
 
@@ -557,7 +563,7 @@ export default function RiderApp() {
       <main className="rdr-main" style={{ padding: 'var(--space-4)', paddingBottom: 'var(--space-10)', display: 'grid', gap: 'var(--space-4)' }}>
         <DutySwitch
           on={onDuty}
-          disabled={busy || dutyLocked}
+          disabled={busy || !listReady || dutyLocked}
           onToggle={(next) => setDuty(next ? 'AVAILABLE' : 'OFF_DUTY')}
           label={onDuty ? 'On duty' : 'Off duty'}
           meta={dutyLocked
