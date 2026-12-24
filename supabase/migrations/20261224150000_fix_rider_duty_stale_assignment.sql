@@ -26,7 +26,7 @@ begin
     raise exception 'RIDER_SESSION_EXPIRED';
   end if;
 
-  if p_duty_status not in ('OFF_DUTY', 'AVAILABLE') then
+  if p_duty_status is null or p_duty_status not in ('OFF_DUTY', 'AVAILABLE') then
     raise exception 'INVALID_DUTY_STATUS';
   end if;
 
