@@ -58,6 +58,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f supabase/patches/2026-12-24_guard_payment_order_state.sql
+      - name: Apply table billing payment lifecycle migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261225130000_fix_table_billing_payment_lifecycle.sql
       - name: Run payment and delivery regression suite
         env:
           PGPASSWORD: postgres
