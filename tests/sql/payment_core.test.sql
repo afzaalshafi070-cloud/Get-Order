@@ -29,7 +29,7 @@ declare
   tokA text := 'token-rider-a'; tokA2 text := 'token-rider-a2';
   oDeliv uuid := gen_random_uuid(); oDeliv2 uuid := gen_random_uuid(); oDineIn uuid := gen_random_uuid();
   oCod uuid := gen_random_uuid(); oExp uuid := gen_random_uuid(); oB uuid := gen_random_uuid();
-  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid(); oCancelled uuid := gen_random_uuid();
+  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid(); oCancelled uuid := gen_random_uuid();\n  oCash uuid := gen_random_uuid(); oClaimedCash uuid := gen_random_uuid();
   mJazz uuid; mBank uuid; mEasy uuid;
   r jsonb; pin text; pin2 text; n int; st text; hits int; pinrow order_delivery_pins%rowtype;
   wrong text;
@@ -60,7 +60,7 @@ begin
   insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id)
     values (oB,sB,'takeaway',999,'delivery',uCustB);
   insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)
-    values (oCancelled,sA,'T05',650,'takeaway',uCustA,'cancelled');
+    values (oCancelled,sA,'T05',650,'takeaway',uCustA,'cancelled');\n  insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)\n    values (oCash,sA,'T05',420,null,uCustA,'served'),\n           (oClaimedCash,sA,'T05',520,null,uCustA,'served');
 
   insert into restaurant_payment_methods(restaurant_id,method_code,display_name,account_number,is_enabled)
     values (rA,'JAZZCASH','JazzCash','0300-0000000',true) returning id into mJazz;
@@ -222,7 +222,37 @@ begin
   perform t_expect_error(format($q$select staff_review_payment(%L,'tabA',%L,'VERIFY',null)$q$,sA,oDineIn),'PAYMENT_NOT_FOUND');
   perform t_expect_error(format($q$select staff_issue_delivery_pin(%L,'tabA',%L)$q$,sA,oDineIn),'NOT_DELIVERY_ORDER');
   perform t_expect_error(format($q$select staff_issue_delivery_pin(%L,'tabA',%L)$q$,sA,oTake),'NOT_DELIVERY_ORDER');
-  raise notice 'T13 PASS: dine-in/takeaway never get a delivery PIN';
+
+  -- Cash collection is a real ledger entry, not only an orders.paid_at flag.
+  r := staff_mark_order_paid(sA,'tabA',oCash,'CASH');
+  if r->>'status' <> 'PAID' then raise exception 'T13 cash payment response %',r; end if;
+  if (select paid_at is null or payment_status <> 'paid' or payment_method <> 'cash' from orders where id=oCash) then
+    raise exception 'T13 cash order state not synchronized';
+  end if;
+  if (select status <> 'VERIFIED' or method_code <> 'CASH' or amount <> 420 from order_payments where order_id=oCash) then
+    raise exception 'T13 cash ledger row incorrect';
+  end if;
+  if not exists(select 1 from payment_events where order_id=oCash and event_type='CASH_RECEIVED' and actor_user_id=uStaffA) then
+    raise exception 'T13 cash audit event missing';
+  end if;
+  r := staff_mark_order_paid(sA,'tabA',oCash,'CASH');
+  if r->>'already_paid' <> 'true' then raise exception 'T13 cash idempotency failed %',r; end if;
+
+  -- A QR claim awaiting staff review cannot be silently overwritten as cash.
+  perform t_as(uCustA);
+  perform customer_begin_online_payment(sA,'T05',oClaimedCash,mJazz);
+  perform customer_submit_payment_claim(sA,'T05',oClaimedCash);
+  perform t_as(uStaffA);
+  perform t_expect_error(format($q$select staff_mark_order_paid(%L,'tabA',%L,'CASH')$q$,sA,oClaimedCash),'QR_PAYMENT_REVIEW_PENDING');
+  r := staff_review_payment(sA,'tabA',oClaimedCash,'VERIFY',null);
+  if r->>'status' <> 'VERIFIED' then raise exception 'T13 QR verify failed %',r; end if;
+  if (select paid_at is null or payment_status <> 'paid' or payment_method <> 'jazzcash' from orders where id=oClaimedCash) then
+    raise exception 'T13 QR verification did not synchronize order payment state';
+  end if;
+
+  perform t_as(uStaffB);
+  perform t_expect_error(format($q$select staff_mark_order_paid(%L,'tabA',%L,'CASH')$q$,sA,oCash),'Unauthorized');
+  raise notice 'T13 PASS: dine-in/takeaway PIN rules; cash ledger + audit; QR paid-state sync; claimed QR cannot be overridden';
 
   -- ---------- 14. COD delivery: PIN issued by staff, regenerate invalidates old ----------
   -- oCod had a verified-by-cash-free flow: no order_payments row unless claimed; create cash COD order without online row
