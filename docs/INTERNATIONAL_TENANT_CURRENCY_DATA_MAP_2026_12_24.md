@@ -68,3 +68,20 @@ The customer portal design remains locked. Any eventual currency wiring must pre
 ## Verification performed
 
 Read-only live schema and function inspection only. No DDL, data writes, function replacements, production deployment, or customer-visible changes were made.
+
+
+## Live tenant linkage check (aggregate counts only)
+
+A read-only count query against production found:
+- `restaurant_plans`: 2 rows.
+- `restaurants`: 0 rows.
+- Active `sessions`: 2 rows.
+- `orders`: 99 rows; all 99 currently have `orders.restaurant_id IS NULL`.
+- `order_payments`: 28 rows.
+- Both `restaurant_plans` rows currently have no matching `restaurants` profile row.
+
+This resolves the earlier ambiguity: for the currently deployed data model, `restaurant_plans` is the only populated tenant registry. The empty `restaurants` table must not be used as the source of tenant currency configuration for the present deployment.
+
+The current order-to-tenant relationship is through `orders.session_id -> sessions.id -> sessions.restaurant_id`, not `orders.restaurant_id`. A safe future backfill should derive tenant identity through that relationship, then snapshot the currency only after historical currency assumptions are verified. Do not use `orders.restaurant_id` as the backfill join key in the current dataset.
+
+The fact that all current orders have a null `restaurant_id` is pre-existing schema/data state, not introduced by this audit. Do not bulk-update it as part of currency work without a separate reviewed migration and regression plan.
