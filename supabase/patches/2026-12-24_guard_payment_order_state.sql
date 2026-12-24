@@ -19,7 +19,8 @@ begin
   s := _payment_assert_customer(p_session_id,p_table_id);
   o := _payment_load_customer_order(p_session_id,p_order_id);
   -- Serialize payment actions with staff order-state changes.
-  select * into o from orders where orders.id=o.id for update;
+  select ord.* into o from public.orders as ord where ord.id=o.id for update;
+  if not found then raise exception 'ORDER_NOT_FOUND'; end if;
 
   if o.status='cancelled' or (o.fulfillment='delivery' and o.status='served') then
     raise exception 'ORDER_NOT_PAYABLE';
@@ -70,7 +71,8 @@ begin
   s := _payment_assert_customer(p_session_id,p_table_id);
   o := _payment_load_customer_order(p_session_id,p_order_id);
   -- Serialize payment actions with staff order-state changes.
-  select * into o from orders where orders.id=o.id for update;
+  select ord.* into o from public.orders as ord where ord.id=o.id for update;
+  if not found then raise exception 'ORDER_NOT_FOUND'; end if;
 
   if o.status='cancelled' or (o.fulfillment='delivery' and o.status='served') then
     raise exception 'ORDER_NOT_PAYABLE';
