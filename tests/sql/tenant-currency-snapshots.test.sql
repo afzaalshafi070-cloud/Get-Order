@@ -121,7 +121,7 @@ INSERT INTO public.order_payments (id, order_id, currency_code)
 VALUES ('40000000-0000-0000-0000-000000000004',
         '30000000-0000-0000-0000-000000000005', 'USD');
 
-DO $
+DO $$
 BEGIN
   IF (SELECT currency_code FROM public.orders
       WHERE id = '30000000-0000-0000-0000-000000000003') <> 'USD' THEN
@@ -140,10 +140,10 @@ BEGIN
     RAISE EXCEPTION 'new payment did not snapshot new order currency';
   END IF;
 END;
-$;
+$$;
 
 -- Tenant/session ownership and payment/order linkage cannot be reassigned later.
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE public.orders
@@ -162,7 +162,7 @@ BEGIN
     IF SQLERRM <> 'ORDER_PAYMENT_ORDER_IMMUTABLE' THEN RAISE; END IF;
   END;
 END;
-$;
+$$;
 
 -- A new order without a valid tenant currency configuration must fail closed.
 DO $$
