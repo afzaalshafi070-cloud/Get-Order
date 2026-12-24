@@ -285,16 +285,36 @@ export default function RiderApp() {
 
   const setDuty = async (status) => {
     const token = readPortalToken()
-    if (!token) return
+    if (!token) {
+      setAlertMessage('Rider session expire ho gaya. Dobara login karein.')
+      return
+    }
     setBusy(true)
+    setAlertMessage('')
     try {
-      const { data, error: err } = await supabase.rpc('rider_portal_set_duty', { p_portal_token: token, p_duty_status: status })
+      const { data, error: err } = await supabase.rpc('rider_portal_set_duty', {
+        p_portal_token: token,
+        p_duty_status: status,
+      })
       if (err) throw err
-      if (!data?.ok) throw new Error('DUTY_UPDATE_FAILED')
-      setRider(prev => prev ? { ...prev, duty_status: status } : prev)
+      if (!data?.ok) throw new Error(data?.code || 'DUTY_UPDATE_FAILED')
+
+      // The server may immediately assign a waiting delivery after duty starts.
+      // Always render the authoritative status returned by the database.
+      const actualStatus = data.duty_status || status
+      setRider(prev => prev ? { ...prev, duty_status: actualStatus } : prev)
       await loadOrders(false)
-    } catch (e) { setAlertMessage(e?.message || 'Duty update fail') }
-    finally { setBusy(false) }
+    } catch (e) {
+      const code = String(e?.message || '')
+      setAlertMessage(
+        code.includes('DUTY_BLOCKED_ASSIGNED_ORDER') ? 'Aapke paas active delivery hai. Shift off karne se pehle delivery complete karein.'
+        : code.includes('RIDER_SESSION_EXPIRED') ? 'Rider session expire ho gaya. Dobara login karein.'
+        : code.includes('RIDER_NOT_FOUND') ? 'Rider account inactive hai. Restaurant se contact karein.'
+        : 'Shift update nahi hui. Internet check karke dobara try karein.'
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   const acceptOrder = async (orderId) => {
@@ -391,7 +411,13 @@ export default function RiderApp() {
   // WhatsApp targets the CUSTOMER number (the original linked the rider's own number).
   const toWa = (p) => String(p || '').replace(/\D/g, '').replace(/^0/, '92')
   const onDuty = Boolean(rider && rider.duty_status !== 'OFF_DUTY')
-  const dutyLocked = ['ASSIGNED', 'ACCEPTED', 'PICKING_UP', 'OUT_FOR_DELIVERY'].includes(rider?.duty_status)
+  // Lock the switch only while a delivery is actually visible as active. A stale
+  // rider status (for example ASSIGNED after an order was marked served) must
+  // not permanently disable the control.
+  const dutyLocked = orders.some(o =>
+    ['ASSIGNED', 'ACCEPTED', 'PICKING_UP', 'OUT_FOR_DELIVERY'].includes(o.assignment_status) &&
+    ['pending', 'cooking'].includes(String(o.status || '').toLowerCase())
+  )
   const selectedOrder = orders.find(o => o.id === selectedId) || null
   const openInfo = () => { setEdit({ ...rider }); setShowInfo(true) }
 
@@ -537,10 +563,12 @@ export default function RiderApp() {
       <main className="rdr-main" style={{ padding: 'var(--space-4)', paddingBottom: 'var(--space-10)', display: 'grid', gap: 'var(--space-4)' }}>
         <DutySwitch
           on={onDuty}
-          disabled={busy || dutyLocked}
+          disabled={busy || !listReady || dutyLocked}
           onToggle={(next) => setDuty(next ? 'AVAILABLE' : 'OFF_DUTY')}
           label={onDuty ? 'On duty' : 'Off duty'}
-          meta={`Area: ${rider?.primary_area || 'Not set'} · Status: ${rider?.duty_status || '—'}`}
+          meta={dutyLocked
+            ? 'Active delivery in progress · Complete it before switching shift off'
+            : `Area: ${rider?.primary_area || 'Not set'} · Status: ${rider?.duty_status || '—'}`}
         />
 
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
