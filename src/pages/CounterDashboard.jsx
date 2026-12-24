@@ -372,10 +372,9 @@ export default function CounterDashboard() {
       if (stopped || heartbeatInFlight) return
       heartbeatInFlight = true
       try {
-        // A backgrounded mobile tab may miss token refresh timing. Restore or
-        // refresh its tab-scoped anonymous auth before asking the server to
-        // renew the staff lease.
-        await ensureAnonymousAuth()
+        // Supabase handles normal token refresh. Re-authentication belongs
+        // to the document-start resume path, not every 15-second heartbeat:
+        // creating a new anonymous identity here could invalidate this lease.
         const { data, error } = await supabase.rpc('staff_heartbeat', {
           p_session_id: session.id,
           p_tab_secret: getOrCreateTabSecret(),
