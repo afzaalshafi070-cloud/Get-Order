@@ -32,3 +32,10 @@ The export must exclude row data, secrets, auth user data, and storage objects. 
 
 ## Explicit safety boundary
 No production schema, data, functions, grants, policies, or deployment were changed during this inventory. Do not promote the currency migration until a complete disposable-schema replay passes.
+
+## Currency draft compatibility check (read-only live catalog)
+The current live database has nine user-defined triggers on `public.orders`, two on `public.sessions`, and no user-defined triggers on `public.order_payments`. Existing order triggers include delivery verification, rate limiting, stock handling, loyalty crediting, protected-field checks, and updated-at handling.
+
+The existing `protect_order_system_fields()` function has a staff-authorized path for protected order-field updates. The first currency draft also rejected every `session_id` change, which would have narrowed that existing behavior unnecessarily. The draft was corrected on this feature branch: order currency remains immutable, but the currency trigger no longer blocks or rewrites the existing session reassignment behavior. A regression fixture now checks that changing a session does not change the order's original currency snapshot. Payment-to-order reassignment remains blocked to preserve the payment audit relationship.
+
+This compatibility adjustment is draft-only. It has not been applied to production and still requires full baseline replay testing before approval.
