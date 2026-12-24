@@ -57,18 +57,19 @@ Get Order is a multi-restaurant QR ordering system with:
 - [ ] Record known limitations and supported browser/device expectations.
 
 ### B. Buyer handover package
-- [ ] Product overview and feature list
-- [ ] Architecture and deployment map
-- [ ] Environment variable names (never secret values)
-- [ ] Supabase schema/migration inventory and application order
-- [ ] Cloudflare Pages deployment instructions
-- [ ] GitHub repository and branch/release process
-- [ ] Admin/staff/rider onboarding and credential rotation procedure
-- [ ] Backup, restore and incident recovery procedure
-- [ ] Third-party services, plan limits and recurring-cost disclosure
-- [ ] Ownership transfer checklist for GitHub, Cloudflare, Supabase and domain
-- [ ] Post-transfer smoke test and acceptance checklist
+- [x] Product overview and feature list
+- [x] Architecture and deployment map
+- [x] Environment variable names (never secret values)
+- [x] Migration review and application safety instructions (live/repository migration reconciliation remains a buyer cutover task)
+- [x] Cloudflare Pages deployment instructions
+- [x] GitHub repository and branch/release process
+- [x] Admin/staff/rider onboarding and credential rotation procedure
+- [x] Backup, restore and incident recovery guidance (actual plan capabilities and restore drill remain unverified)
+- [x] Third-party services, plan limits and potential recurring-cost disclosure
+- [x] Ownership transfer checklist for GitHub, Cloudflare, Supabase and domain
+- [x] Post-transfer smoke test and acceptance checklist
 
+Full guide: `docs/BUYER_HANDOVER_2026-12-25.md`.
 ## 5. Known boundaries and claims not yet justified
 
 The following must not be represented to a buyer as independently certified or guaranteed:
