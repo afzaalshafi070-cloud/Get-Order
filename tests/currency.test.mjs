@@ -19,11 +19,25 @@ test('falls back safely for invalid currency codes', () => {
 })
 
 test('formats currencies with the requested locale', () => {
-  assert.match(formatCurrency(1250, 'USD', 'en-US'), /\$/)
+  assert.match(formatCurrency(1250, 'USD', 'en-US'), /\\$/)
   assert.match(formatCurrency(1250, 'GBP', 'en-GB'), /£/)
 })
 
 test('handles invalid amounts without emitting NaN', () => {
   assert.doesNotMatch(formatCurrency('not-a-number', 'USD', 'en-US'), /NaN/)
   assert.doesNotMatch(formatCurrency(Infinity, 'EUR', 'de-DE'), /Infinity/)
+})
+
+test('does not allow formatting options to override the tenant currency or style', () => {
+  const result = formatCurrency(1250, 'USD', 'en-US', {
+    currency: 'EUR',
+    style: 'decimal',
+  })
+  assert.match(result, /\\$/)
+  assert.doesNotMatch(result, /€/)
+})
+
+test('falls back to PKR for an invalid locale', () => {
+  const result = formatCurrency(1250, 'USD', 'not_a_locale')
+  assert.match(result, /PKR|Rs/)
 })
