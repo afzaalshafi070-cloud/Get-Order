@@ -21,6 +21,18 @@ Observed live relations:
 ## Live function paths inspected
 
 ### Customer orders
+
+Live write-path scan found three order-writing functions:
+- `place_customer_order(...)` inserts orders for the authenticated customer flow and is called by the active location-aware wrapper.
+- `customer_place_order(...)` is a legacy QR-secret flow that also inserts orders. It must be checked for current execute grants/callers before retirement or migration treatment.
+- `customer_rate_rider(...)` updates an existing order and is not an order-creation path despite matching the SQL insert/update scan.
+
+The active `place_customer_order(...)` inserts into `orders` without an explicit restaurant ID or currency snapshot. The session carries the restaurant ID. The legacy `customer_place_order(...)` inserts into `orders` through a different path and also omits currency. Both paths need a compatibility plan if the legacy function remains callable.
+
+### Order payment creation
+
+`customer_begin_online_payment(...)` is the live payment-row creation path found by the function scan. It inserts `order_payments` with order/session/restaurant, method, amount, and status, but currently no currency snapshot. Re-selecting a payment method updates the existing row and must preserve the same currency snapshot semantics.
+
 `place_customer_order_with_location(uuid,text,jsonb,text,text,text,text,text,text,double precision,double precision)` returns the composite `orders` row. It calls `place_customer_order(...)`, then updates delivery coordinates. The currency snapshot must therefore be assigned in the underlying `place_customer_order` path (or in a carefully tested wrapper) and all other order creation paths must be identified before migration.
 
 ### Customer payment claims and staff verification
