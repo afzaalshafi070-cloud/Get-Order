@@ -578,7 +578,7 @@ export default function CustomerPortal() {
                 <div style={{ fontFamily: 'var(--mono)', marginTop: 6, color: 'var(--ink)' }}>
                   PKR {Number(order.total).toFixed(0)}
                 </div>
-                <CustomerPaymentPanel sessionId={sessionId} tableId={tableId} order={order} whatsapp={restaurant?.whatsapp || restaurant?.theme?.whatsapp} />
+                <CustomerPaymentPanel sessionId={sessionId} tableId={tableId} order={order} whatsapp={restaurant?.whatsapp || restaurant?.theme?.whatsapp} paymentMethods={paymentMethods} />
                 {isDelivery && riderInfo[order.id] && (
                   <div style={{ marginTop: 10, padding: 10, borderRadius: 12, background: 'var(--brand-soft)', border: '1px solid var(--border, var(--line))' }}>
                     <div style={{ fontWeight: 900, fontSize: 12, marginBottom: 6 }}>{t('cp_your_rider')}</div>
