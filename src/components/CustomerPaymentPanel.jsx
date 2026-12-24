@@ -33,7 +33,8 @@ export default function CustomerPaymentPanel({ sessionId, tableId, order, whatsa
       // Reflect the accepted claim immediately; the next poll confirms the
       // authoritative server status even if a follow-up read is temporarily slow.
       setPayment(prev => ({ ...(prev || {}), status: data.status || 'PAYMENT_CLAIMED' }))
-      setMessage('Done. Your payment confirmation has been sent to the restaurant.')
+      // The PAYMENT_CLAIMED state already confirms receipt; avoid a stale success
+      // toast if the authoritative refresh immediately returns a rejection.
       await load()
     } catch (e) { setMessage(e.message || 'Payment claim could not be sent. Please try again.') }
     finally { setBusy(false) }
