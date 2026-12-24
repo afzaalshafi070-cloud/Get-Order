@@ -76,10 +76,8 @@ declare
   v_currency text;
 begin
   if tg_op = 'UPDATE' then
-    if new.session_id is distinct from old.session_id then
-      raise exception 'ORDER_SESSION_IMMUTABLE'
-        using errcode = '23514';
-    end if;
+    -- Preserve the historical money unit without overriding existing order/session
+    -- reassignment rules or the existing staff authorization trigger.
     new.currency_code := old.currency_code;
     return new;
   end if;
@@ -136,7 +134,7 @@ $function$;
 
 drop trigger if exists trg_orders_currency_snapshot on public.orders;
 create trigger trg_orders_currency_snapshot
-before insert or update of currency_code, session_id on public.orders
+before insert or update of currency_code on public.orders
 for each row execute function public.snapshot_order_currency();
 
 drop trigger if exists trg_order_payments_currency_snapshot on public.order_payments;
