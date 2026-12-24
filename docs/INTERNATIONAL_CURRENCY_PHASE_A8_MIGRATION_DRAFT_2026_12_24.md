@@ -1,11 +1,11 @@
 # Phase A8: Tenant Currency Snapshot Migration Draft
 
 Date: 2026-12-24
-Status: Drafted on feature branch only. Not applied to Supabase.
+Status: Draft only. Not applied to Supabase. Not an executable Supabase migration.
 
 ## Files
 
-- `supabase/migrations/20261224090000_tenant_currency_snapshots.sql`
+- `docs/drafts/20261224090000_tenant_currency_snapshots.sql.txt` (plain-text draft only; deliberately outside Supabase migration discovery path)
 
 ## Design
 
@@ -41,6 +41,10 @@ The database format constraints validate currency/country code shape, not member
 - Verify every client that consumes `orders` composite RPC responses tolerates the new `currency_code` property.
 - Verify order/payment currency immutability and tenant isolation with at least two test tenants (PKR and a non-PKR currency).
 - Only then consider a separately approved production migration and subsequent frontend formatting work.
+
+## Migration discovery safety
+
+The SQL draft is intentionally stored under `docs/drafts/` with a `.sql.txt` suffix. It is not inside `supabase/migrations/`, so Supabase CLI migration discovery will not treat this untested draft as a deployable migration. Do not move it into the migrations directory until the repository migration history and a disposable PostgreSQL test baseline have been reconstructed and verified.
 
 ## Safety status
 
