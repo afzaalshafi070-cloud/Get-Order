@@ -63,6 +63,25 @@ The inspected high-value policies show restaurant/session scoping, but a complet
 5. Keep service-role/admin secrets out of frontend bundles and buyer-facing documents.
 6. Do not bulk-revoke RPC grants or change RLS policies based only on advisor warnings. Such changes could break the app's anonymous-auth and RPC architecture.
 
+
+### 6. Function-by-function authorization review: admin, registration, payment and rider (2026-12-25)
+
+A focused source-level review was performed against live PostgreSQL function definitions and EXECUTE privileges:
+
+- All reviewed callable `admin_*` SECURITY DEFINER functions either call the private `_admin_assert(p_admin_key)` guard or directly call `verify_admin_key(p_admin_key)`. The guard compares the supplied key to the protected `app_settings.admin_key` value and records failed attempts against authenticated-user and gateway-IP buckets. It is not executable directly by anon/authenticated callers.
+- The legacy `admin_upsert_payment_account(...10 args)` overload is a thin wrapper around the guarded 13-argument overload and is not executable by anon or authenticated. Likewise, older admin helper overloads that are not granted EXECUTE are not externally callable.
+- `admin_verify_key(text)` requires a non-null `auth.uid()`, applies UID/IP throttling, and returns a boolean-style result without exposing the stored key.
+- `self_register_restaurant(...)` validates name, PIN and phone, rate-limits by normalized phone, device token and gateway IP, rejects duplicate restaurant IDs/phone numbers and applies a two-restaurants-per-device limit. It creates a hashed recovery code and returns the one-time plaintext recovery code at registration. This return is expected to be treated as a secret by the client and never logged or shared.
+- `activate_restaurant(...)` consumes an unused activation code under row lock and creates a session, but its current function EXECUTE privilege is false for both anon and authenticated roles. It is therefore not exposed to normal API callers in the current grants snapshot; do not grant it without reviewing the intended current activation flow.
+- Customer payment RPCs reviewed call the private customer/session/table assertion helper and load the requested order within that same session before operating on payment state. The payment lifecycle guard added earlier is present in the customer initiation path.
+- Staff payment review calls `assert_staff_for_session(session_id, tab_secret)` before changing payment state.
+- Rider portal mutations reviewed bind the portal token hash to `auth.uid()`, an unrevoked/non-expired rider portal session, and the assigned rider/order relationship. Rider completion PIN verification is scoped to that portal session and order.
+- Delivery dispatch checks that the caller is an actor for an active session belonging to the supplied restaurant ID before invoking its private implementation. Rider assignment checks actor authorization for the order. Private implementation helpers are not granted to anon/authenticated callers.
+- No dynamic SQL execution pattern was detected in the reviewed admin, registration, payment, dispatch or rider function definitions.
+
+**Result:** no confirmed authorization bypass was found in this focused function set. This is a code/catalog review, not a two-tenant adversarial runtime test. It does not cover every one of the 194 SECURITY DEFINER functions, every view/trigger, or edge-function request path. In particular, a safe two-tenant negative-access matrix still requires an isolated test environment with two independent identities and seeded test records.
+
+
 ## Audit decision
 
 **Focused controls review: PASS WITH FOLLOW-UP ITEMS.**  
