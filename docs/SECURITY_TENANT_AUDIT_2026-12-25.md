@@ -82,6 +82,25 @@ A focused source-level review was performed against live PostgreSQL function def
 **Result:** no confirmed authorization bypass was found in this focused function set. This is a code/catalog review, not a two-tenant adversarial runtime test. It does not cover every one of the 194 SECURITY DEFINER functions, every view/trigger, or edge-function request path. In particular, a safe two-tenant negative-access matrix still requires an isolated test environment with two independent identities and seeded test records.
 
 
+
+### 7. Remaining RPC, view, trigger and Edge Function review (2026-12-25)
+
+A second read-only pass covered the remaining public-schema SECURITY DEFINER RPCs and database automation:
+
+- The public schema currently has **zero ordinary views** in `information_schema.views`; therefore no public view was found bypassing RLS. This check does not cover materialized views or objects in non-public schemas.
+- Supabase reports **zero deployed Edge Functions** in this project at the time of review.
+- The database catalog reports **16 triggers** across alerts, orders, overheads, raw materials, restaurant management and sessions. The trigger definitions inspected cover rate limiting, order stock handling, delivery verification flags, protected order/session fields, loyalty crediting, updated timestamps and default branch selection.
+- The order stock deduction helper is protected against direct invocation by requiring trigger depth; its implementation is not executable by anon/authenticated callers.
+- The session identity-field protection trigger only permits protected PIN/QR/rider-secret changes when the transaction-local `table_order.allow_security_update` setting is enabled. The reviewed public PIN-change RPC sets this flag only after checking authenticated user, matching staff access, tab secret and current PIN.
+- Customer-facing public data RPCs reviewed expose limited intended data: approved restaurant reviews, active promo text/image, active payment-account instructions, public subscription pricing and rider branding. The active payment-account function returns the payment-instruction fields (bank/account title/account number/IBAN/QR/instructions) and is callable by authenticated-role sessions; these are intentionally customer-visible payment destinations, not private merchant credentials.
+- `staff_revoke_invite(uuid,text,text)` has no authorization check in its body, but current catalog grants show EXECUTE is false for both anon and authenticated, and repository search found no application call. It is not currently exposed through the normal Data API roles. It should remain ungranted or be repaired before reuse.
+- `dispatch_delivery_order(uuid,integer)` is callable by authenticated-role sessions and checks `is_actor_for_order`. That helper accepts either the order's customer UID or an actor (staff/rider) for the session. This means a customer who owns an order can request the dispatch routine for that order. The routine only selects an available rider and attempts assignment; no cross-restaurant order identifier can pass the ownership predicate. Whether customers should be allowed to trigger dispatch is a product/workflow decision; confirm this before relying on the RPC as staff-only dispatch control.
+- `customer_active_promo(uuid)` accepts a session UUID and returns only the promo text/image/timestamp for that session. This is customer-facing display data, but it is not independently bound to a QR secret or customer-table membership. Treat promo content as public and non-confidential.
+- The remaining callable SECURITY DEFINER functions screened by the catalog use one or more of authenticated UID, staff/session assertion, customer/table assertion, QR secret, rider portal session, actor membership or admin guard patterns. This pattern scan is a triage aid, not proof that every function's full logic is correct.
+
+**Result:** no confirmed cross-tenant data disclosure or direct privilege bypass was found in this second pass. The ungranted legacy invite helper and customer-triggerable dispatch path are documented follow-ups, not silently modified. No production schema, grants, data, or deployment settings were changed.
+
+
 ## Audit decision
 
 **Focused controls review: PASS WITH FOLLOW-UP ITEMS.**  
