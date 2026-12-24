@@ -29,7 +29,8 @@ declare
   tokA text := 'token-rider-a'; tokA2 text := 'token-rider-a2';
   oDeliv uuid := gen_random_uuid(); oDeliv2 uuid := gen_random_uuid(); oDineIn uuid := gen_random_uuid();
   oCod uuid := gen_random_uuid(); oExp uuid := gen_random_uuid(); oB uuid := gen_random_uuid();
-  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid(); oCancelled uuid := gen_random_uuid();\n  oCash uuid := gen_random_uuid(); oClaimedCash uuid := gen_random_uuid();
+  oTake uuid := gen_random_uuid(); oDeliv3 uuid := gen_random_uuid(); oLegacy uuid := gen_random_uuid(); oCancelled uuid := gen_random_uuid();
+  oCash uuid := gen_random_uuid(); oClaimedCash uuid := gen_random_uuid();
   mJazz uuid; mBank uuid; mEasy uuid;
   r jsonb; pin text; pin2 text; n int; st text; hits int; pinrow order_delivery_pins%rowtype;
   wrong text;
@@ -60,7 +61,10 @@ begin
   insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id)
     values (oB,sB,'takeaway',999,'delivery',uCustB);
   insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)
-    values (oCancelled,sA,'T05',650,'takeaway',uCustA,'cancelled');\n  insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)\n    values (oCash,sA,'T05',420,null,uCustA,'served'),\n           (oClaimedCash,sA,'T05',520,null,uCustA,'served');
+    values (oCancelled,sA,'T05',650,'takeaway',uCustA,'cancelled');
+  insert into orders(id,session_id,table_id,total,fulfillment,customer_user_id,status)
+    values (oCash,sA,'T05',420,null,uCustA,'served'),
+           (oClaimedCash,sA,'T05',520,null,uCustA,'served');
 
   insert into restaurant_payment_methods(restaurant_id,method_code,display_name,account_number,is_enabled)
     values (rA,'JAZZCASH','JazzCash','0300-0000000',true) returning id into mJazz;
