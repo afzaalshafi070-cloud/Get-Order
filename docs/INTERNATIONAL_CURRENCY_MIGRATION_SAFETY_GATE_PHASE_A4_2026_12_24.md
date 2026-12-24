@@ -6,7 +6,7 @@ Status: read-only source/catalog review. No production changes.
 
 ## New repository findings
 
-- The GitHub branch does not contain a conventional `supabase/migrations/*.sql` directory. It contains a collection of historical/manual SQL scripts under `supabase/`, while the live project reports 34 applied migration records through the Supabase migration ledger.
+- The GitHub branch does not contain a conventional `supabase/migrations/*.sql` directory. It contains a collection of historical/manual SQL scripts under `supabase/`, while the live project reports 33 applied migration records through the Supabase migration ledger (verified in Phase A5).
 - The live database migration ledger is therefore the authoritative record of deployed DDL. A migration must not be fabricated by assuming the repository's standalone SQL scripts are a complete ordered migration history.
 - The repository's `supabase/schema.sql` is a bootstrap/production schema script with broad ALTER/UPDATE/DROP statements. It is not a safe scratch schema to apply wholesale to a production-like test database without reconstructing prerequisites and ordering.
 - Existing `tests/sql/payment_core.test.sql` directly inserts fixture rows into `orders`. A new currency column must retain a safe default, and the fixture's stub prerequisites and exact runner need to be assembled before claiming regression coverage.
@@ -50,7 +50,7 @@ The future snapshot logic must copy currency from the validated order. On reuse 
 
 ## Why an executable migration is not being committed yet
 
-1. The repository has no ordered migration source matching the live 34-entry migration ledger.
+1. The repository has no ordered migration source matching the live 33-entry migration ledger.
 2. The bootstrap schema is not a reliable disposable-database migration runner on its own.
 3. The composite `orders` return shape affects multiple RPCs and frontend response consumers.
 4. The full SQL fixture harness and all prerequisite files have not yet been run end-to-end against a disposable database.
