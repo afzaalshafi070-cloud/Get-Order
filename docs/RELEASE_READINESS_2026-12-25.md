@@ -44,8 +44,8 @@ Get Order is a multi-restaurant QR ordering system with:
 ## 4. Final release checklist
 
 ### A. Must verify before declaring sale-ready
-- [ ] Confirm latest main commit and its GitHub Actions checks are green.
-- [ ] Confirm the latest Cloudflare Pages production deployment corresponds to the intended main commit.
+- [x] Confirm latest main commit `d748308def314078a71a7fcf80c01f07d615d6e0`: GitHub Release Checks run #29 completed successfully.
+- [x] Confirm Cloudflare Pages production deployment `ca47fd89` is successful and corresponds to main commit `d748308def314078a71a7fcf80c01f07d615d6e0`.
 - [ ] Re-test payment rejection message after the latest correction.
 - [ ] Re-test payment success state and ensure action buttons disappear only after successful verification.
 - [ ] Verify customer payment status remains correct after refresh and reopening the order.
@@ -83,7 +83,7 @@ The following must not be represented to a buyer as independently certified or g
 
 **Current decision: NOT YET DECLARED SALE-READY.**
 
-The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented, but isolated two-tenant adversarial testing, deployment/configuration checks and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
+The core order, rider and payment paths have substantial recorded testing. The focused database security review is documented. Latest CI and Cloudflare production deployment are verified green. Isolated two-tenant adversarial testing, full Git-history secret scanning, final manual payment-state retest and the buyer handover package remain open. Do not yet claim independent security certification or final sale readiness.
 
 ## 7. Change control
 
