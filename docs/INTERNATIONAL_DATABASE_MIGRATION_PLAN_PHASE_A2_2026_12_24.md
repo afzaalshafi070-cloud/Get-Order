@@ -106,3 +106,14 @@ The legacy SQL function may still have database execute grants or external calle
 The existing SQL payment regression fixture directly inserts rows into `orders` for legacy and security tests. Keeping a safe `DEFAULT 'PKR'` on the new snapshot column preserves those fixtures and any supported internal insert callers during rollout. Do not make the new column required without a default.
 
 The current customer portal visibly renders the total with a hard-coded PKR prefix in the order-history view. This is a future formatting callsite, but it must only be wired after tenant currency is available on the returned order row. Preserve all markup and styling because the customer portal design is locked.
+
+
+## Live execute-grant verification
+
+Read-only ACL inspection of the live database found:
+- `place_customer_order(...)`: executable by `authenticated` and `service_role`; this is the active order-creation function called by the location-aware wrapper.
+- `customer_place_order(...)`: executable by `service_role` only, not `authenticated`; the current frontend does not call it. Preserve compatibility unless its service-role callers are proven absent.
+- `customer_begin_online_payment(...)`: executable by `authenticated` and `service_role`; this is the live order-payment insert path.
+- `customer_rate_rider(...)` appeared in a broad text scan because its body mentions the orders table, but it is not an order-creation path. Do not modify it for currency snapshots.
+
+The migration should replace only the necessary order/payment RPC bodies, preserving signatures, ACLs, security-definer settings, and search_path. Re-check grants after replacement.
