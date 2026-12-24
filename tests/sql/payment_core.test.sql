@@ -256,6 +256,7 @@ begin
 
   perform t_as(uStaffB);
   perform t_expect_error(format($q$select staff_mark_order_paid(%L,'tabA',%L,'CASH')$q$,sA,oCash),'Unauthorized');
+  perform t_as(uStaffA);
   raise notice 'T13 PASS: dine-in/takeaway PIN rules; cash ledger + audit; QR paid-state sync; claimed QR cannot be overridden';
 
   -- ---------- 14. COD delivery: PIN issued by staff, regenerate invalidates old ----------
