@@ -35,15 +35,15 @@ export function formatCurrency(
 
   try {
     return new Intl.NumberFormat(safeLocale, {
+      ...options,
       style: 'currency',
       currency,
-      ...options,
     }).format(safeAmount)
   } catch {
     return new Intl.NumberFormat(DEFAULT_CURRENCY_LOCALE, {
+      ...options,
       style: 'currency',
       currency: DEFAULT_CURRENCY,
-      ...options,
     }).format(safeAmount)
   }
 }
