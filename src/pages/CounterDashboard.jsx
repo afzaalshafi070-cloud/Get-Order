@@ -705,7 +705,7 @@ export default function CounterDashboard() {
       map[alert.table_id] =
         map[alert.table_id] || {}
 
-      map[alert.table_id][alert.type] = true
+      if (alert.type !== 'bill' || !alert.order_id) map[alert.table_id][alert.type] = true
       if (alert.type === 'bill' && alert.order_id) {
         map[alert.table_id].billOrderIds = map[alert.table_id].billOrderIds || []
         map[alert.table_id].billOrderIds.push(alert.order_id)
