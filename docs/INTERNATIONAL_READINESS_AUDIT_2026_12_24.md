@@ -90,3 +90,30 @@ Migration boundaries:
 5. Translation dictionaries containing PKR in examples are not automatically runtime price sources and must be reviewed separately.
 
 No UI call sites were changed in this scan. A blind replacement would be unsafe because these call sites mix tenant money, historical order money, platform subscription money and illustrative copy.
+
+## Phase A1: isolated PostgreSQL regression test
+The draft currency snapshot SQL now has a disposable PostgreSQL 17 regression harness in `tests/sql/tenant-currency-snapshots.test.sql`. GitHub Actions starts a fresh PostgreSQL 17 service container, runs the existing app release checks, installs the PostgreSQL client, and applies the exact draft SQL only to that disposable database.
+
+Verified in the successful run for commit `82f885d`:
+- Existing tenant, linked order, orphan order and payment rows retain the backward-compatible PKR default when the columns are added.
+- New tenant currency (USD in the fixture) overrides any caller-supplied order currency.
+- Payment currency is copied from the linked order, not caller input.
+- Changing a tenant's default currency affects future orders only; existing order/payment snapshots remain unchanged.
+- Order currency and payment currency cannot be edited after creation.
+- An order cannot be reassigned to a different session, and a payment cannot be reassigned to a different order.
+- Missing tenant currency configuration and missing order snapshots fail closed.
+- Malformed currency and country code shapes are rejected.
+- The full application `npm run release:check` and the PostgreSQL regression step both passed in the same workflow.
+
+The disposable database is PostgreSQL 17.12; production reports PostgreSQL 17.11.0.003. This is a same-major-version logic test, not a complete production-schema replay.
+
+## Production baseline remains a release blocker
+A read-only Supabase catalog check found 33 applied migration-history entries in the live project, but the GitHub repository does not currently contain a `supabase/migrations/` directory. The repo has standalone SQL patch files, not a reproducible migration chain. Therefore this fixture proves the draft SQL behavior against the required table/column contract, but does not prove the complete migration can be replayed alongside every production object. Before any production rollout, the migration baseline must be reconstructed and compared with the live schema, then the draft must be tested against that full disposable baseline.
+
+Additional read-only trigger review:
+- `orders` already has delivery verification, rate-limit, stock, protection and timestamp triggers. The new trigger name does not collide with existing names.
+- The existing order-protection function checks session/customer/amount/items/delivery/created-at fields and does not reference currency.
+- `order_payments` currently has no user-defined triggers.
+- No production trigger, function, grant, policy, schema or data was changed by this review.
+
+No Supabase development branch was created because branch compute can incur hourly charges. The test used a temporary GitHub Actions PostgreSQL service container instead.
