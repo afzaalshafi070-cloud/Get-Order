@@ -706,6 +706,10 @@ export default function CounterDashboard() {
         map[alert.table_id] || {}
 
       map[alert.table_id][alert.type] = true
+      if (alert.type === 'bill' && alert.order_id) {
+        map[alert.table_id].billOrderIds = map[alert.table_id].billOrderIds || []
+        map[alert.table_id].billOrderIds.push(alert.order_id)
+      }
 
       return map
     },
@@ -934,7 +938,7 @@ export default function CounterDashboard() {
               hasBillAlert={
                 !!alertsByTable[
                   order.table_id
-                ]?.bill
+                ]?.bill || alertsByTable[order.table_id]?.billOrderIds?.includes(order.id)
               }
               onAccept={acceptOrder}
               onServe={serveOrder}
