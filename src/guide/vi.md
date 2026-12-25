@@ -1,4 +1,4 @@
-# Table Order — Sổ hướng dẫn
+# Get Order — Sổ hướng dẫn
 
 Sổ này giải thích từng phần của ứng dụng. Mở **Cài đặt** và chọn một mục trên thanh trên cùng để thay đổi phần đó của nhà hàng.
 
