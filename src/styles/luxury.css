@@ -467,3 +467,83 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
 @media (prefers-reduced-motion: reduce) {
   .lux-page { scroll-behavior: auto; }
 }
+
+
+/* GET ORDER — Vibrant Midnight brand refresh (public landing only) */
+.lux-page {
+  --lux-bg: #0B1020;
+  --lux-surface: #151C32;
+  --lux-surface-2: #222B49;
+  --lux-border: rgba(118, 87, 255, 0.48);
+  --lux-border-soft: rgba(239, 236, 255, 0.15);
+  --lux-gold: #8B6CFF;
+  --lux-gold-bright: #FF765E;
+  --lux-ink: #F7F5FF;
+  --lux-muted: #C4C8DA;
+  background:
+    radial-gradient(ellipse 78% 52% at 12% -8%, rgba(118, 87, 255, 0.34), transparent 62%),
+    radial-gradient(ellipse 58% 44% at 100% 24%, rgba(255, 90, 69, 0.22), transparent 62%),
+    linear-gradient(135deg, #0B1020 0%, #151C32 54%, #222B49 100%);
+  color: var(--lux-ink);
+}
+
+.lux-page .lux-nav {
+  background: linear-gradient(105deg, rgba(11, 16, 32, 0.97), rgba(34, 43, 73, 0.94));
+  border-bottom-color: rgba(139, 108, 255, 0.32);
+}
+
+.lux-page .lux-brand__mark {
+  background: linear-gradient(135deg, #FF765E 0%, #FF4F87 38%, #7657FF 100%);
+  box-shadow: 0 8px 28px -7px rgba(139, 108, 255, 0.72);
+}
+
+.lux-page .lux-btn--gold {
+  background: linear-gradient(110deg, #FF765E 0%, #FF4F87 46%, #7657FF 100%);
+  color: #FFFFFF;
+  box-shadow: 0 12px 32px -9px rgba(255, 79, 135, 0.48);
+}
+
+.lux-page .lux-btn--gold:hover {
+  box-shadow: 0 18px 38px -9px rgba(118, 87, 255, 0.62);
+}
+
+.lux-page .lux-btn--ghost {
+  background: linear-gradient(125deg, rgba(118, 87, 255, 0.13), rgba(255, 90, 69, 0.08));
+  border-color: rgba(139, 108, 255, 0.42);
+}
+
+.lux-page .lux-eyebrow {
+  background: linear-gradient(110deg, rgba(118, 87, 255, 0.22), rgba(255, 90, 69, 0.16));
+  border-color: rgba(255, 118, 94, 0.52);
+  color: #FFE4DE;
+}
+
+.lux-page .lux-gold-text {
+  background: linear-gradient(105deg, #FF9A79 0%, #FF5B9A 42%, #9B83FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lux-page .lux-card--gold {
+  border-color: rgba(255, 90, 120, 0.58);
+  background: linear-gradient(145deg, rgba(118, 87, 255, 0.24), rgba(255, 90, 69, 0.13) 54%, rgba(21, 28, 50, 0.92));
+  box-shadow: 0 28px 64px -22px rgba(118, 87, 255, 0.34);
+}
+
+.lux-page .lux-card {
+  border-color: rgba(139, 108, 255, 0.26);
+  background: linear-gradient(145deg, rgba(118, 87, 255, 0.10), rgba(34, 43, 73, 0.48) 58%, rgba(11, 16, 32, 0.78));
+}
+
+.lux-page .lux-cycle-btn.is-active {
+  background: linear-gradient(110deg, #FF765E, #FF4F87 48%, #7657FF);
+  color: #FFFFFF;
+}
+
+.lux-page .lux-range { accent-color: #FF5B87; }
+
+.lux-page .lux-nav__link:hover,
+.lux-page .lux-nav__link:focus-visible { color: #FF9A91; }
+
+.lux-page .lux-section { border-top-color: rgba(139, 108, 255, 0.20); }
