@@ -12,7 +12,7 @@ const COPY = {
     heroTitle1: 'Stop Paying 30% Delivery Commissions.',
     heroTitle2: 'Own Your Tables, Riders & Profit.',
     heroLead:
-      'One luxury platform combining QR Get Ordering, Counter POS & KOT Printing, Commission-Free Home Delivery, Rider GPS App, and Kitchen Costing — deployed in 3 minutes.',
+      'One luxury platform combining QR Ordering, Counter POS & KOT Printing, Commission-Free Home Delivery, Rider GPS App, and Kitchen Costing — deployed in 3 minutes.',
     ctaStart: 'Start 14-Day Free Pro Trial',
     ctaLogin: 'Staff Login',
     trustLine: '14-day full Pro preview • No credit card • JazzCash / Easypaisa / Bank ready',
@@ -35,7 +35,7 @@ const COPY = {
     heroTitle1: '30% Delivery Commission Band Karein.',
     heroTitle2: 'Apne Tables, Riders aur Munafa Khud Control Karein.',
     heroLead:
-      'Ek luxury system mein QR Get Ordering, Counter POS & Thermal KOT Print, Commission-Free Home Delivery, Rider Live GPS App, aur Kitchen Costing — 3 minute mein shuru karein.',
+      'Ek luxury system mein QR Ordering, Counter POS & Thermal KOT Print, Commission-Free Home Delivery, Rider Live GPS App, aur Kitchen Costing — 3 minute mein shuru karein.',
     ctaStart: '14-Din Free Pro Trial Shuru Karein',
     ctaLogin: 'Staff Login',
     trustLine: '14-din full Pro preview • Koi card zaroori nahi • JazzCash / Easypaisa / Bank support',
