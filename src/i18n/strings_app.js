@@ -290,7 +290,7 @@ export const APP_STRINGS = {
     help_kot: 'Prints a kitchen ticket with ordered items and kitchen notes. It is intended for the kitchen and normally does not show prices.',
     help_bill: 'Prints the customer receipt. Check item quantities, tax, delivery charges and the total before accepting payment.',
     guide_launcher: 'Guide Book',
-    guide_title: 'Table Order Guide Book',
+    guide_title: 'Get Order Guide Book',
     guide_close: 'Close',
     guide_hint: 'A simple guide to the features and how to use them.',
     guide_open: 'Open the guide book',
@@ -862,7 +862,7 @@ export const APP_STRINGS = {
     me_tr_saved: "تم حفظ الترجمة",
     me_close: "إغلاق",
     guide_launcher: "دليل الاستخدام",
-    guide_title: "دليل Table Order",
+    guide_title: "دليل Get Order",
     guide_close: "إغلاق",
     guide_hint: "دليل مبسط لاستخدام الميزات.",
     guide_open: "افتح الدليل",
@@ -878,7 +878,7 @@ export const APP_STRINGS = {
   },
   zh: {
     guide_launcher: "使用指南",
-    guide_title: "Table Order 使用指南",
+    guide_title: "Get Order 使用指南",
     guide_close: "关闭",
     guide_hint: "功能使用说明。",
     guide_open: "打开指南",
@@ -894,7 +894,7 @@ export const APP_STRINGS = {
   },
   es: {
     guide_launcher: "Guía",
-    guide_title: "Guía de Table Order",
+    guide_title: "Guía de Get Order",
     guide_close: "Cerrar",
     guide_hint: "Guía sencilla de las funciones.",
     guide_open: "Abrir la guía",
@@ -910,7 +910,7 @@ export const APP_STRINGS = {
   },
   fr: {
     guide_launcher: "Guide",
-    guide_title: "Guide Table Order",
+    guide_title: "Guide Get Order",
     guide_close: "Fermer",
     guide_hint: "Guide simple des fonctionnalités.",
     guide_open: "Ouvrir le guide",
@@ -926,7 +926,7 @@ export const APP_STRINGS = {
   },
   tr: {
     guide_launcher: "Kılavuz",
-    guide_title: "Table Order Kullanım Kılavuzu",
+    guide_title: "Get Order Kullanım Kılavuzu",
     guide_close: "Kapat",
     guide_hint: "Özellikleri açıklayan kısa rehber.",
     guide_open: "Kılavuzu aç",
@@ -942,7 +942,7 @@ export const APP_STRINGS = {
   },
   hi: {
     guide_launcher: "गाइड बुक",
-    guide_title: "Table Order गाइड बुक",
+    guide_title: "Get Order गाइड बुक",
     guide_close: "बंद करें",
     guide_hint: "सुविधाओं को समझने के लिए आसान गाइड।",
     guide_open: "गाइड खोलें",
@@ -958,7 +958,7 @@ export const APP_STRINGS = {
   },
   bn: {
     guide_launcher: "গাইড বুক",
-    guide_title: "Table Order গাইড বুক",
+    guide_title: "Get Order গাইড বুক",
     guide_close: "বন্ধ করুন",
     guide_hint: "ফিচার ব্যবহারের সহজ নির্দেশিকা।",
     guide_open: "গাইড খুলুন",
@@ -974,7 +974,7 @@ export const APP_STRINGS = {
   },
   id: {
     guide_launcher: "Panduan",
-    guide_title: "Panduan Table Order",
+    guide_title: "Panduan Get Order",
     guide_close: "Tutup",
     guide_hint: "Panduan sederhana untuk fitur aplikasi.",
     guide_open: "Buka panduan",
@@ -990,7 +990,7 @@ export const APP_STRINGS = {
   },
   ms: {
     guide_launcher: "Panduan",
-    guide_title: "Panduan Table Order",
+    guide_title: "Panduan Get Order",
     guide_close: "Tutup",
     guide_hint: "Panduan ringkas untuk ciri aplikasi.",
     guide_open: "Buka panduan",
@@ -1006,7 +1006,7 @@ export const APP_STRINGS = {
   },
   th: {
     guide_launcher: "คู่มือ",
-    guide_title: "คู่มือ Table Order",
+    guide_title: "คู่มือ Get Order",
     guide_close: "ปิด",
     guide_hint: "คู่มือใช้งานฟีเจอร์ต่าง ๆ แบบง่าย",
     guide_open: "เปิดคู่มือ",
@@ -1022,7 +1022,7 @@ export const APP_STRINGS = {
   },
   vi: {
     guide_launcher: "Sổ tay",
-    guide_title: "Sổ tay Table Order",
+    guide_title: "Sổ tay Get Order",
     guide_close: "Đóng",
     guide_hint: "Hướng dẫn đơn giản về các tính năng.",
     guide_open: "Mở sổ tay",
@@ -1038,7 +1038,7 @@ export const APP_STRINGS = {
   },
   ja: {
     guide_launcher: "ガイドブック",
-    guide_title: "Table Order ガイドブック",
+    guide_title: "Get Order ガイドブック",
     guide_close: "閉じる",
     guide_hint: "機能の使い方を説明するガイドです。",
     guide_open: "ガイドを開く",
@@ -1054,7 +1054,7 @@ export const APP_STRINGS = {
   },
   ko: {
     guide_launcher: "가이드북",
-    guide_title: "Table Order 가이드북",
+    guide_title: "Get Order 가이드북",
     guide_close: "닫기",
     guide_hint: "기능 사용법을 쉽게 설명합니다.",
     guide_open: "가이드 열기",
@@ -1070,7 +1070,7 @@ export const APP_STRINGS = {
   },
   it: {
     guide_launcher: "Guida",
-    guide_title: "Guida Table Order",
+    guide_title: "Guida Get Order",
     guide_close: "Chiudi",
     guide_hint: "Guida semplice alle funzioni.",
     guide_open: "Apri la guida",
@@ -1086,7 +1086,7 @@ export const APP_STRINGS = {
   },
   de: {
     guide_launcher: "Handbuch",
-    guide_title: "Table Order Handbuch",
+    guide_title: "Get Order Handbuch",
     guide_close: "Schließen",
     guide_hint: "Einfache Anleitung zu den Funktionen.",
     guide_open: "Handbuch öffnen",
@@ -1102,7 +1102,7 @@ export const APP_STRINGS = {
   },
   pt: {
     guide_launcher: "Guia",
-    guide_title: "Guia do Table Order",
+    guide_title: "Guia do Get Order",
     guide_close: "Fechar",
     guide_hint: "Guia simples das funcionalidades.",
     guide_open: "Abrir guia",
@@ -1118,7 +1118,7 @@ export const APP_STRINGS = {
   },
   ru: {
     guide_launcher: "Справочник",
-    guide_title: "Справочник Table Order",
+    guide_title: "Справочник Get Order",
     guide_close: "Закрыть",
     guide_hint: "Простое руководство по функциям.",
     guide_open: "Открыть справочник",
@@ -1134,7 +1134,7 @@ export const APP_STRINGS = {
   },
   fa: {
     guide_launcher: "راهنما",
-    guide_title: "راهنمای Table Order",
+    guide_title: "راهنمای Get Order",
     guide_close: "بستن",
     guide_hint: "راهنمای ساده برای استفاده از امکانات.",
     guide_open: "باز کردن راهنما",
@@ -1150,7 +1150,7 @@ export const APP_STRINGS = {
   },
   sw: {
     guide_launcher: "Mwongozo",
-    guide_title: "Mwongozo wa Table Order",
+    guide_title: "Mwongozo wa Get Order",
     guide_close: "Funga",
     guide_hint: "Mwongozo rahisi wa vipengele.",
     guide_open: "Fungua mwongozo",
@@ -1166,7 +1166,7 @@ export const APP_STRINGS = {
   },
   pa: {
     guide_launcher: "ਗਾਈਡ ਬੁੱਕ",
-    guide_title: "Table Order ਗਾਈਡ ਬੁੱਕ",
+    guide_title: "Get Order ਗਾਈਡ ਬੁੱਕ",
     guide_close: "ਬੰਦ ਕਰੋ",
     guide_hint: "ਫੀਚਰਾਂ ਦੀ ਸੌਖੀ ਰਹਿਨੁਮਾਈ।",
     guide_open: "ਗਾਈਡ ਖੋਲ੍ਹੋ",
@@ -1182,7 +1182,7 @@ export const APP_STRINGS = {
   },
   ps: {
     guide_launcher: "لارښود کتاب",
-    guide_title: "د Table Order لارښود",
+    guide_title: "د Get Order لارښود",
     guide_close: "وتړئ",
     guide_hint: "د ځانګړنو د کارولو اسانه لارښود.",
     guide_open: "لارښود خلاص کړئ",
@@ -1198,7 +1198,7 @@ export const APP_STRINGS = {
   },
   tl: {
     guide_launcher: "Gabay",
-    guide_title: "Gabay sa Table Order",
+    guide_title: "Gabay sa Get Order",
     guide_close: "Isara",
     guide_hint: "Madaling gabay sa mga feature.",
     guide_open: "Buksan ang gabay",
@@ -1214,7 +1214,7 @@ export const APP_STRINGS = {
   },
   nl: {
     guide_launcher: "Handleiding",
-    guide_title: "Table Order handleiding",
+    guide_title: "Get Order handleiding",
     guide_close: "Sluiten",
     guide_hint: "Eenvoudige uitleg over de functies.",
     guide_open: "Handleiding openen",
@@ -1232,7 +1232,7 @@ export const APP_STRINGS = {
     help_kot: 'Kitchen ticket print hota hai. Is mein order ke items aur kitchen notes hote hain. Aam tor par prices nahi hotin.',
     help_bill: 'Customer ki receipt print hoti hai. Payment lene se pehle quantity, tax, delivery charges aur kul raqam check karein.',
     guide_launcher: 'Guide Book',
-    guide_title: 'Table Order ki Guide Book',
+    guide_title: 'Get Order ki Guide Book',
     guide_close: 'Band karein',
     guide_hint: 'Har feature ko asaan alfaaz mein samjhane wali rehnumai.',
     guide_open: 'Guide Book kholein',
