@@ -260,7 +260,7 @@ export default {
   "help_kot": "주문 항목과 주방 메모가 포함된 주방 주문서를 인쇄합니다. 주방용이며 보통 가격은 표시되지 않습니다.",
   "help_bill": "고객 영수증을 인쇄합니다. 결제를 받기 전에 품목 수량, 세금, 배달료, 합계를 확인하세요.",
   "guide_launcher": "가이드북",
-  "guide_title": "Table Order 가이드북",
+  "guide_title": "Get Order 가이드북",
   "guide_close": "닫기",
   "guide_hint": "기능과 사용 방법을 간단히 안내합니다.",
   "guide_open": "가이드북 열기",
