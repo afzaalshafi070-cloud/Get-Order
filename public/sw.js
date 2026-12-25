@@ -3,7 +3,7 @@
    - Live data (Supabase REST/RPC/realtime) is never cached; it fails clearly and the
      app shows the offline banner until the connection returns.
    Bump CACHE when the shell changes. */
-const CACHE = 'getorder-shell-v4';
+const CACHE = 'getorder-shell-v5';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
