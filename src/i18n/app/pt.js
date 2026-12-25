@@ -260,7 +260,7 @@ export default {
   "help_kot": "Imprime uma comanda da cozinha com os itens pedidos e as observações. Destina-se à cozinha e normalmente não mostra preços.",
   "help_bill": "Imprime o recibo do cliente. Confira as quantidades, impostos, taxas de entrega e o total antes de aceitar o pagamento.",
   "guide_launcher": "Guia",
-  "guide_title": "Guia do Table Order",
+  "guide_title": "Guia do Get Order",
   "guide_close": "Fechar",
   "guide_hint": "Um guia simples sobre os recursos e como usá-los.",
   "guide_open": "Abrir o guia",
