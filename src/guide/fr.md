@@ -1,4 +1,4 @@
-# Table Order — Guide d'utilisation
+# Get Order — Guide d'utilisation
 
 Ce guide explique chaque partie de l'application. Ouvrez **Paramètres** et choisissez une section dans la barre supérieure pour modifier cette partie de votre restaurant.
 
