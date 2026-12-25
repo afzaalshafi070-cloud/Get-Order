@@ -260,7 +260,7 @@ export default {
   "help_kot": "Stampa una comanda per la cucina con gli articoli ordinati e le note. È destinata alla cucina e di norma non mostra i prezzi.",
   "help_bill": "Stampa lo scontrino per il cliente. Controlla quantità, tasse, costi di consegna e totale prima di accettare il pagamento.",
   "guide_launcher": "Guida",
-  "guide_title": "Guida di Table Order",
+  "guide_title": "Guida di Get Order",
   "guide_close": "Chiudi",
   "guide_hint": "Una guida semplice alle funzioni e a come usarle.",
   "guide_open": "Apri la guida",
