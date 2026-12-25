@@ -260,7 +260,7 @@ export default {
   "help_kot": "打印厨房单，包含所点菜品和厨房备注。供厨房使用，通常不显示价格。",
   "help_bill": "打印顾客小票。在收款前请核对菜品数量、税费、外送费和总额。",
   "guide_launcher": "使用指南",
-  "guide_title": "Table Order 使用指南",
+  "guide_title": "Get Order 使用指南",
   "guide_close": "关闭",
   "guide_hint": "功能及使用方法的简明指南。",
   "guide_open": "打开使用指南",
