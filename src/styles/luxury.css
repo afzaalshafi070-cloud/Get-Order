@@ -469,228 +469,76 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
 }
 
 
-/* GET ORDER — Vibrant Midnight brand refresh (public landing only) */
+
+/* GET ORDER PREMIUM BRAND — Obsidian & Champagne.
+   Public platform landing page only. Solid colours, no gradients.
+   Restaurant themes and authenticated restaurant portals are isolated. */
 .lux-page {
-  --lux-bg: #0B1020;
-  --lux-surface: #151C32;
-  --lux-surface-2: #222B49;
-  --lux-border: rgba(118, 87, 255, 0.48);
-  --lux-border-soft: rgba(239, 236, 255, 0.15);
-  --lux-gold: #8B6CFF;
-  --lux-gold-bright: #FF765E;
-  --lux-ink: #F7F5FF;
-  --lux-muted: #C4C8DA;
-  background:
-    radial-gradient(ellipse 78% 52% at 12% -8%, rgba(118, 87, 255, 0.34), transparent 62%),
-    radial-gradient(ellipse 58% 44% at 100% 24%, rgba(255, 90, 69, 0.22), transparent 62%),
-    linear-gradient(135deg, #0B1020 0%, #151C32 54%, #222B49 100%);
-  color: var(--lux-ink);
-}
-
-.lux-page .lux-nav {
-  background: linear-gradient(105deg, rgba(11, 16, 32, 0.97), rgba(34, 43, 73, 0.94));
-  border-bottom-color: rgba(139, 108, 255, 0.32);
-}
-
-.lux-page .lux-brand__mark {
-  background: linear-gradient(135deg, #FF765E 0%, #FF4F87 38%, #7657FF 100%);
-  box-shadow: 0 8px 28px -7px rgba(139, 108, 255, 0.72);
-}
-
-.lux-page .lux-btn--gold {
-  background: linear-gradient(110deg, #FF765E 0%, #FF4F87 46%, #7657FF 100%);
-  color: #FFFFFF;
-  box-shadow: 0 12px 32px -9px rgba(255, 79, 135, 0.48);
-}
-
-.lux-page .lux-btn--gold:hover {
-  box-shadow: 0 18px 38px -9px rgba(118, 87, 255, 0.62);
-}
-
-.lux-page .lux-btn--ghost {
-  background: linear-gradient(125deg, rgba(118, 87, 255, 0.13), rgba(255, 90, 69, 0.08));
-  border-color: rgba(139, 108, 255, 0.42);
-}
-
-.lux-page .lux-eyebrow {
-  background: linear-gradient(110deg, rgba(118, 87, 255, 0.22), rgba(255, 90, 69, 0.16));
-  border-color: rgba(255, 118, 94, 0.52);
-  color: #FFE4DE;
-}
-
-.lux-page .lux-gold-text {
-  background: linear-gradient(105deg, #FF9A79 0%, #FF5B9A 42%, #9B83FF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.lux-page .lux-card--gold {
-  border-color: rgba(255, 90, 120, 0.58);
-  background: linear-gradient(145deg, rgba(118, 87, 255, 0.24), rgba(255, 90, 69, 0.13) 54%, rgba(21, 28, 50, 0.92));
-  box-shadow: 0 28px 64px -22px rgba(118, 87, 255, 0.34);
-}
-
-.lux-page .lux-card {
-  border-color: rgba(139, 108, 255, 0.26);
-  background: linear-gradient(145deg, rgba(118, 87, 255, 0.10), rgba(34, 43, 73, 0.48) 58%, rgba(11, 16, 32, 0.78));
-}
-
-.lux-page .lux-cycle-btn.is-active {
-  background: linear-gradient(110deg, #FF765E, #FF4F87 48%, #7657FF);
-  color: #FFFFFF;
-}
-
-.lux-page .lux-range { accent-color: #FF5B87; }
-
-.lux-page .lux-nav__link:hover,
-.lux-page .lux-nav__link:focus-visible { color: #FF9A91; }
-
-.lux-page .lux-section { border-top-color: rgba(139, 108, 255, 0.20); }
-
-
-/* GET ORDER — Classic Fast-Food palette, scoped to public platform pages */
-.lux-page {
-  --lux-bg: #171416;
-  --lux-surface: #2a1c1a;
-  --lux-surface-2: #3E2723;
-  --lux-border: rgba(244, 163, 0, 0.42);
-  --lux-border-soft: rgba(255, 243, 224, 0.15);
-  --lux-gold: #F4A300;
-  --lux-gold-bright: #FFF3E0;
-  --lux-ink: #FFF3E0;
-  --lux-muted: #E4CFC0;
-  background:
-    radial-gradient(ellipse 76% 48% at 12% -8%, rgba(193, 18, 31, 0.34), transparent 64%),
-    radial-gradient(ellipse 58% 42% at 100% 26%, rgba(244, 163, 0, 0.19), transparent 62%),
-    linear-gradient(135deg, #171416 0%, #3E2723 62%, #241716 100%);
-  color: #FFF3E0;
-}
-
-.lux-page .lux-nav {
-  background: linear-gradient(105deg, rgba(23, 20, 22, 0.97), rgba(62, 39, 35, 0.95));
-  border-bottom-color: rgba(244, 163, 0, 0.32);
-}
-
-.lux-page .lux-brand__mark {
-  background: linear-gradient(135deg, #F4A300 0%, #C1121F 100%);
-  color: #FFF3E0;
-  box-shadow: 0 8px 28px -7px rgba(193, 18, 31, 0.62);
-}
-
-.lux-page .lux-btn--gold {
-  background: linear-gradient(110deg, #C1121F 0%, #E32924 48%, #F4A300 100%);
-  color: #FFF3E0;
-  box-shadow: 0 12px 32px -9px rgba(193, 18, 31, 0.48);
-}
-
-.lux-page .lux-btn--gold:hover {
-  box-shadow: 0 18px 38px -9px rgba(244, 163, 0, 0.48);
-}
-
-.lux-page .lux-btn--ghost {
-  background: linear-gradient(125deg, rgba(193, 18, 31, 0.16), rgba(244, 163, 0, 0.10));
-  border-color: rgba(244, 163, 0, 0.42);
-  color: #FFF3E0;
-}
-
-.lux-page .lux-eyebrow {
-  background: linear-gradient(110deg, rgba(193, 18, 31, 0.26), rgba(244, 163, 0, 0.17));
-  border-color: rgba(244, 163, 0, 0.52);
-  color: #FFF3E0;
-}
-
-.lux-page .lux-gold-text {
-  background: linear-gradient(105deg, #FFF3E0 0%, #F4A300 54%, #C1121F 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.lux-page .lux-card--gold {
-  border-color: rgba(244, 163, 0, 0.58);
-  background: linear-gradient(145deg, rgba(193, 18, 31, 0.24), rgba(244, 163, 0, 0.13) 54%, rgba(62, 39, 35, 0.94));
-  box-shadow: 0 28px 64px -22px rgba(193, 18, 31, 0.28);
-}
-
-.lux-page .lux-card {
-  border-color: rgba(244, 163, 0, 0.25);
-  background: linear-gradient(145deg, rgba(255, 243, 224, 0.055), rgba(62, 39, 35, 0.72) 58%, rgba(23, 20, 22, 0.84));
-}
-
-.lux-page .lux-cycle-btn.is-active {
-  background: linear-gradient(110deg, #C1121F, #F4A300);
-  color: #FFF3E0;
-}
-
-.lux-page .lux-range { accent-color: #F4A300; }
-
-.lux-page .lux-nav__link:hover,
-.lux-page .lux-nav__link:focus-visible { color: #F4A300; }
-
-.lux-page .lux-section { border-top-color: rgba(244, 163, 0, 0.22); }
-
-
-/* FINAL BRAND OVERRIDE — exact supplied palette, solid colours only.
-   Public Get Order pages only. No gradients. Restaurant themes stay isolated. */
-.lux-page {
-  --lux-bg: #171416;
-  --lux-surface: #3E2723;
-  --lux-surface-2: #3E2723;
-  --lux-border: #F4A300;
-  --lux-border-soft: rgba(255, 243, 224, 0.18);
-  --lux-gold: #F4A300;
-  --lux-gold-bright: #FFF3E0;
-  --lux-ink: #FFF3E0;
-  --lux-muted: #E7D8C8;
-  background: #171416;
-  color: #FFF3E0;
+  --lux-bg: #0B0D10;
+  --lux-surface: #15181D;
+  --lux-surface-2: #20242B;
+  --lux-border: rgba(227, 182, 109, .42);
+  --lux-border-soft: rgba(255,255,255,.12);
+  --lux-gold: #E3B66D;
+  --lux-gold-bright: #F2D7A5;
+  --lux-ink: #F7F4EE;
+  --lux-muted: #C4C0B8;
+  background: #0B0D10 !important;
+  color: #F7F4EE !important;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
 }
 .lux-page .lux-nav {
-  background: #171416;
-  border-bottom: 1px solid rgba(244, 163, 0, 0.38);
+  background: #0B0D10 !important;
+  border-bottom: 1px solid rgba(227,182,109,.30) !important;
 }
 .lux-page .lux-brand__mark {
-  background: #C1121F;
-  color: #FFF3E0;
-  box-shadow: none;
+  background: #E3B66D !important;
+  color: #0B0D10 !important;
+  box-shadow: 0 0 22px rgba(227,182,109,.20) !important;
 }
 .lux-page .lux-btn--gold,
 .lux-page .lux-cycle-btn.is-active {
-  background: #C1121F;
-  color: #FFF3E0;
-  box-shadow: none;
+  background: #E3B66D !important;
+  color: #0B0D10 !important;
+  border: 1px solid #E3B66D !important;
+  box-shadow: 0 8px 24px rgba(227,182,109,.16) !important;
 }
 .lux-page .lux-btn--gold:hover {
-  background: #F4A300;
-  color: #171416;
-  box-shadow: none;
+  background: #F2D7A5 !important;
+  color: #0B0D10 !important;
 }
 .lux-page .lux-btn--ghost {
-  background: #3E2723;
-  border-color: #F4A300;
-  color: #FFF3E0;
+  background: #15181D !important;
+  border: 1px solid rgba(227,182,109,.58) !important;
+  color: #F7F4EE !important;
 }
 .lux-page .lux-eyebrow {
-  background: #3E2723;
-  border: 1px solid #F4A300;
-  color: #FFF3E0;
+  background: #15181D !important;
+  border: 1px solid rgba(227,182,109,.58) !important;
+  color: #F2D7A5 !important;
 }
 .lux-page .lux-gold-text {
-  background: none;
-  color: #F4A300;
-  -webkit-text-fill-color: #F4A300;
+  background: none !important;
+  color: #E3B66D !important;
+  -webkit-text-fill-color: #E3B66D !important;
 }
 .lux-page .lux-card--gold {
-  background: #3E2723;
-  border-color: #F4A300;
-  box-shadow: none;
+  background: #15181D !important;
+  border: 1px solid rgba(227,182,109,.64) !important;
+  box-shadow: 0 18px 44px rgba(0,0,0,.24) !important;
 }
 .lux-page .lux-card {
-  background: #241B1A;
-  border-color: rgba(244, 163, 0, 0.28);
+  background: #111419 !important;
+  border: 1px solid rgba(227,182,109,.20) !important;
 }
-.lux-page .lux-range { accent-color: #F4A300; }
 .lux-page .lux-nav__link:hover,
-.lux-page .lux-nav__link:focus-visible { color: #F4A300; }
-.lux-page .lux-section { border-top-color: rgba(244, 163, 0, 0.24); }
+.lux-page .lux-nav__link:focus-visible { color: #E3B66D !important; }
+.lux-page .lux-range { accent-color: #E3B66D !important; }
+.lux-page .lux-section { border-top-color: rgba(227,182,109,.20) !important; }
+.lux-page h1,
+.lux-page h2,
+.lux-page h3,
+.lux-page .lux-title {
+  font-family: "Sora", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.035em;
+}
