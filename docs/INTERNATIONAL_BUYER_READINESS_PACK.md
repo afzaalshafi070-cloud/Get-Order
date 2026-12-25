@@ -22,7 +22,8 @@ This is a code/configuration and release-record review, not an independent penet
 The current project issue scan completed for security, performance and health checks. It returned these security warning groups:
 - 2 anonymous-callable SECURITY DEFINER functions: get_subscription_price_info() and rider_public_brand(text). These were previously documented as intentional public-facing functions; their exact output and authorization assumptions should be rechecked before any change.
 - Anonymous-access policy warnings across 28 resources. The application intentionally uses Supabase anonymous sign-in, whose sessions operate with the authenticated database role. These warnings must be reviewed against each policy predicate and session ownership model. Do not remove policies wholesale.
-- 132 authenticated-callable SECURITY DEFINER function warnings. This is a broad lint category, not proof that every function is exploitable. Each exposed RPC needs authorization checks, safe search_path, input validation and least-privilege EXECUTE grants.
+- The live public-schema catalog snapshot now reports 205 functions, of which 197 are SECURITY DEFINER; 50 public-schema policies; 15 triggers; zero ordinary public-schema views; 49 tables with RLS enabled and zero public tables with RLS disabled. These are inventory counts, not security scores.
+- The Advisor's authenticated-callable SECURITY DEFINER warning count is a broad lint category, not proof that every function is exploitable. Each exposed RPC needs authorization checks, safe search_path, input validation and least-privilege EXECUTE grants.
 - Leaked-password protection is disabled. The existing project plan may not include this feature. Do not upgrade or incur charges without explicit owner approval.
 
 ### Targeted verification completed
