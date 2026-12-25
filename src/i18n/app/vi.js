@@ -260,7 +260,7 @@ export default {
   "help_kot": "In phiếu bếp với các món đã gọi và ghi chú cho bếp. Dành cho bếp và thường không hiển thị giá.",
   "help_bill": "In hóa đơn cho khách. Kiểm tra số lượng món, thuế, phí giao hàng và tổng cộng trước khi nhận thanh toán.",
   "guide_launcher": "Sổ hướng dẫn",
-  "guide_title": "Sổ hướng dẫn Table Order",
+  "guide_title": "Sổ hướng dẫn Get Order",
   "guide_close": "Đóng",
   "guide_hint": "Hướng dẫn đơn giản về các tính năng và cách sử dụng.",
   "guide_open": "Mở sổ hướng dẫn",
