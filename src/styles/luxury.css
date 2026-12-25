@@ -471,78 +471,79 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
 
 
 
-/* GET ORDER PLATFORM BRAND — Mint & Deep Teal.
-   Two-colour identity, solid fills only. Public landing page only.
+
+/* GET ORDER PLATFORM BRAND — Pure Monochrome.
+   Black and white only. Public landing page only.
    Restaurant portals and uploaded restaurant themes remain isolated. */
 .lux-page {
-  --lux-bg: #E4F1E1;
-  --lux-surface: #F4F8F1;
-  --lux-surface-2: #0D585F;
-  --lux-border: rgba(13, 88, 95, .24);
-  --lux-border-soft: rgba(13, 88, 95, .14);
-  --lux-gold: #0D585F;
-  --lux-gold-bright: #0D585F;
-  --lux-ink: #123F42;
-  --lux-muted: #426466;
-  background: #E4F1E1 !important;
-  color: #123F42 !important;
+  --lux-bg: #000000;
+  --lux-surface: #111111;
+  --lux-surface-2: #1A1A1A;
+  --lux-border: #FFFFFF;
+  --lux-border-soft: rgba(255,255,255,.22);
+  --lux-gold: #FFFFFF;
+  --lux-gold-bright: #FFFFFF;
+  --lux-ink: #FFFFFF;
+  --lux-muted: #D6D6D6;
+  background: #000000 !important;
+  color: #FFFFFF !important;
   font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
 }
 .lux-page .lux-nav {
-  background: #E4F1E1 !important;
-  border-bottom: 1px solid rgba(13,88,95,.20) !important;
+  background: #000000 !important;
+  border-bottom: 1px solid #FFFFFF !important;
 }
 .lux-page .lux-brand__mark {
-  background: #0D585F !important;
-  color: #E4F1E1 !important;
+  background: #FFFFFF !important;
+  color: #000000 !important;
   box-shadow: none !important;
 }
 .lux-page .lux-btn--gold,
 .lux-page .lux-cycle-btn.is-active {
-  background: #0D585F !important;
-  color: #E4F1E1 !important;
-  border: 1px solid #0D585F !important;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border: 1px solid #FFFFFF !important;
   box-shadow: none !important;
 }
 .lux-page .lux-btn--gold:hover {
-  background: #123F42 !important;
-  color: #E4F1E1 !important;
+  background: #D6D6D6 !important;
+  color: #000000 !important;
 }
 .lux-page .lux-btn--ghost {
-  background: transparent !important;
-  border: 1px solid #0D585F !important;
-  color: #0D585F !important;
+  background: #000000 !important;
+  border: 1px solid #FFFFFF !important;
+  color: #FFFFFF !important;
 }
 .lux-page .lux-eyebrow {
-  background: #E4F1E1 !important;
-  border: 1px solid rgba(13,88,95,.34) !important;
-  color: #0D585F !important;
+  background: #111111 !important;
+  border: 1px solid #FFFFFF !important;
+  color: #FFFFFF !important;
 }
 .lux-page .lux-gold-text {
   background: none !important;
-  color: #0D585F !important;
-  -webkit-text-fill-color: #0D585F !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 .lux-page .lux-card--gold {
-  background: #0D585F !important;
-  border: 1px solid #0D585F !important;
-  color: #E4F1E1 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #FFFFFF !important;
+  color: #000000 !important;
   box-shadow: none !important;
 }
 .lux-page .lux-card {
-  background: #F4F8F1 !important;
-  border: 1px solid rgba(13,88,95,.18) !important;
-  color: #123F42 !important;
+  background: #111111 !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  color: #FFFFFF !important;
 }
 .lux-page .lux-card--gold h1,
 .lux-page .lux-card--gold h2,
 .lux-page .lux-card--gold h3,
 .lux-page .lux-card--gold p,
-.lux-page .lux-card--gold span { color: #E4F1E1; }
+.lux-page .lux-card--gold span { color: #000000 !important; }
 .lux-page .lux-nav__link:hover,
-.lux-page .lux-nav__link:focus-visible { color: #0D585F !important; }
-.lux-page .lux-range { accent-color: #0D585F !important; }
-.lux-page .lux-section { border-top-color: rgba(13,88,95,.18) !important; }
+.lux-page .lux-nav__link:focus-visible { color: #FFFFFF !important; }
+.lux-page .lux-range { accent-color: #FFFFFF !important; }
+.lux-page .lux-section { border-top-color: rgba(255,255,255,.24) !important; }
 .lux-page h1,
 .lux-page h2,
 .lux-page h3,
