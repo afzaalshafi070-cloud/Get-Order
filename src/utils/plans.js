@@ -1,5 +1,5 @@
 /**
- * SaaS plan tiers, pricing defaults, and feature entitlements for Table Order.
+ * SaaS plan tiers, pricing defaults, and feature entitlements for Get Order.
  *
  * Trial & Complimentary accounts unlock full `pro` features ("reverse trial")
  * so restaurants experience the entire luxury suite before choosing a tier.
