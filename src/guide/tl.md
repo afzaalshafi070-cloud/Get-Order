@@ -1,4 +1,4 @@
-# Table Order — Gabay
+# Get Order — Gabay
 
 Ipinapaliwanag ng gabay na ito ang bawat bahagi ng app. Buksan ang **Settings** at pumili ng seksyon mula sa itaas na bar para baguhin ang bahaging iyon ng iyong restawran.
 
