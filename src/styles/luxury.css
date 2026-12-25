@@ -629,3 +629,68 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
 .lux-page .lux-nav__link:focus-visible { color: #F4A300; }
 
 .lux-page .lux-section { border-top-color: rgba(244, 163, 0, 0.22); }
+
+
+/* FINAL BRAND OVERRIDE — exact supplied palette, solid colours only.
+   Public Get Order pages only. No gradients. Restaurant themes stay isolated. */
+.lux-page {
+  --lux-bg: #171416;
+  --lux-surface: #3E2723;
+  --lux-surface-2: #3E2723;
+  --lux-border: #F4A300;
+  --lux-border-soft: rgba(255, 243, 224, 0.18);
+  --lux-gold: #F4A300;
+  --lux-gold-bright: #FFF3E0;
+  --lux-ink: #FFF3E0;
+  --lux-muted: #E7D8C8;
+  background: #171416;
+  color: #FFF3E0;
+}
+.lux-page .lux-nav {
+  background: #171416;
+  border-bottom: 1px solid rgba(244, 163, 0, 0.38);
+}
+.lux-page .lux-brand__mark {
+  background: #C1121F;
+  color: #FFF3E0;
+  box-shadow: none;
+}
+.lux-page .lux-btn--gold,
+.lux-page .lux-cycle-btn.is-active {
+  background: #C1121F;
+  color: #FFF3E0;
+  box-shadow: none;
+}
+.lux-page .lux-btn--gold:hover {
+  background: #F4A300;
+  color: #171416;
+  box-shadow: none;
+}
+.lux-page .lux-btn--ghost {
+  background: #3E2723;
+  border-color: #F4A300;
+  color: #FFF3E0;
+}
+.lux-page .lux-eyebrow {
+  background: #3E2723;
+  border: 1px solid #F4A300;
+  color: #FFF3E0;
+}
+.lux-page .lux-gold-text {
+  background: none;
+  color: #F4A300;
+  -webkit-text-fill-color: #F4A300;
+}
+.lux-page .lux-card--gold {
+  background: #3E2723;
+  border-color: #F4A300;
+  box-shadow: none;
+}
+.lux-page .lux-card {
+  background: #241B1A;
+  border-color: rgba(244, 163, 0, 0.28);
+}
+.lux-page .lux-range { accent-color: #F4A300; }
+.lux-page .lux-nav__link:hover,
+.lux-page .lux-nav__link:focus-visible { color: #F4A300; }
+.lux-page .lux-section { border-top-color: rgba(244, 163, 0, 0.24); }
