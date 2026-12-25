@@ -25,7 +25,25 @@ The current project issue scan completed for security, performance and health ch
 - 132 authenticated-callable SECURITY DEFINER function warnings. This is a broad lint category, not proof that every function is exploitable. Each exposed RPC needs authorization checks, safe search_path, input validation and least-privilege EXECUTE grants.
 - Leaked-password protection is disabled. The existing project plan may not include this feature. Do not upgrade or incur charges without explicit owner approval.
 
-No production database changes were made during this scan. No warning was automatically dismissed or “fixed”. Recommended next step is a targeted review of the highest-impact exposed RPCs and their grants, then isolated regression testing before any production migration.
+### Targeted verification completed
+
+Read-only inspection of live PostgreSQL function definitions, execution privileges and search-path settings was performed. No production SQL or permission changes were made.
+
+- `get_subscription_price_info()`: EXECUTE is available to `anon` and `authenticated`, but not PUBLIC. Its inspected body returns configured subscription price/currency values from `app_settings`; no admin key, payment credential or customer record is returned. This appears consistent with a public pricing display. Keep public access only if the customer-facing pricing UI still requires it.
+- `rider_public_brand(text)`: EXECUTE is available to PUBLIC, `anon` and `authenticated`. Its inspected body calls `rider_brand_session(text)`, which is not executable by those roles directly, selects only an active session for the supplied restaurant, and returns restaurant ID/name, logo URL and theme. This appears intended for rider branding. The PUBLIC grant is broader than necessary; a future controlled migration should revoke PUBLIC explicitly while retaining only the required roles after confirming app call paths.
+- `_payment_staff_restaurant_ids()`: EXECUTE is granted to `authenticated` and `service_role`, not `anon` or PUBLIC. Its body derives restaurant IDs from `staff_access` rows matching `auth.uid()`, which is a user-scoped predicate.
+- `staff_review_payment(...)`: the inspected body validates the staff session through `assert_staff_for_session`, confirms the order belongs to the same restaurant, checks payment state, and records verification/rejection. EXECUTE is granted to `authenticated` and `service_role`, not `anon` or PUBLIC.
+- `customer_begin_online_payment(...)`: the inspected body validates the customer session/table/order relationship, locks the order, checks restaurant payment method ownership and prevents payment of cancelled/completed delivery orders. EXECUTE is granted to `authenticated` and `service_role`, not `anon` or PUBLIC.
+- `admin_change_key(...)` and both currently present `admin_create_restaurant(...)` overloads require `_admin_assert(p_admin_key)` in their inspected bodies. EXECUTE is granted to `authenticated` and `service_role`, not `anon` or PUBLIC. The admin assertion checks the stored admin key and applies UID/IP rate-limit checks.
+- The inspected privileged functions set explicit search paths including `pg_temp`; no missing search_path was observed in these selected functions.
+
+### Targeted review outcome and remaining scope
+
+The selected functions did not show an obvious unauthenticated route to admin operations or payment verification in the inspected definitions. This is a limited sample, not proof that all 132 SECURITY DEFINER warnings are safe. The remaining work for a full technical audit is to inspect every exposed RPC, all RLS policy predicates, views, triggers, storage policies, Edge Functions and cross-tenant adversarial test cases.
+
+Recommended low-risk follow-up: review why `rider_public_brand(text)` has a PUBLIC grant, confirm the frontend only needs `anon`/authenticated execution, then prepare and regression-test a migration to revoke PUBLIC only. Do not change grants in production until that call-path check and test are complete.
+
+No production database changes were made during this scan. No warning was automatically dismissed or “fixed”. Anonymous-access policy warnings must not be “fixed” by removing policies wholesale because the app intentionally uses Supabase anonymous sign-in.
 
 ## 3. Asset inventory and transfer scope
 
@@ -105,4 +123,4 @@ Source repository and technical handover are available for buyer due diligence a
 
 ## 7. Readiness verdict
 
-Suitable for controlled buyer demonstrations and structured due diligence. Not represented as independently security-certified, penetration-tested, load-certified or revenue-generating. The largest commercial limitation is the absence of verified paying customers and recurring revenue. The largest technical diligence item is targeted review of exposed SECURITY DEFINER RPCs and anonymous/session-based RLS policies.
+Suitable for controlled buyer demonstrations and structured due diligence. Not represented as independently security-certified, penetration-tested, load-certified or revenue-generating. The largest commercial limitation is the absence of verified paying customers and recurring revenue. The remaining technical audit scope is the full exposed-RPC/RLS/view/trigger/storage/Edge Function review and cross-tenant adversarial testing.
