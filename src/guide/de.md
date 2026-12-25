@@ -1,4 +1,4 @@
-# Table Order — Handbuch
+# Get Order — Handbuch
 
 Dieses Handbuch erklärt jeden Teil der App. Öffne **Einstellungen** und wähle oben in der Leiste einen Bereich, um diesen Teil deines Restaurants zu ändern.
 

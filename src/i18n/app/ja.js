@@ -260,7 +260,7 @@ export default {
   "help_kot": "注文された品目と厨房へのメモが記載された厨房伝票を印刷します。厨房向けで、通常は価格は表示されません。",
   "help_bill": "お客様のレシートを印刷します。お支払いを受け付ける前に、品目数量、税金、配達料、合計を確認してください。",
   "guide_launcher": "ガイドブック",
-  "guide_title": "Table Order ガイドブック",
+  "guide_title": "Get Order ガイドブック",
   "guide_close": "閉じる",
   "guide_hint": "機能と使い方の簡単なガイドです。",
   "guide_open": "ガイドブックを開く",

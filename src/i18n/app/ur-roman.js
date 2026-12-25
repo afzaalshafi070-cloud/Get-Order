@@ -260,7 +260,7 @@ export default {
   "help_kot": "Kchn ke liye aaitmz aur kchn notes wali KOT parchi print krta hai. Ye aam taur par kchn ke liye hai aur qeematein normally nahin dikhata.",
   "help_bill": "Customer receipt print krta hai. Adaiigi qabool krne se pehle aaitm ki miqdaar, tax, diliori charges aur total check krin.",
   "guide_launcher": "Guide Book",
-  "guide_title": "Table Order Guide Book",
+  "guide_title": "Get Order Guide Book",
   "guide_close": "Band krin",
   "guide_hint": "Features aur unhein istemaal krne ka aasan guide.",
   "guide_open": "Guide book kholin",

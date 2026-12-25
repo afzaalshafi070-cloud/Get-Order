@@ -1,4 +1,4 @@
-# Table Order — Kitabu cha mwongozo
+# Get Order — Kitabu cha mwongozo
 
 Mwongozo huu unaeleza kila sehemu ya programu. Fungua **Mipangilio** kisha chagua sehemu kutoka kwenye upau wa juu ili kubadilisha sehemu hiyo ya mgahawa wako.
 

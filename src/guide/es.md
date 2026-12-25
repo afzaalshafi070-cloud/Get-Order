@@ -1,4 +1,4 @@
-# Table Order — Guía de uso
+# Get Order — Guía de uso
 
 Esta guía explica cada parte de la aplicación. Abre **Ajustes** y elige una sección de la barra superior para cambiar esa parte de tu restaurante.
 

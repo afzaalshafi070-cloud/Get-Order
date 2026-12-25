@@ -260,7 +260,7 @@ export default {
   "help_kot": "Inachapisha tiketi ya jikoni yenye bidhaa zilizoagizwa na maelezo ya jikoni. Ni kwa ajili ya jikoni na kwa kawaida haionyeshi bei.",
   "help_bill": "Inachapisha risiti ya mteja. Kagua idadi ya bidhaa, kodi, gharama za usafirishaji na jumla kabla ya kukubali malipo.",
   "guide_launcher": "Kitabu cha Mwongozo",
-  "guide_title": "Mwongozo wa Table Order",
+  "guide_title": "Mwongozo wa Get Order",
   "guide_close": "Funga",
   "guide_hint": "Mwongozo rahisi wa vipengele na jinsi ya kuvitumia.",
   "guide_open": "Fungua kitabu cha mwongozo",

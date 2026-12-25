@@ -260,7 +260,7 @@ export default {
   "help_kot": "Sipariş edilen ürünler ve mutfak notlarıyla bir KOT fişi yazdırır. Mutfak içindir ve genellikle fiyatları göstermez.",
   "help_bill": "Müşteri fişini yazdırır. Ödemeyi kabul etmeden önce ürün adetlerini, vergiyi, teslimat ücretlerini ve toplamı kontrol edin.",
   "guide_launcher": "Kılavuz",
-  "guide_title": "Table Order Kılavuzu",
+  "guide_title": "Get Order Kılavuzu",
   "guide_close": "Kapat",
   "guide_hint": "Özelliklere ve nasıl kullanılacaklarına dair basit bir kılavuz.",
   "guide_open": "Kılavuzu aç",

@@ -1,4 +1,4 @@
-# Table Order — Kılavuz
+# Get Order — Kılavuz
 
 Bu kılavuz uygulamanın her bölümünü açıklar. **Ayarlar**'ı açın ve üst çubuktan bir bölüm seçerek restoranınızın o kısmını değiştirin.
 

@@ -260,7 +260,7 @@ export default {
   "help_kot": "Print een keukenbon met de bestelde artikelen en keukenopmerkingen. Bedoeld voor de keuken en toont normaal gesproken geen prijzen.",
   "help_bill": "Print de klantbon. Controleer artikelaantallen, belasting, bezorgkosten en het totaal voordat je betaling accepteert.",
   "guide_launcher": "Gidsboek",
-  "guide_title": "Table Order Handleiding",
+  "guide_title": "Get Order Handleiding",
   "guide_close": "Sluiten",
   "guide_hint": "Een eenvoudige gids over de functies en hoe je ze gebruikt.",
   "guide_open": "Open het gidsboek",

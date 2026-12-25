@@ -1,4 +1,4 @@
-# Table Order — Guide book
+# Get Order — Guide book
 
 This guide explains each part of the app. Open **Settings** and pick a section from the top bar to change that part of your restaurant.
 

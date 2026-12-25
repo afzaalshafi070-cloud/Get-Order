@@ -561,7 +561,7 @@ export default function AdminPanel() {
               background: 'var(--color-primary, #b87d1f)', color: 'var(--adm-on-primary)',
             }}
           >T</motion.div>
-          <div className="adm-login__eyebrow">TABLE ORDER</div>
+          <div className="adm-login__eyebrow">GET ORDER</div>
           <h1 className="adm-login__title">Admin Control Center</h1>
           <p className="adm-login__lead">Restaurant PIN se alag — sirf Admin Security Key.</p>
           {msg && (

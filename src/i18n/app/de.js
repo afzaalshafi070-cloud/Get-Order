@@ -260,7 +260,7 @@ export default {
   "help_kot": "Druckt einen Küchenbon mit den bestellten Artikeln und Küchennotizen. Er ist für die Küche gedacht und zeigt normalerweise keine Preise.",
   "help_bill": "Druckt den Kundenbeleg. Prüfe Artikelmengen, Steuer, Liefergebühren und Gesamtsumme, bevor du die Zahlung annimmst.",
   "guide_launcher": "Leitfaden",
-  "guide_title": "Table Order Leitfaden",
+  "guide_title": "Get Order Leitfaden",
   "guide_close": "Schließen",
   "guide_hint": "Eine einfache Anleitung zu den Funktionen und ihrer Nutzung.",
   "guide_open": "Leitfaden öffnen",
