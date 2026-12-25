@@ -1,4 +1,4 @@
-# Table Order ki Guide Book
+# Get Order ki Guide Book
 
 ## Shuru karne ka tareeqa
 1. Counter Dashboard kholein.
@@ -35,4 +35,4 @@
 - Database SQL ko andazay se dobara na chalayein. Har migration ka naam, maqsad aur run order pehle check karein.
 
 ## Zaroori baat
-Table Order ke buttons aur database permissions ko test kiye baghair live restaurant par naya patch deploy na karein. Customer order, KOT, bill, tax aur payment ko demo data se test karein.
+Get Order ke buttons aur database permissions ko test kiye baghair live restaurant par naya patch deploy na karein. Customer order, KOT, bill, tax aur payment ko demo data se test karein.
