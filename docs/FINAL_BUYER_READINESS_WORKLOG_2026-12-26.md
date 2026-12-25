@@ -23,6 +23,18 @@ The previously documented focused review remains consistent with the current per
 - Selected payment, staff and admin RPCs inspected earlier require session/customer/admin authorization and are not executable by anon/PUBLIC where those grants were checked.
 - The sample review did not cover every one of the 197 SECURITY DEFINER functions. No global safety conclusion is claimed.
 
+
+
+### 2A. Additional live policy, storage and repository checks (read-only)
+- Public schema: 50 RLS policies. Storage schema: 16 policies.
+- Of the public-schema policies, 12 target anon/authenticated roles and all 12 are explicit deny-all policies (USING false / WITH CHECK false). No unconditional true policy was found in the public or storage policy inventory.
+- Storage has four public-read buckets: restaurant logos, menu photos, payment QR images and rider photos. This is consistent with the current product's public image display, but public URLs are not suitable for confidential documents or private payment evidence.
+- A fresh catalog check returned zero public/storage base tables with RLS disabled.
+- Supabase reports 132 authenticated-callable SECURITY DEFINER lint findings. These are callable through authenticated PostgREST role, not automatically exploitable; each function still needs authorization review. The inspected function ACL snapshot showed most helpers restricted to postgres/service_role, while selected application RPCs intentionally allow authenticated calls. rider_public_brand(text) remains the only identified function in this review with an explicit PUBLIC EXECUTE grant.
+- Supabase project currently has zero Edge Functions deployed.
+- GitHub default-branch code searches for common high-risk markers (SUPABASE_SERVICE_ROLE_KEY, BEGIN PRIVATE KEY, sk_live, AIza) returned no matches. Search for service_role found five SQL hardening scripts, which is expected documentation/code usage. This is only a default-branch code-search pass, not a full Git-history, release-artifact or deployed-bundle secret scan.
+- No policy, grant, function, storage or application changes were made.
+
 ### 3. Existing security audit review
 The repository's focused audit records:
 - Sensitive tables deny direct API access or use explicit deny policies.
