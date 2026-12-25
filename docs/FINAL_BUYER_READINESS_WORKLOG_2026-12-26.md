@@ -66,3 +66,14 @@ Get Order is suitable for a controlled buyer demo and initial buyer due diligenc
 2. Complete secret scanning and backup/restore verification.
 3. Capture fresh demo screenshots/screen recordings and produce the final buyer deck.
 4. Have a lawyer review and finalize the asset purchase agreement before accepting payment or transferring ownership.
+
+
+### 5. Backup and restore verification (plan-level finding)
+- Live Supabase organization plan was checked: Free plan. Project status is ACTIVE_HEALTHY; no development branches exist.
+- Current Supabase documentation states that daily downloadable database backups are provided for Pro, Team and Enterprise plans, not Free. Free-tier projects are advised to export regularly with Supabase CLI db dump and keep off-site backups. Storage objects are not included in database backups and must be exported separately.
+- Therefore an automated hosted backup/restore drill is not available to claim on this Free plan. No upgrade, paid branch, restore operation or destructive action was performed.
+- Buyer handover must include a fresh logical database export, separate Storage object export, and a tested restore into a separate environment before taking over live operations. Keep all exports encrypted and outside GitHub.
+
+### 6. Buyer presentation
+- Created a separate 8-slide international buyer presentation covering product workflows, stack, verification snapshot, pre-revenue status, limitations and proposed USD 2,000 asking price.
+- Presentation file is delivered separately in the ChatGPT conversation. It is a sales presentation, not proof of revenue, certification or independent security testing.
