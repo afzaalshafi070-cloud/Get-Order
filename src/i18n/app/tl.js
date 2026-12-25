@@ -260,7 +260,7 @@ export default {
   "help_kot": "Nagpi-print ng kitchen ticket na may mga inorder na item at tala para sa kusina. Para ito sa kusina at karaniwang hindi nagpapakita ng presyo.",
   "help_bill": "Nagpi-print ng resibo ng customer. Suriin ang dami ng item, buwis, singil sa delivery at kabuuan bago tanggapin ang bayad.",
   "guide_launcher": "Gabay na Aklat",
-  "guide_title": "Table Order Gabay na Aklat",
+  "guide_title": "Get Order Gabay na Aklat",
   "guide_close": "Isara",
   "guide_hint": "Simpleng gabay sa mga feature at kung paano gamitin ang mga ito.",
   "guide_open": "Buksan ang gabay na aklat",
