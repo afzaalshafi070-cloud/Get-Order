@@ -1,4 +1,4 @@
-# Table Order — Buku panduan
+# Get Order — Buku panduan
 
 Panduan ini menerangkan setiap bahagian aplikasi. Buka **Tetapan** dan pilih bahagian daripada bar atas untuk menukar bahagian tersebut bagi restoran anda.
 
