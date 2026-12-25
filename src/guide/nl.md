@@ -1,4 +1,4 @@
-# Table Order — Handleiding
+# Get Order — Handleiding
 
 Deze handleiding legt elk onderdeel van de app uit. Open **Instellingen** en kies een sectie in de bovenste balk om dat onderdeel van je restaurant aan te passen.
 
