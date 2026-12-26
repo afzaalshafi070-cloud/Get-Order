@@ -568,6 +568,7 @@ function PrintPortal({ printing, onDone, children }) {
 export default function BrandBook({ session }) {
   const restaurantId = session?.restaurant_id
   const qrSecret = session?.qr_secret
+  const restaurantSlug = String(session?.restaurant_name || session?.restaurant_id || 'restaurant').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'restaurant'
   const brand = normHex(session?.theme?.primary)
 
   const [tab, setTab] = useState('card')
@@ -611,7 +612,8 @@ export default function BrandBook({ session }) {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const ready = Boolean(restaurantId && qrSecret)
 
-  const deliveryUrl = ready ? `${origin}/delivery/${restaurantId}/${qrSecret}` : ''
+  const routeBase = `${origin}/${encodeURIComponent(restaurantSlug)}`
+  const deliveryUrl = ready ? `${routeBase}/delivery/${restaurantId}/${qrSecret}` : ''
 
   // Table range: From–To, capped at MAX_TABLES
   const from = Math.min(MAX_TABLES, Math.max(1, Math.round(Number(s.from)) || 1))
@@ -621,7 +623,7 @@ export default function BrandBook({ session }) {
   const tableNums = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   const stickerPageCount = Math.ceil(tableNums.length / 6)
 
-  const tableUrl = (n) => (ready ? `${origin}/order/${restaurantId}/${qrSecret}/T${n}` : '')
+  const tableUrl = (n) => (ready ? `${routeBase}/order/${restaurantId}/${qrSecret}/T${n}` : '')
 
   const cardCfg = {
     cw, ch, W: cw, H: ch, url: deliveryUrl,
