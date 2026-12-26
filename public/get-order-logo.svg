@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 190" role="img" aria-labelledby="title desc">
-<title id="title">Get Order</title><desc id="desc">GO monogram with restaurant plate and cutlery, beside the Get Order wordmark.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 132" role="img" aria-labelledby="title desc">
+<title id="title">Get Order</title><desc id="desc">Bold GO monogram with restaurant cutlery, followed by the Get Order wordmark.</desc>
 <g fill="#fff">
-<path d="M20 40h42v-17h-58v17h16v0z" opacity=".95"/>
-<path d="M20 78h42v-17h-58v17h16v0z" opacity=".95"/>
-<path d="M20 116h42v-17h-58v17h16v0z" opacity=".95"/>
-<text x="42" y="151" font-family="Arial,Helvetica,sans-serif" font-size="145" font-weight="900" letter-spacing="-13">G</text>
-<circle cx="183" cy="96" r="69" fill="none" stroke="#fff" stroke-width="18"/>
-<path d="M145 46l54 100M160 39l54 100" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-<path d="M139 34l28 37M151 27l29 39M164 21l29 41" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-<ellipse cx="207" cy="45" rx="14" ry="25" transform="rotate(34 207 45)"/>
+<path d="M3 43h23v8H3zM3 61h31v8H3zM3 79h23v8H3z"/>
+<text x="25" y="105" font-family="Arial,Helvetica,sans-serif" font-size="104" font-weight="900" letter-spacing="-9">G</text>
 </g>
-<path d="M282 18v150" stroke="#fff" stroke-width="3"/>
-<g fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" letter-spacing="-5">
-<text x="318" y="88" font-size="78">Get</text>
-<text x="318" y="158" font-size="78">Order</text>
+<circle cx="151" cy="66" r="48" fill="none" stroke="#fff" stroke-width="12"/>
+<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<path d="M127 38l49 56M140 31l49 56" stroke-width="8"/>
+<path d="M121 28l17 20M132 21l18 22M144 16l18 23" stroke-width="5"/>
+<path d="M179 30c-9 8-13 18-13 29v8" stroke-width="7"/>
+</g>
+<path d="M225 12v108" stroke="#fff" stroke-width="3"/>
+<g fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" letter-spacing="-2">
+<text x="252" y="59" font-size="48">Get</text>
+<text x="252" y="108" font-size="48">Order</text>
 </g>
 </svg>
