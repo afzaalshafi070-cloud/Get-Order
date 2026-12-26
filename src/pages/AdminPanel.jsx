@@ -1532,6 +1532,18 @@ export default function AdminPanel() {
       <PageHead title="Settings" subtitle="Platform defaults aur admin security" />
       <div className="adm-stack">
         <Card>
+          <Collapsible title="Platform logo" defaultOpen>
+            <PlatformLogoManager
+              initialLogo={settings.platform_logo_data || ''}
+              onSave={async (logo) => {
+                await rpc('admin_update_settings', { p_settings: { platform_logo_data: logo } })
+                await refreshAll()
+                setMsg(logo ? 'Platform logo saved — success' : 'Platform logo removed — success')
+              }}
+            />
+          </Collapsible>
+        </Card>
+        <Card>
           <Collapsible title="Business settings" defaultOpen>
             <SettingsForm settings={settings} onSave={(obj) => act('Settings saved', () => rpc('admin_update_settings', { p_settings: obj }))} />
           </Collapsible>
@@ -1627,6 +1639,95 @@ export default function AdminPanel() {
       >
         <p className="adm-card-lead" style={{ margin: 0 }}>{confirmText?.text}</p>
       </Modal>
+    </div>
+  )
+}
+
+function PlatformLogoManager({ initialLogo, onSave }) {
+  const [logo, setLogo] = useState(initialLogo)
+  const [pending, setPending] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => { setLogo(initialLogo || ''); setPending('') }, [initialLogo])
+
+  const prepare = async (file) => {
+    if (!file) return
+    setError('')
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError('Sirf PNG, JPG ya WebP image upload karein.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image 5MB se chhoti honi chahiye.')
+      return
+    }
+    setBusy(true)
+    try {
+      const imageUrl = URL.createObjectURL(file)
+      const img = new Image()
+      img.src = imageUrl
+      await new Promise((resolve, reject) => {
+        img.onload = resolve
+        img.onerror = reject
+      })
+      const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+      const ctx = canvas.getContext('2d')
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(imageUrl)
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82))
+      if (!blob || blob.size > 180 * 1024) throw new Error('Compressed logo 180KB se chhota nahi bana. Dusri image try karein.')
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = reject
+        reader.readAsDataURL(blob)
+      })
+      setPending(dataUrl)
+    } catch (e) {
+      setError(e?.message || 'Image process nahi ho saki.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const save = async (value) => {
+    setBusy(true)
+    setError('')
+    try {
+      await onSave(value)
+      setLogo(value)
+      setPending('')
+    } catch (e) {
+      setError(e?.message || 'Logo save nahi hua.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const shown = pending || logo
+  return (
+    <div className="adm-stack">
+      <p className="adm-card-lead" style={{ margin: 0 }}>
+        Ye logo sirf Get Order ki public landing page aur browser tab icon par lagega. Restaurant logos aur themes par iska koi asar nahi hoga.
+      </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div style={{ width: 76, height: 76, borderRadius: 16, border: '1px solid var(--border, #ddd)', background: '#111', display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+          {shown ? <img src={shown} alt="Platform logo preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ color: '#e2a13a', fontWeight: 800 }}>GO</span>}
+        </div>
+        <div className="adm-stack" style={{ gap: 6, flex: '1 1 220px' }}>
+          <label className="adm-card-lead" htmlFor="platform-logo-file">Upload logo (PNG, JPG, WebP, max 5MB)</label>
+          <input id="platform-logo-file" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => prepare(e.target.files?.[0])} />
+        </div>
+      </div>
+      {pending && <Button disabled={busy} onClick={() => save(pending)}>Save platform logo</Button>}
+      {logo && !pending && <Button variant="danger" disabled={busy} onClick={() => save('')}>Remove platform logo</Button>}
+      {error && <p role="alert" style={{ color: 'var(--color-error, #b6472f)', margin: 0 }}>{error}</p>}
+      {busy && <p className="adm-card-lead" style={{ margin: 0 }}>Please wait...</p>}
     </div>
   )
 }

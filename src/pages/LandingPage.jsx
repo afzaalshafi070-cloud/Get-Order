@@ -176,6 +176,24 @@ export default function LandingPage() {
     pro: { monthly: 12000, sixMonths: 65000, yearly: 120000 },
   })
   const [currency, setCurrency] = useState('PKR')
+  const [platformLogo, setPlatformLogo] = useState('')
+
+  useEffect(() => {
+    let active = true
+    if (!supabaseConfig.isConfigured) return undefined
+    supabase.rpc('get_platform_branding').then(({ data, error }) => {
+      if (!active || error) return
+      const logo = typeof data?.logo_data === 'string' ? data.logo_data : ''
+      setPlatformLogo(logo)
+      const icon = document.querySelector('link[rel~="icon"]')
+      if (icon) icon.href = logo || '/favicon.svg'
+    }).catch(() => {})
+    return () => {
+      active = false
+      const icon = document.querySelector('link[rel~="icon"]')
+      if (icon) icon.href = '/favicon.svg'
+    }
+  }, [])
 
   const copy = COPY[lang]
   const activePortal = PORTALS.find(p => p.id === portalId) || PORTALS[0]
@@ -218,7 +236,7 @@ export default function LandingPage() {
         <header className="lux-nav">
           <div className="lux-container lux-nav__inner">
             <Link to="/" className="lux-brand">
-              <span className="lux-brand__mark">GO</span>
+              <span className="lux-brand__mark">{platformLogo ? <img src={platformLogo} alt="Get Order" /> : "GO"}</span>
               <span className="lux-brand__name">Get Order</span>
             </Link>
 
