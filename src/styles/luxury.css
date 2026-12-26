@@ -137,7 +137,7 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
 .lux-brand__mark {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, var(--lux-gold-bright), #b87d1f);
