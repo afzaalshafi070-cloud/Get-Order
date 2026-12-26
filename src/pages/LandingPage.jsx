@@ -217,9 +217,8 @@ export default function LandingPage() {
         {/* ---------- Sticky Glass Navbar ---------- */}
         <header className="lux-nav">
           <div className="lux-container lux-nav__inner">
-            <Link to="/" className="lux-brand">
-              <span className="lux-brand__mark">GO</span>
-              <span className="lux-brand__name">Get Order</span>
+            <Link to="/" className="lux-brand" aria-label="Get Order home">
+              <img className="lux-brand__logo" src="/get-order-logo.svg" alt="Get Order" />
             </Link>
 
             <nav className="lux-nav__links" aria-label="Primary navigation">
