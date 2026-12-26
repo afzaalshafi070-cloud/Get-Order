@@ -13,6 +13,15 @@ export default function App() {
     <>
     <OfflineBanner />
     <Routes>
+      {/* Restaurant-first URLs. The slug is a readable label; secure IDs/tokens remain authoritative. */}
+      <Route path="/:restaurantSlug/order/:restaurantId/:secret/:tableId" element={<CustomerPortal />} />
+      <Route path="/:restaurantSlug/delivery/:restaurantId/:secret" element={<BrandDelivery />} />
+      <Route path="/:restaurantSlug/rider/:restaurantId/:linkToken" element={<RiderApp />} />
+      <Route path="/:restaurantSlug/dashboard" element={<CounterDashboard />} />
+      <Route path="/:restaurantSlug/admin" element={<AdminPanel />} />
+      <Route path="/:restaurantSlug" element={<LandingPage />} />
+
+      {/* Legacy URLs remain active so previously printed QR codes keep working. */}
       <Route path="/order/:restaurantId/:secret/:tableId" element={<CustomerPortal />} />
       <Route path="/delivery/:restaurantId/:secret" element={<BrandDelivery />} />
       <Route path="/rider/:restaurantId/:linkToken" element={<RiderApp />} />
