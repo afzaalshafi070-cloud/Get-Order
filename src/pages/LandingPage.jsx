@@ -218,7 +218,7 @@ export default function LandingPage() {
         <header className="lux-nav">
           <div className="lux-container lux-nav__inner">
             <Link to="/" className="lux-brand" aria-label="Get Order home">
-              <img className="lux-brand__logo" src="/get-order-logo.svg" alt="Get Order" />
+              <span className="lux-brand__name">Get Order</span>
             </Link>
 
             <nav className="lux-nav__links" aria-label="Primary navigation">
