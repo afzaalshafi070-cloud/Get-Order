@@ -1535,7 +1535,11 @@ export default function AdminPanel() {
           <Collapsible title="Platform logo" defaultOpen>
             <PlatformLogoManager
               initialLogo={settings.platform_logo_data || ''}
-              onSave={(logo) => act(logo ? 'Platform logo saved' : 'Platform logo removed', () => rpc('admin_update_settings', { p_settings: { platform_logo_data: logo } }))}
+              onSave={async (logo) => {
+                await rpc('admin_update_settings', { p_settings: { platform_logo_data: logo } })
+                await refreshAll()
+                setMsg(logo ? 'Platform logo saved — success' : 'Platform logo removed — success')
+              }}
             />
           </Collapsible>
         </Card>
