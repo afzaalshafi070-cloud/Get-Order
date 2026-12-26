@@ -551,3 +551,16 @@ html[data-color-mode="dark"] .brand-surface .menu-grid > div::after {
   font-family: "Sora", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.035em;
 }
+
+/* Get Order monochrome logo lockup (public landing page only). */
+.lux-page .lux-brand__logo {
+  display: block;
+  width: clamp(112px, 19vw, 156px);
+  height: 48px;
+  object-fit: contain;
+  object-position: left center;
+  flex: 0 0 auto;
+}
+@media (max-width: 420px) {
+  .lux-page .lux-brand__logo { width: 104px; height: 42px; }
+}
