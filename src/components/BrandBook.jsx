@@ -568,7 +568,7 @@ function PrintPortal({ printing, onDone, children }) {
 export default function BrandBook({ session }) {
   const restaurantId = session?.restaurant_id
   const qrSecret = session?.qr_secret
-  const restaurantSlug = String(session?.restaurant_name || session?.restaurant_id || 'restaurant').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'restaurant'
+  const restaurantSlug = String(session?.restaurant_name || session?.restaurant_id || 'restaurant').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'restaurant'
   const brand = normHex(session?.theme?.primary)
 
   const [tab, setTab] = useState('card')
