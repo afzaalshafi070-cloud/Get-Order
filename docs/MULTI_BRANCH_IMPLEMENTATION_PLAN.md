@@ -190,3 +190,24 @@ This is still an isolated contract test, not a production provisioning implement
 - Latest verified commit: `641ee8095c35d1732988f8b3e050a95cbe72ad03`.
 - GitHub Actions run `52149761349`: `release-check`, `branch-foundation-contract`, and `payment-sql-regression` all PASS.
 - This remains a contract model only. It does not alter or prove the live restaurant provisioning RPCs. No production database, customer UI, or Cloudflare production deployment was changed.
+
+## Frontend integration map confirmed from repository source (27 December 2026)
+
+Read-only source inspection confirmed the actual component locations and call boundaries:
+
+- `src/components/LoginGate.jsx` owns the current login form and calls `onSubmit(name, pin, activationCode)`. It is the correct place to add a branch-choice state only after the backend has validated credentials and returned branch options. Keep registration and recovery screens intact.
+- `src/pages/CounterDashboard.jsx` owns `login(name, pin, activationCode)`, creates the fresh anonymous identity, checks the authenticated session, obtains the tab secret, and calls `supabase.rpc('staff_login', ...)`. The eventual selected branch must be passed through this existing path without changing the identity lifecycle.
+- `CounterDashboard.jsx` also owns silent resume through `staff_resume({p_tab_secret})`. Do not add branch selection to this resume call; keep session ownership server-side.
+- The dashboard renders `<LoginGate onSubmit={login} ... />`; branch selection can be threaded through a narrowly scoped callback contract without touching customer portal components or their styling.
+- `LoginGate.jsx` also owns self-registration. The current registration RPC returns activation/recovery codes. Provisioning the first active default branch belongs in the server-side registration transaction, not in client-side code after registration succeeds, otherwise an activation code could be issued for a restaurant with no usable branch.
+
+### Guardrails for the first implementation patch
+
+1. Keep the login form's existing visual layout for single-branch restaurants. A branch choice is shown only after the server has authenticated the PIN/recovery state and only when multiple active branches exist.
+2. Never query `restaurant_branches` directly from the unauthenticated client by restaurant name.
+3. Do not call `ensureAnonymousAuth`, create a tab secret, consume activation codes, or bind a device during branch discovery. The current login path does those things only for the final login attempt.
+4. Final login must revalidate credentials and branch ownership inside the same transaction that selects/reclaims/creates the branch session.
+5. Preserve `staff_resume`, its tab-secret behavior, heartbeat lease, recovery checks, and PIN rate-limit wrapper.
+6. Do not edit customer portal components, shared styles, restaurant theme, QR routes, or existing customer workflows as part of the branch selector.
+
+No frontend or SQL implementation was changed in this source-mapping pass.
