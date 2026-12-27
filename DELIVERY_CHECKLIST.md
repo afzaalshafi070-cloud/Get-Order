@@ -97,7 +97,7 @@ VITE_SUPABASE_ANON_KEY=YOUR_ANON_KEY
 ```bash
 npm install
 npm run build
-# Deploy dist/ folder to Vercel/your hosting provider
+# Deploy the dist/ folder to the configured Cloudflare Pages project
 ```
 
 ### Step 6: Verify Deployment
@@ -133,9 +133,10 @@ npm run build
 - [ ] Order appears in staff dashboard
 
 ### Security Verification
-- [ ] Admin key is NOT visible in browser DevTools
-- [ ] Admin key is NOT in network requests (passed to RPC)
-- [ ] Admin key is NOT in localStorage (using sessionStorage)
+- [ ] Admin key is not hardcoded in the frontend bundle or placed in URLs/QR codes
+- [ ] Confirm the key is stored only in sessionStorage, not localStorage (sessionStorage remains visible to same-origin scripts and browser DevTools)
+- [ ] Confirm the key is sent only as the HTTPS RPC request-body argument `p_admin_key`; never log or share request payloads/HAR files containing it
+- [ ] Confirm logout clears the sessionStorage entry
 - [ ] QR codes do NOT contain PIN
 - [ ] QR codes do NOT contain admin key
 
@@ -297,7 +298,7 @@ Your deployment is successful when:
 If issues occur:
 
 1. Restore database from backup
-2. Revert Vercel/hosting to previous commit
+2. Roll back the Cloudflare Pages production deployment to the previous verified deployment
 3. Contact support with error details
 
 The database changes are backward compatible, so you can safely restore without data loss.
