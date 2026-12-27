@@ -19,6 +19,7 @@ create table sessions (
   restaurant_id text not null references restaurants(id),
   branch_id uuid,
   is_active boolean not null default true,
+  created_at timestamptz not null default now(),
   foreign key (branch_id, restaurant_id)
     references restaurant_branches(id, restaurant_id)
 );
@@ -125,6 +126,11 @@ begin
   raise notice 'PASS: concurrent branch sessions, per-branch uniqueness, cross-restaurant FK, and separate branch configuration contract';
 end $$;
 
+-- Model an older shift for each branch; the latest source must be chosen by timestamp.
+insert into sessions(id,restaurant_id,branch_id,is_active,created_at) values
+  ('14141414-1414-4141-8141-141414141414','TEST_RESTAURANT','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false,now()-interval '2 days'),
+  ('15151515-1515-4151-8151-151515151515','TEST_RESTAURANT','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false,now()-interval '2 days');
+
 -- Session snapshots used by the current counter implementation must also be
 -- selected and cloned by branch. A restaurant-wide "latest session" query is
 -- explicitly forbidden by this contract.
@@ -141,10 +147,14 @@ create table session_deals (
 
 insert into session_menu_items values
   ('b1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A menu'),
-  ('b2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B menu');
+  ('b2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B menu'),
+  ('b3333333-3333-4333-8333-333333333333','14141414-1414-4141-8141-141414141414','A old menu'),
+  ('b4444444-4444-4444-8444-444444444444','15151515-1515-4151-8151-151515151515','B old menu');
 insert into session_deals values
   ('c1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A deal'),
-  ('c2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B deal');
+  ('c2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B deal'),
+  ('c3333333-3333-4333-8333-333333333333','14141414-1414-4141-8141-141414141414','A old deal'),
+  ('c4444444-4444-4444-8444-444444444444','15151515-1515-4151-8151-151515151515','B old deal');
 
 do $$
 declare
@@ -157,10 +167,10 @@ begin
   -- New-shift source must be the latest session for the selected branch.
   select s.id into selected_a from sessions s
     where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_a
-    order by s.id desc limit 1;
+    order by s.created_at desc limit 1;
   select s.id into selected_b from sessions s
     where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_b
-    order by s.id desc limit 1;
+    order by s.created_at desc limit 1;
   if selected_a <> '11111111-1111-4111-8111-111111111111' then
     raise exception 'FAIL: Branch A selected a different branch session';
   end if;
@@ -169,13 +179,19 @@ begin
   end if;
 
   -- A branch-scoped snapshot copy must never copy the other branch's rows.
-  create temporary table cloned_menu(name text);
-  insert into cloned_menu(name)
-    select mi.name from session_menu_items mi
-    join sessions s on s.id=mi.session_id
-    where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_a;
-  select count(*) into v_count from cloned_menu where name='B menu';
-  if v_count <> 0 then raise exception 'FAIL: Branch B menu copied into Branch A shift'; end if;
+  create temporary table cloned_menu(branch_id uuid,name text);
+  insert into cloned_menu(branch_id,name)
+    select branch_a,mi.name from session_menu_items mi where mi.session_id=selected_a;
+  insert into cloned_menu(branch_id,name)
+    select branch_b,mi.name from session_menu_items mi where mi.session_id=selected_b;
+  select count(*) into v_count from cloned_menu where branch_id=branch_a and name in ('B menu','A old menu');
+  if v_count <> 0 then raise exception 'FAIL: Branch A copied another branch or stale menu snapshot'; end if;
+  select count(*) into v_count from cloned_menu where branch_id=branch_b and name in ('A menu','B old menu');
+  if v_count <> 0 then raise exception 'FAIL: Branch B copied another branch or stale menu snapshot'; end if;
+  if (select count(*) from cloned_menu where branch_id=branch_a and name='A menu') <> 1
+     or (select count(*) from cloned_menu where branch_id=branch_b and name='B menu') <> 1 then
+    raise exception 'FAIL: branch did not copy its own latest menu snapshot';
+  end if;
 
   raise notice 'PASS: branch-scoped previous-session lookup and snapshot-copy isolation';
 end $$;
