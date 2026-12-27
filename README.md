@@ -6,8 +6,8 @@ QR-based restaurant ordering, counter (POS) dashboard, rider app and platform ad
 
 ## Production
 
-- Production URL: https://table-order-984.pages.dev
-- Hosting: Cloudflare Pages, connected to GitHub `main`
+- Production URL: https://get-order.pages.dev
+- Hosting: Cloudflare Pages, connected to GitHub `main` (project: `get-order`)
 - Frontend: React 18 + Vite + React Router
 - Backend: Supabase Postgres, Row Level Security (RLS), RPC functions and Realtime
 - Customer/staff access uses Supabase Auth sessions; staff sign-in is restaurant name + PIN.
@@ -69,7 +69,7 @@ The live Supabase project has 49 public tables with RLS enabled. Database change
 
 The application intentionally uses Supabase anonymous sign-ins for customer/staff sessions. These users receive the `authenticated` database role, so Supabase's anonymous-access advisor warnings need to be interpreted against the actual RLS policies. Do not remove those policies without replacing the app's session-based access model.
 
-Read [Buyer Handover and Release Notes](docs/BUYER_HANDOVER.md) for verified deployment details, tested workflows, security findings and transfer checklist.
+Read [Buyer Handover and Release Notes](docs/BUYER_HANDOVER.md) for deployment details, tested workflows, security findings and transfer checklist. See [Feature Readiness Matrix and Roadmap](docs/FEATURE_MATRIX_AND_ROADMAP.md) for an honest implemented / limited / missing feature breakdown and next priorities.
 
 ## Local development
 
