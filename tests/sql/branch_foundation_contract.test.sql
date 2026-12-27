@@ -12,6 +12,7 @@ create table restaurant_branches (
   restaurant_id text not null references restaurants(id),
   branch_name text not null,
   is_active boolean not null default true,
+  is_default boolean not null default false,
   unique (id, restaurant_id)
 );
 create table sessions (
