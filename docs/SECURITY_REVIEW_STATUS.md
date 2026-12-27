@@ -275,3 +275,36 @@ Safe remediation design, not yet applied:
 Open design blocker before implementation: the live schema supports both session-scoped and branch-scoped delivery areas, while rider assignment rows currently store restaurant_id but no branch_id or session_id. Choosing one scope without mapping existing production data and dispatch behavior could silently change multi-branch routing. No production data was queried beyond schema/function definitions, and no rider profile, assignment, or order was modified.
 
 No frontend, database function, grant, policy, or production data was changed during this mapping. This section is documentation-only.
+
+
+### Branch-level rider assignment decision and live-data validation (27 December 2026)
+
+The requested authorization model is branch-level. Further read-only inspection found an important distinction that changes the safe implementation:
+
+- Customer checkout and delivery pricing currently use session-scoped `delivery_areas`. `CustomerPortal.jsx` reads those rows for the selected session, and the existing delivery settings panel edits them. These rows must remain in place; replacing them with branch rows would change customer checkout behavior.
+- Every order belongs to a session, and each session has `branch_id`. Dispatch currently resolves the order's restaurant but discards its session branch before calling `pick_fair_rider(restaurant_id, area_name, allow_fallback)`. This is the point where branch scope must be carried into rider selection.
+- The live `branch_delivery_areas` table is not yet a complete source of truth: it currently contains only two rows for one branch. The other branch has no rows there. It is unsafe to switch all dispatch to that table today.
+- The current live data has two branches with session-scoped delivery-area rows. Both branches currently use the same two area names and matching charges (100 and 150) across their sessions. There is one legacy session without a branch ID. This supports a safe branch mapping for current configured sessions, but does not justify silently changing the customer-facing delivery-area source.
+- The live rider and rider-area-assignment tables currently contain zero rows, so no existing rider assignments need backfilling. This is a read-only count; no rider or order data was changed.
+
+Approved implementation architecture:
+
+1. Keep `delivery_areas` as the checkout/pricing source, preserving all customer portal behavior.
+2. Scope each rider assignment by `branch_id`. A staff-only RPC should return distinct area names configured in the staff session's branch (from that branch's sessions' `delivery_areas`) and should only accept assignments that exist in that branch.
+3. Add a staff-only assignment RPC that verifies `assert_staff_for_session`, confirms the rider belongs to the same restaurant, confirms the selected branch matches the staff session, and validates the area against that branch's configured session areas.
+4. Update rider dispatch to obtain `orders.session_id -> sessions.branch_id` and only select an active rider with an exact matching `branch_id + area_name` assignment. Do not use the old cross-branch/unassigned-rider fallback for branch-scoped delivery. If an order has no area, selection may be limited to riders assigned to that same branch, never another branch.
+5. Keep the existing `rider_portal_update_profile` signature for deployed-client compatibility, but ignore the rider-supplied `p_primary_area`. Continue saving contact/profile fields. Make the Rider Portal area display read-only. Staff controls remain the only way to assign or change a rider's branch/area.
+6. Update Rider Foundation staff UI to choose from the staff branch's configured area list rather than free text. A session with no `branch_id` must not silently receive a branch assignment; it needs explicit branch linkage before branch-scoped rider dispatch is enabled.
+
+Required regression cases before production rollout:
+
+- Rider submits a different, blank, or null `p_primary_area`: profile details save, but approved assignment and `riders.primary_area` remain unchanged.
+- Staff assigns an area configured in the staff session's branch: succeeds.
+- Staff attempts an area from another branch, a different restaurant, or an unconfigured area: rejected.
+- Rider assigned to Branch A is never selected for Branch B orders, even if the area names are identical.
+- Rider assigned to a configured area is selected for matching orders in their branch.
+- Order with no area can only select a rider assigned to that same branch.
+- Existing rider portal login, session resume, profile contact edits, delivery acceptance, and delivery completion remain unchanged.
+- Customer checkout area list, delivery charges, QR delivery flow, and existing session-level area settings remain unchanged.
+
+No SQL migration, database function, table, policy, rider assignment, order, or frontend file was changed as part of this decision. The next implementation must be developed and regression-tested as a single coordinated database + frontend change. Production rollout remains blocked until the legacy session with no branch is handled and the branch-aware dispatch tests pass. This is a deliberate safety gate, not a request to redesign the customer portal.
