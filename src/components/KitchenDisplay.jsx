@@ -13,7 +13,7 @@ function elapsedLabel(createdAt, now) {
   return minutes < 1 ? 'Just now' : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`
 }
 
-function KitchenOrder({ order, onAccept, onServe }) {
+function KitchenOrder({ order, onAccept, onServe, now }) {
   const [minutes, setMinutes] = useState('10')
   const isDelivery = order.fulfillment === 'delivery'
   const location = isDelivery ? 'DELIVERY' : order.fulfillment === 'takeaway' ? 'TAKEAWAY' : locationLabel(order.table_id)
@@ -22,7 +22,7 @@ function KitchenOrder({ order, onAccept, onServe }) {
     <article style={{ background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 3px 14px rgba(0,0,0,.05)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 17 }}>{location}</strong>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>{elapsedLabel(order.created_at, Date.now())}</span>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>{elapsedLabel(order.created_at, now)}</span>
       </div>
       {order.customer_name && <div style={{ fontSize: 12, color: 'var(--muted)' }}>{order.customer_name}</div>}
       <div style={{ borderTop: '1px dashed var(--line)', borderBottom: '1px dashed var(--line)', padding: '10px 0', display: 'grid', gap: 8 }}>
@@ -77,11 +77,11 @@ export default function KitchenDisplay({ orders = [], onAccept, onServe, isConne
       </header>
       {connectionError && <div role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#991b1b', marginBottom: 12, fontSize: 13 }}>{connectionError}</div>}
       {deliveryCount > 0 && <div style={{ padding: 10, borderRadius: 9, background: 'var(--paper-dim)', border: '1px solid var(--line)', marginBottom: 12, fontSize: 12 }}>Delivery orders: {deliveryCount}. Rider handoff and customer PIN completion must be completed in the Rider App.</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(260px, 1fr))', gap: 12, overflowX: 'auto', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12, alignItems: 'start' }}>
         {laneConfig.map(lane => {
           const laneOrders = kitchenOrders.filter(order => order.status === lane.id)
           return (
-            <section key={lane.id} aria-label={lane.title} style={{ minWidth: 260, border: '1px solid var(--line)', borderRadius: 13, background: 'var(--paper-dim)', padding: 10 }}>
+            <section key={lane.id} aria-label={lane.title} style={{ minWidth: 0, border: '1px solid var(--line)', borderRadius: 13, background: 'var(--paper-dim)', padding: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '4px 4px 12px' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: 15, fontWeight: 850 }}>{lane.title}</h3>
@@ -91,14 +91,13 @@ export default function KitchenDisplay({ orders = [], onAccept, onServe, isConne
               </div>
               <div style={{ display: 'grid', gap: 10 }}>
                 {laneOrders.length === 0 ? <div style={{ textAlign: 'center', padding: '24px 8px', color: 'var(--muted)', fontSize: 12 }}>No orders</div> : laneOrders.map(order => (
-                  <KitchenOrder key={order.id} order={order} onAccept={onAccept} onServe={onServe} />
+                  <KitchenOrder key={order.id} order={order} onAccept={onAccept} onServe={onServe} now={now} />
                 ))}
               </div>
             </section>
           )
         })}
       </div>
-      <span style={{ display: 'none' }}>{now}</span>
       <p style={{ margin: '12px 2px 0', fontSize: 11, color: 'var(--muted)' }}>This is the first-stage kitchen view, not a full station-routed KDS. Served orders follow the existing Counter workflow.</p>
     </section>
   )
