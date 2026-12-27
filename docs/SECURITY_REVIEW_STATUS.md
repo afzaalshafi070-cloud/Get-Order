@@ -150,3 +150,21 @@ Two additional rider RPCs need hardening review before they can be considered sa
 - rider_mark_delivered(order_id, rider_id) is authenticated-callable and allows either the assigned rider identity/session or a staff user for the order's session to invoke completion. The internal implementation checks that the supplied rider is the order's assigned rider, but the staff branch does not require the customer PIN. Repository code search found no current frontend caller. Treat as a legacy staff override that needs an explicit operational decision and caller-history check before revoking or changing it.
 
 The area-scope finding is based on the current live function body and grants, not a synthetic exploit test. No customer or rider data was accessed or modified to test it. Recommended safe remediation, if the legacy RPC must remain available, is to compare the order's normalized area_name against the rider_access row for auth.uid() and the supplied session, or retire the RPC after confirming no supported client depends on it. Any production change requires a reviewed migration and regression test for the current rider portal.
+
+
+### Multi-branch staff scope review (27 December 2026)
+
+A read-only review of the live staff authorization helper and payment/delivery RPCs found a possible branch-boundary issue that needs a product-permission decision:
+
+- assert_staff_for_session(session_id, tab_secret) proves the caller is an authenticated staff user for the supplied active session. It does not itself grant or check branch-wide permissions.
+- After that check, staff_list_payment_claims filters by restaurant_id, not the authenticated session or branch_id. It therefore returns recent payment claims for all branches belonging to that restaurant.
+- staff_review_payment, staff_get_delivery_pin, and staff_issue_delivery_pin similarly accept an order from any session with the same restaurant_id as the caller's authenticated staff session. The latter two can expose or issue a delivery PIN for another branch's order.
+- By contrast, staff_mark_order_paid requires the order's session_id to equal the supplied session_id, so that particular cash-payment RPC remains session-scoped.
+
+This is a confirmed difference in the live authorization scope, but not yet a confirmed vulnerability: the product may intentionally treat every staff login as restaurant-wide across branches. If staff are meant to be branch-restricted, the three cross-session RPCs and payment-claims listing need branch/session authorization checks and regression tests. Do not tighten them until the intended branch permissions and Counter Dashboard workflow are confirmed. No production changes or cross-branch data access tests were performed.
+
+### Latest verification (27 December 2026)
+
+- GitHub Actions Release checks for commit 0327433fff00365b87d387d996809b238dce7dcb completed successfully (run 52061770633).
+- Cloudflare Pages production deployment e8a67510 for the same commit completed queued, initialize, clone, build, and deploy stages successfully.
+- The latest deployment was documentation-only. No frontend behavior or production database was changed.
