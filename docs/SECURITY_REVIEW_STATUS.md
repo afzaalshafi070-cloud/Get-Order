@@ -429,3 +429,10 @@ The live function review confirmed the following precise behavior:
 The pre-login branch picker must not expose branch names through an unauthenticated restaurant-name lookup. Require valid PIN and applicable new-device recovery before returning branch options, preserve the existing rate limits, and revalidate the chosen branch and credentials in the final login transaction. Do not weaken auth or add an unmetered PIN-check endpoint.
 
 This is a read-only review. No production DDL, function, grant, RLS, Auth, frontend, or deployment change was made.
+
+
+## CI verification update (27 December 2026)
+- Latest multi-branch PR head reviewed: `a349fbcf3a02c87ac0e440cf4f533ee6d06a649f`.
+- GitHub Actions run 52152170227 completed with all jobs successful: branch foundation contract, payment SQL regression, and release checks.
+- This confirms the test fixtures and existing regression checks pass. It does not close the live two-tenant isolation drill or validate production RPC/RLS behavior.
+- Cloudflare Pages preview for the branch was successful. No production deployment or production database mutation was performed.
