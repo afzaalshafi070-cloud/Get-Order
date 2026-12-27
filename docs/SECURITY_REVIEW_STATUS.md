@@ -339,3 +339,15 @@ This resolves the previously open branchless-session data decision for Midnight 
 The owner has explicitly instructed that this work must preserve every existing workflow and the current design. No visual redesign or customer-portal styling/layout changes are permitted. Any rider-area management must use a straightforward configured-area selection, not free-text entry, while preserving the existing rider login, session resume, profile contact edits, shift controls, delivery acceptance, and customer-PIN completion flows. Customer checkout delivery areas and charges must remain unchanged.
 
 Implementation is being prepared on the isolated Git branch `work/branch-scoped-rider-security`; no production application or rider-security database changes have been made.
+
+
+### Branch delivery-area source verification (27 December 2026)
+
+A read-only production check confirms there are currently no sessions with a null `branch_id`. It also exposed an important source-of-truth distinction that the implementation must preserve:
+
+- Customer checkout and delivery pricing are configured in session-scoped `delivery_areas` rows (`session_id`, `name`, `charge` / `delivery_charge`).
+- The separate `branch_delivery_areas` table is not consistently populated: Burger Blaster's `bahria town` branch currently has zero rows there, while its six sessions each have the same two configured session areas (`Khuda Baksh colony`, `Sadar cantt`). The Burger Blaster branch named `Burger Blaster` has two branch-area rows and eight sessions with those same two session areas. Midnight Cafe Main Branch has two branch-area rows and one session with `Boys Hostel` and `Girls Hostel`.
+- Therefore, staff area choices and assignment validation must derive the allowed area names from the staff session's branch and the active/configured sessions' existing `delivery_areas` rows, deduplicated by normalized area name. Do not treat `branch_delivery_areas` as a complete source and do not write into it as part of rider assignment.
+- Keep each customer's existing session-level delivery area list and charges untouched. The rider assignment should store the selected branch identity alongside the normalized area name; dispatch must match both against the order's session branch.
+
+Current live rider data remains empty (zero rider assignments; no rider records were found in the prior inventory check), so there is no existing assignment backfill to perform. This is still not permission to change production functions or schema before the coordinated migration and regression suite are validated.
