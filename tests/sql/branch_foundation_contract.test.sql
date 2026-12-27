@@ -112,7 +112,7 @@ begin
   if v_count <> 0 then raise exception 'FAIL: Branch B delivery area leaked into Branch A'; end if;
 
   raise notice 'PASS: concurrent branch sessions, per-branch uniqueness, cross-restaurant FK, and separate branch configuration contract';
-end $;
+end $$;
 
 -- Session snapshots used by the current counter implementation must also be
 -- selected and cloned by branch. A restaurant-wide "latest session" query is
