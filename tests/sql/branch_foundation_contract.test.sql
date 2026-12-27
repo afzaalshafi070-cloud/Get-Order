@@ -193,5 +193,22 @@ begin
     raise exception 'FAIL: branch did not copy its own latest menu snapshot';
   end if;
 
-  raise notice 'PASS: branch-scoped previous-session lookup and snapshot-copy isolation';
+  -- Deals must follow the same branch-scoped snapshot rule as menu items.
+  create temporary table cloned_deals(branch_id uuid,name text);
+  insert into cloned_deals(branch_id,name)
+    select branch_a,d.name from session_deals d where d.session_id=selected_a;
+  insert into cloned_deals(branch_id,name)
+    select branch_b,d.name from session_deals d where d.session_id=selected_b;
+  select count(*) into v_count from cloned_deals
+    where branch_id=branch_a and name in ('B deal','A old deal');
+  if v_count <> 0 then raise exception 'FAIL: Branch A copied another branch or stale deal snapshot'; end if;
+  select count(*) into v_count from cloned_deals
+    where branch_id=branch_b and name in ('A deal','B old deal');
+  if v_count <> 0 then raise exception 'FAIL: Branch B copied another branch or stale deal snapshot'; end if;
+  if (select count(*) from cloned_deals where branch_id=branch_a and name='A deal') <> 1
+     or (select count(*) from cloned_deals where branch_id=branch_b and name='B deal') <> 1 then
+    raise exception 'FAIL: branch did not copy its own latest deal snapshot';
+  end if;
+
+  raise notice 'PASS: branch-scoped previous-session lookup plus menu and deal snapshot isolation';
 end $$;
