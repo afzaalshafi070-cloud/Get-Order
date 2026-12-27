@@ -12,7 +12,7 @@ This document separates implemented capabilities from verified hardware behavior
 | QR ordering | Implemented | Dine-in/table, takeaway and delivery flows exist. Customer ordering does not require a customer-created password account. |
 | Counter operations | Implemented | Realtime orders, order acceptance, cooking/served states, payment review, service requests and shift recovery are present. Owner-reported manual tests passed. |
 | Rider / delivery | Implemented | Rider duty controls, delivery acceptance and customer PIN completion are present. Owner-reported manual tests passed. |
-| Kitchen display system (KDS) | First-stage dedicated Kitchen View implemented in PR #38; not yet production-merged | Separate Kitchen navigation screen with realtime new / preparing / served queues, item quantities, notes, elapsed time and existing accept/serve transitions. No kitchen-station routing, course management, partial-item completion or dedicated bump workflow. Preview CI passes; owner preview acceptance is still pending. |
+| Kitchen display system (KDS) | First-stage dedicated Kitchen View implemented and merged into production (PR #38); owner confirmed the live production Kitchen tab works correctly | Separate Kitchen navigation screen with realtime new / preparing / served queues, item quantities, notes, elapsed time and existing accept/serve transitions. Live production check was confirmed by the owner on 27 December 2026. No kitchen-station routing, course management, partial-item completion or dedicated bump workflow. |
 | KOT / bill printing | Browser print workflow implemented | Printable KOT and bill layouts, 80mm default width, print CSS and source-level regression checks exist. Physical printer, browser and device compatibility has not been independently validated. Do not describe this as certified plug-and-play thermal printer support. |
 | Payment collection | Staff-operated verification | QR payment claims and counter confirmation/rejection workflows exist. Get Order is not itself a bank, wallet or payment processor and does not provide a fully automated payment gateway integration. |
 | Subscription billing | Manual / assisted workflow | Plans and subscription administration exist. Automated recurring card charging and payment-provider subscription webhooks are not currently established as a production capability. |
@@ -24,7 +24,7 @@ This document separates implemented capabilities from verified hardware behavior
 
 ## What the remaining KDS gap actually means
 
-The first-stage Kitchen View is implemented in PR #38, but is not yet merged into production. It adds a dedicated kitchen-focused screen over the existing live order feed and order lifecycle. This is useful for a small restaurant, but it is not equivalent to a full station-routed kitchen display product. A meaningful KDS upgrade should be scoped separately and should include:
+The first-stage Kitchen View is merged into production and owner-confirmed working on 27 December 2026. It adds a dedicated kitchen-focused screen over the existing live order feed and order lifecycle. This is useful for a small restaurant, but it is not equivalent to a full station-routed kitchen display product. A meaningful KDS upgrade should be scoped separately and should include:
 
 1. A dedicated kitchen-focused screen, separate from payment and front-counter controls.
 2. Clear new / preparing / ready queues with elapsed-time indicators.
@@ -33,7 +33,7 @@ The first-stage Kitchen View is implemented in PR #38, but is not yet merged int
 5. Optional station routing only after the menu and order data model can support it safely.
 6. Realtime reconnect and duplicate-event handling tests.
 
-The first-stage Kitchen View is available on a feature branch in PR #38. It reuses the existing realtime order feed and pending → cooking → served transitions, with no schema change. Preview CI checks pass, but owner acceptance of the live preview is still required before production merge. Station routing, partial-item completion, kitchen bump controls and multi-screen kitchen coordination remain later phases.
+The first-stage Kitchen View is deployed on the Cloudflare Pages production site and was confirmed working by the owner. It reuses the existing realtime order feed and pending → cooking → served transitions, with no schema change. Station routing, partial-item completion, kitchen bump controls and multi-screen kitchen coordination remain later phases.
 
 ## Printing status
 
@@ -53,8 +53,8 @@ A buyer should test their exact printer, device and browser before relying on pr
 ## Recommended implementation order
 
 ### Phase 1: Safe operational improvements
-- First-stage Kitchen View implemented in PR #38; production merge awaits preview acceptance.
-- Verify connection recovery and order state transitions in the preview.
+- First-stage Kitchen View is live on Cloudflare Pages production and owner-confirmed working.
+- Verify physical kitchen-device workflow and connection recovery during restaurant pilot use.
 - Keep KOT/bill print layout and complete a practical hardware acceptance checklist.
 - Do not change the locked customer portal design.
 
