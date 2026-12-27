@@ -233,7 +233,16 @@ declare
   only_branch uuid;
 begin
   if new.branch_id is not null then
-    -- Explicitly selected branch is retained; composite FK validates ownership.
+    -- Explicitly selected branch is retained only if it belongs to this
+    -- restaurant (composite FK) and is currently active.
+    if not exists (
+      select 1 from restaurant_branches
+      where id = new.branch_id
+        and restaurant_id = new.restaurant_id
+        and is_active = true
+    ) then
+      raise exception 'INVALID_BRANCH_SELECTION';
+    end if;
     return new;
   end if;
 
@@ -263,7 +272,8 @@ begin
     ('TEST_SINGLE_BRANCH'),('TEST_MULTI_BRANCH'),('TEST_NO_BRANCH');
 
   insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default) values
-    ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','TEST_SINGLE_BRANCH','Only Branch',true,true),
+    ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','TEST_SINGLE_BRANCH','Only Active Branch',true,false),
+    ('d0d0d0d0-d0d0-40d0-80d0-d0d0d0d0d0d0','TEST_SINGLE_BRANCH','Inactive Default',false,true),
     ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','TEST_MULTI_BRANCH','Branch One',true,true),
     ('ffffffff-ffff-4fff-8fff-ffffffffffff','TEST_MULTI_BRANCH','Branch Two',true,false);
 
