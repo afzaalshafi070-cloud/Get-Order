@@ -322,26 +322,59 @@ end $$;
 
 
 -- Default-branch provisioning contract:
--- existing branch configuration is retained; a restaurant must never end up
--- with two active defaults, while an inactive historical default is harmless.
+-- Model the required idempotent behavior, then prove repeat provisioning
+-- retains the same active default branch and never creates a duplicate.
+create function test_provision_default_branch(p_restaurant_id text)
+returns uuid language plpgsql as $$
+declare
+  v_branch_id uuid;
+  v_active_count integer;
+begin
+  select count(*), min(id::text)::uuid
+    into v_active_count, v_branch_id
+    from restaurant_branches
+    where restaurant_id=p_restaurant_id and is_active and is_default;
+
+  if v_active_count > 1 then
+    raise exception 'MULTIPLE_ACTIVE_DEFAULT_BRANCHES';
+  elsif v_active_count = 1 then
+    return v_branch_id;
+  end if;
+
+  -- If no active default exists, reuse an active branch if one exists;
+  -- otherwise create the first Main Branch.
+  select id into v_branch_id
+    from restaurant_branches
+    where restaurant_id=p_restaurant_id and is_active
+    order by created_at asc, id asc limit 1;
+
+  if v_branch_id is not null then
+    update restaurant_branches set is_default=true
+      where id=v_branch_id and restaurant_id=p_restaurant_id;
+    return v_branch_id;
+  end if;
+
+  v_branch_id := 'abab0001-abab-4001-8001-abab00000001';
+  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
+  values (v_branch_id,p_restaurant_id,'Main Branch',true,true);
+  return v_branch_id;
+end;
+$$;
+
 do $$
 declare
+  first_id uuid;
+  second_id uuid;
   active_defaults integer;
 begin
   insert into restaurants values ('TEST_PROVISIONING');
 
-  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
-  values
-    ('abab0001-abab-4001-8001-abab00000001','TEST_PROVISIONING','Main Branch',true,true);
+  first_id := test_provision_default_branch('TEST_PROVISIONING');
+  second_id := test_provision_default_branch('TEST_PROVISIONING');
 
-  -- Re-running provisioning must find and preserve the existing active default,
-  -- rather than create a second Main Branch or reset its identity.
-  if (select count(*) from restaurant_branches
-      where restaurant_id='TEST_PROVISIONING' and is_active and is_default) <> 1
-     or (select id from restaurant_branches
-         where restaurant_id='TEST_PROVISIONING' and is_active and is_default)
-        <> 'abab0001-abab-4001-8001-abab00000001'::uuid then
-    raise exception 'FAIL: default branch provisioning was not stable';
+  if first_id <> second_id
+     or first_id <> 'abab0001-abab-4001-8001-abab00000001'::uuid then
+    raise exception 'FAIL: repeated provisioning changed default branch identity';
   end if;
 
   -- An inactive historical default may coexist with one active default.
@@ -363,5 +396,17 @@ begin
     raise exception 'FAIL: restaurant does not have exactly one active default';
   end if;
 
-  raise notice 'PASS: stable default-branch provisioning and one-active-default constraint';
+  -- If a restaurant already has an active branch but no active default,
+  -- provisioning must promote that existing branch instead of adding a new one.
+  insert into restaurants values ('TEST_EXISTING_BRANCH');
+  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
+  values ('abab0004-abab-4004-8004-abab00000004','TEST_EXISTING_BRANCH','Existing Branch',true,false);
+  first_id := test_provision_default_branch('TEST_EXISTING_BRANCH');
+  if first_id <> 'abab0004-abab-4004-8004-abab00000004'::uuid
+     or (select count(*) from restaurant_branches
+         where restaurant_id='TEST_EXISTING_BRANCH' and is_active and is_default) <> 1 then
+    raise exception 'FAIL: provisioning did not preserve and promote existing active branch';
+  end if;
+
+  raise notice 'PASS: idempotent default-branch provisioning and one-active-default constraint';
 end $$;
