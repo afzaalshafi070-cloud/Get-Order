@@ -135,7 +135,7 @@ insert into session_deals values
   ('c1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A deal'),
   ('c2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B deal');
 
-do $
+do $$
 declare
   branch_a uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   branch_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
