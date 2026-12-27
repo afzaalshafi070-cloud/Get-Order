@@ -103,3 +103,39 @@ The PostgreSQL 16 fixture now also covers the session-snapshot behavior that the
 - A Branch B menu row must not be copied into a Branch A shift.
 
 This is still a relational contract fixture, not execution of the production `_staff_login_unratelimited` function. The live function still needs a fully isolated integration harness before any SQL migration or frontend login change can be safely proposed. No production data or deployed code was changed.
+
+
+## Live login RPC source review (27 December 2026)
+
+The complete current production definitions of `staff_login`, `_staff_login_unratelimited`, and `staff_resume` were read with a read-only catalog query. This confirms the exact implementation requirements below; no production function was executed or changed.
+
+### Interactive login defects to correct together
+
+1. The active-session lookup filters only by `restaurant_id` and `is_active`, then chooses the latest session. It must additionally match the server-validated selected branch, including an explicit and safe legacy-NULL branch rule.
+2. The previous-shift lookup filters only by `restaurant_id`. It must match the selected branch and select only the latest prior shift for that branch.
+3. The new-session INSERT does not include `branch_id`. It must persist the validated branch ID before the active-session unique index is relied upon.
+4. The menu, delivery-area, deal, raw-material, overhead and recipe snapshot copies are all sourced from `v_old.id`. This is safe only after `v_old` has been selected from the same validated branch. Recipe remapping must continue to join old/new menu and ingredient rows within the new and old sessions respectively.
+5. Delivery-area, deal, and costing/inventory copy sections currently use nested `EXCEPTION WHEN OTHERS THEN NULL` blocks. These can silently create an incomplete new branch shift while returning success. Replace silent swallowing with explicit, logged/returned failure semantics so the whole new-shift transaction rolls back rather than presenting partial setup as success. Do not change this until each copy path is covered by fixture tests.
+6. Device recovery and plan-access validation happen before the active-session and new-shift paths. Preserve their ordering and ensure branch preflight cannot update device binding or consume activation state.
+7. First-ever activation currently creates a branchless session and consumes the activation code. The migration must define a deterministic default-branch assignment for this path, or preserve a deliberate legacy-NULL compatibility mode. It must not accidentally create a session outside the branch uniqueness model.
+
+### Resume contract
+
+The current `staff_resume(p_tab_secret)` looks up the exact `staff_access` row by authenticated UID and tab secret, then loads that exact active session. Keep this RPC signature and identity lifecycle. Add a server-side check that a non-NULL linked branch belongs to the same restaurant and remains active; invalid/inactive branch sessions should fail closed and must not be silently rebound to another branch. Preserve heartbeat updates only after successful validation.
+
+### Rate-limit contract
+
+The public `staff_login` wrapper currently enforces the 5-per-user and 30-per-IP failure buckets over 15 minutes, records only `INVALID_PIN`, clears only the successful user's bucket, and leaves the shared IP bucket intact. Any branch preflight/final-login design must not create an unmetered PIN oracle, double-count one failed attempt, or reset the shared IP protection. Keep generic credential errors for unknown restaurant, wrong PIN, and invalid branch until credentials have been validated.
+
+### Additional required integration cases
+
+- Branch A and Branch B can each have an active session simultaneously; a second active session for the same branch is rejected by the existing unique index.
+- A Branch A login cannot resume, reclaim, or copy Branch B's session, even if Branch B is the restaurant's most recently created shift.
+- New shift creation writes the validated `branch_id` and copies menu, delivery areas, deals, costing, inventory, and recipes only from that branch's latest prior session.
+- Any failure in one required snapshot-copy step rolls back the entire new-shift transaction; no partially configured session is returned as success.
+- First activation for a restaurant with no branch, a single active branch, and multiple active branches follows an explicitly tested branch-resolution rule.
+- A branch deactivated between preflight and final login is rejected by final transactional revalidation.
+- Resume rejects an inactive/mismatched branch without changing tab identity or falling back to a different session.
+- Wrong PIN attempts through both preflight and final login remain subject to the same per-user and per-IP rate-limit budgets.
+
+This source review narrows the blocker but does not remove it: a real isolated Supabase integration target is still required to exercise `auth.uid()`, rate-limit helpers, device recovery, activation codes, session locking, snapshot copies, and resume behavior. No paid test branch was created, no production SQL was changed, and no deployment was made.
