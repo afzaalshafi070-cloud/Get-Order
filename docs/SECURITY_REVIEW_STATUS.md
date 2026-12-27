@@ -308,3 +308,16 @@ Required regression cases before production rollout:
 - Customer checkout area list, delivery charges, QR delivery flow, and existing session-level area settings remain unchanged.
 
 No SQL migration, database function, table, policy, rider assignment, order, or frontend file was changed as part of this decision. The next implementation must be developed and regression-tested as a single coordinated database + frontend change. Production rollout remains blocked until the legacy session with no branch is handled and the branch-aware dispatch tests pass. This is a deliberate safety gate, not a request to redesign the customer portal.
+### Final rider-dispatch implementation verification (27 December 2026)
+
+The current live PostgreSQL definitions were fetched directly and compared with the repository's active rider UI:
+
+- dispatch_delivery_order_impl(uuid, integer) currently loads the order, resolves only restaurant_id from its session, and calls pick_fair_rider(restaurant_id, order.area_name, true). It does not pass sessions.branch_id to rider selection.
+- pick_fair_rider(text, text, boolean) currently permits a rider with no area-assignment rows to be selected as a fallback, and its matching is restaurant-wide. This confirms that simply adding a branch field to the assignment table would not be sufficient; both dispatch and rider selection must be changed together.
+- rider_portal_update_profile(...) still accepts the rider-supplied p_primary_area, updates riders.primary_area, deletes existing assignments, and recreates an assignment from that supplied value. The vulnerability remains active until the database function is safely replaced.
+- staff_create_rider(...) currently accepts arbitrary p_primary_area text and creates the initial assignment without checking that the area is configured for the staff member's current branch. Staff reassignment is not yet implemented.
+- The current Rider Portal and Counter Dashboard still expose editable/free-text area inputs. These frontend controls must not be independently changed before the matching database RPCs are ready, because doing so could clear or desynchronize live assignments.
+
+The latest documentation-only commit 8ad8e595d696c4bab2321aad310cab6de9674960 was rechecked in Cloudflare Pages. Deployment 3f951bbb completed both build and deploy stages successfully. No Vercel status was used.
+
+Implementation remains intentionally unstarted at the production database boundary. The available environment does not have the Supabase CLI installed, and there is no local repository checkout in which to run the required supabase migration new workflow or a local migration/test cycle. No attempt was made to bypass that migration workflow with a hand-invented production migration. No application files, production functions, grants, policies, rider records, assignments, or orders were changed in this pass.
