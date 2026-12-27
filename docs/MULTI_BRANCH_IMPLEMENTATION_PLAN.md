@@ -57,3 +57,37 @@ Status: foundation audit and contract test preparation. No production changes.
 - The live login function's new-shift path clones menu/deals/delivery areas from the latest restaurant session, and it does not copy/link `branch_id` into the new session. This is a confirmed cross-branch cloning defect.
 - A safe implementation cannot be validated by the current contract fixture alone: actual auth.uid(), rate-limit wrapper, device recovery, tab-secret lease, branch constraints, session clone, RLS and QR flows need an isolated Supabase integration environment. No free isolated Supabase branch is available in the current project context; do not create a paid branch or alter production as a substitute.
 - Therefore the three CI checks are green, but branch-aware login/configuration is NOT implemented yet and PR must remain draft/unmerged until the real integration test is added and passed.
+
+
+## Authentication contract review (27 December 2026)
+
+A deeper read-only review of the live RPC definitions and current frontend changed one part of the initial design:
+
+- The current `staff_resume(p_tab_secret)` already resolves the exact `staff_access` row by authenticated user + tab secret, then resumes that row's exact active session. The session itself carries `branch_id`. Therefore, adding a client-supplied branch ID to silent resume is unnecessary and would create another input that could disagree with the server-owned session. Keep the resume signature unchanged; validate that the linked session is still active and its branch is active.
+- The actual blocker is interactive login and new-shift creation. `_staff_login_unratelimited` currently searches active sessions by restaurant only, and its previous-shift query also searches by restaurant only. Its clone copies menu, deals, delivery areas, theme and costing/inventory from that restaurant-wide latest session. These lookups must all use a server-validated selected branch.
+- The current public wrapper `staff_login` applies per-user and per-IP restaurant PIN rate limits, then calls `_staff_login_unratelimited`. Any new branch-aware path must preserve those exact buckets and failure accounting. Do not add a second PIN-check endpoint that bypasses or resets these limits.
+- Current frontend login creates a fresh anonymous identity, obtains a tab secret, and calls `staff_login`. Silent resume separately reuses the existing anonymous identity and tab secret. Preserve this identity lifecycle and do not clear the active tab identity during a branch-selection preflight.
+
+### Safe pre-login branch selection design
+
+Do not expose a public branch-list endpoint keyed only by restaurant name. That would allow branch enumeration.
+
+Preferred two-stage contract, subject to real integration tests:
+1. Staff enters restaurant name and PIN in the existing login form.
+2. A rate-limited server RPC validates restaurant, PIN, plan access, and new-device recovery requirements, then returns only active branch IDs and display names for that restaurant. It must not create a session, change device binding, consume activation codes, or reveal contact/address/phone fields.
+3. For a single active branch, the frontend can proceed automatically without an extra choice screen. For multiple branches, show a simple branch choice using the returned short list.
+4. Final login RPC validates the branch ID belongs to the resolved restaurant and is active, rechecks PIN/recovery state, and performs the existing active-session/resume/takeover/new-shift logic scoped to that branch.
+5. The final login path retains the current per-user and per-IP PIN failure limits. Preflight attempts must also be rate-limited and must not become a cheaper PIN oracle. Avoid counting one wrong PIN twice across the two phases; define one shared attempt-accounting contract and test it.
+
+Open design issue before coding: the two-stage preflight must not let a user enumerate valid PINs or infer branch existence through distinguishable response timing/errors. The implementation should return a generic invalid-credentials response and only return branch options after successful PIN and recovery validation. Recheck credentials in the final transaction to close the time-of-check/time-of-use gap.
+
+### Live schema constraints verified
+
+- `sessions_one_active_branch_idx` enforces one active session per restaurant + branch (including the legacy NULL-branch sentinel). Preserve it.
+- `staff_access_session_id_key` enforces one staff-access row per session. The user index is non-unique, so a single authenticated user can hold different tab-secret access rows for multiple branch sessions.
+- `sessions.branch_id` currently has a simple FK to `restaurant_branches(id)`; it does not itself prove that the branch belongs to the same restaurant. Add/validate a composite ownership constraint only through a tested migration, after confirming existing data and all dependent references.
+- `restaurant_branches` currently has one-active-default unique index per restaurant and a unique restaurant/name pair. Keep the single active default invariant.
+
+Production branch inventory currently reports Burger Blaster: 2 active branches, 1 active default; Midnight Cafe: 1 active branch, 1 active default. This is read-only inventory at review time.
+
+No application code, production schema, or Cloudflare deployment was changed by this review.
