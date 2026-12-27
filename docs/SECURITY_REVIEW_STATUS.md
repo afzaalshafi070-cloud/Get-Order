@@ -390,3 +390,10 @@ The next rollout must address more than rider assignments. A read-only review of
 - Existing single-branch restaurants and all tested order/payment/kitchen/rider workflows remain functional.
 
 This audit changes the implementation priority: branch-aware login/session concurrency and branch-owned configuration are foundational. Rider branch assignment remains a dependent workstream and must be implemented after these boundaries are defined.
+
+
+### Cross-branch configuration fingerprint check (27 December 2026)
+
+A read-only content fingerprint comparison was run for all 14 Burger Blaster sessions. The six sessions linked to `bahria town` and the eight sessions linked to `Burger Blaster` each currently have one identical menu fingerprint, one identical deals fingerprint, and one identical delivery-area fingerprint across every session. This confirms that the two branches currently carry identical menu/deal/area content. It does not by itself prove unauthorized customer visibility, because each QR menu lookup is session-bound; it does show that the intended branch-specific configurations have not yet been established in the stored data.
+
+The branch settings UI also calls `staff_set_current_branch` and displays a success message, but the handler does not refresh its in-memory session object after the server changes `sessions.branch_id`. This can leave the visible dashboard context stale. Branch switching should be corrected as part of the new branch-selection/session flow, not patched in isolation.
