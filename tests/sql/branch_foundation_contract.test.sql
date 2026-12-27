@@ -112,4 +112,59 @@ begin
   if v_count <> 0 then raise exception 'FAIL: Branch B delivery area leaked into Branch A'; end if;
 
   raise notice 'PASS: concurrent branch sessions, per-branch uniqueness, cross-restaurant FK, and separate branch configuration contract';
-end $$;
+end $;
+
+-- Session snapshots used by the current counter implementation must also be
+-- selected and cloned by branch. A restaurant-wide "latest session" query is
+-- explicitly forbidden by this contract.
+create table session_menu_items (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  name text not null
+);
+create table session_deals (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  name text not null
+);
+
+insert into session_menu_items values
+  ('b1111111-1111-4111-8111-111111111111',session_a,'A menu'),
+  ('b2222222-2222-4222-8222-222222222222',session_b,'B menu');
+insert into session_deals values
+  ('c1111111-1111-4111-8111-111111111111',session_a,'A deal'),
+  ('c2222222-2222-4222-8222-222222222222',session_b,'B deal');
+
+do $
+declare
+  branch_a uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  branch_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  selected_a uuid;
+  selected_b uuid;
+  v_count integer;
+begin
+  -- New-shift source must be the latest session for the selected branch.
+  select s.id into selected_a from sessions s
+    where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_a
+    order by s.id desc limit 1;
+  select s.id into selected_b from sessions s
+    where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_b
+    order by s.id desc limit 1;
+  if selected_a <> '11111111-1111-4111-8111-111111111111' then
+    raise exception 'FAIL: Branch A selected a different branch session';
+  end if;
+  if selected_b <> '22222222-2222-4222-8222-222222222222' then
+    raise exception 'FAIL: Branch B selected a different branch session';
+  end if;
+
+  -- A branch-scoped snapshot copy must never copy the other branch's rows.
+  create temporary table cloned_menu(name text);
+  insert into cloned_menu(name)
+    select mi.name from session_menu_items mi
+    join sessions s on s.id=mi.session_id
+    where s.restaurant_id='TEST_RESTAURANT' and s.branch_id=branch_a;
+  select count(*) into v_count from cloned_menu where name='B menu';
+  if v_count <> 0 then raise exception 'FAIL: Branch B menu copied into Branch A shift'; end if;
+
+  raise notice 'PASS: branch-scoped previous-session lookup and snapshot-copy isolation';
+end $;
