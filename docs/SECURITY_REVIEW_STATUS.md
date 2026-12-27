@@ -168,3 +168,28 @@ This is a confirmed difference in the live authorization scope, but not yet a co
 - GitHub Actions Release checks for commit 0327433fff00365b87d387d996809b238dce7dcb completed successfully (run 52061770633).
 - Cloudflare Pages production deployment e8a67510 for the same commit completed queued, initialize, clone, build, and deploy stages successfully.
 - The latest deployment was documentation-only. No frontend behavior or production database was changed.
+
+
+### Branch model clarification and reclassification (27 December 2026)
+
+Further read-only inspection of the live schema and current frontend changed the interpretation of the earlier cross-branch finding:
+
+- There is no branch identifier or branch-role mapping on staff_access. Staff authorization is attached to an active session, while sessions carry branch_id.
+- The application exposes all active restaurant branches to an authenticated staff session through SettingsCenter and lets that staff session request a branch change through staff_set_current_branch.
+- The live sessions_one_active_branch_idx enforces one active session per restaurant/branch pair. The staff login routine inspected selects the latest active session for the restaurant; it does not accept a branch ID as part of login.
+- The Counter Payment Queue intentionally calls restaurant-wide payment-claim and review RPCs. The UI submits the current session ID, while the live RPCs use restaurant_id to resolve orders across sessions. The same restaurant-wide pattern exists in rider management (list/regenerate links), matching the current product's restaurant-level staff controls.
+- Existing SQL payment regression tests verify separation between different restaurants, but do not currently prove isolation between two branches of the same restaurant.
+
+Conclusion: cross-branch access is confirmed in the implementation, but it is not currently a confirmed vulnerability because the product has no branch-restricted staff role model and its UI exposes restaurant-wide branch/rider/payment management. Do not change these RPCs to session-only without first designing branch-specific staff permissions; doing so could break the central payment queue and rider operations. The unresolved product/security gap is that branch-level staff isolation is not implemented or tested as a supported feature.
+
+Additional implementation note: staff_set_current_branch updates sessions.branch_id, but the SettingsCenter handler only displays a success message and does not refresh its in-memory session object. Repository code search found no clear frontend consumer of session.branch_id outside branch settings, so the actual operational effect of branch switching remains insufficiently demonstrated. Do not claim branch switching is fully verified. A dedicated two-branch fixture test is needed before treating branch behavior as production-ready.
+
+### Cloudflare repository metadata clarification (27 December 2026)
+
+Cloudflare deployment metadata still displays the former repository name Table-Order. GitHub's repository API resolves that old repository path to the canonical repository afzaalshafi070-cloud/Get-Order with the same repository ID. This is consistent with a repository rename/redirect, not evidence that Cloudflare is deploying a different codebase. The deployed commit hash matches the canonical repository commit.
+
+### Latest verification (27 December 2026)
+
+- GitHub Actions Release checks for commit 9c2aaf9b4cb8ef5db72669f73124775b71cbc0ec completed successfully (run 52061971121).
+- Cloudflare Pages deployment c142dd7b for the same commit completed successfully.
+- This deployment contains documentation only. No frontend behavior, database function, grant, policy, or production data was changed.
