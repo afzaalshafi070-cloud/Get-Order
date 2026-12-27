@@ -351,3 +351,42 @@ A read-only production check confirms there are currently no sessions with a nul
 - Keep each customer's existing session-level delivery area list and charges untouched. The rider assignment should store the selected branch identity alongside the normalized area name; dispatch must match both against the order's session branch.
 
 Current live rider data remains empty (zero rider assignments; no rider records were found in the prior inventory check), so there is no existing assignment backfill to perform. This is still not permission to change production functions or schema before the coordinated migration and regression suite are validated.
+
+
+### Multi-branch isolation architecture audit (27 December 2026)
+
+The next rollout must address more than rider assignments. A read-only review of the live schema and RPCs found that the current branch support is only partial:
+
+**What already exists**
+- `sessions.branch_id` links a staff shift/QR session to a restaurant branch.
+- A unique partial index, `sessions_one_active_branch_idx`, already permits at most one active session per restaurant + branch. This is the right concurrency boundary for separate branch counters.
+- `staff_list_branches` and `staff_set_current_branch` exist. Branch switching is currently blocked when that session has active orders.
+- Customer QR menu lookup resolves the exact QR secret to a session and then returns `menu_items` for that session. Customer active promo also reads the exact session's promo fields. This prevents a QR from directly querying another session's menu/promo.
+- RLS on `menu_items`, `deals`, and `delivery_areas` currently scopes staff access to the owning `session_id`.
+
+**Confirmed gaps that block a real multi-branch launch**
+1. The live `_staff_login_unratelimited` still searches for an active session by `restaurant_id` only, so it can resume/lock the restaurant's latest active shift instead of selecting a specific branch. Its new-shift path also copies from the latest restaurant session, not the latest session for the selected branch. This defeats the existing per-branch active-session index and prevents two branches from operating independently at the same time.
+2. `menu_items`, `deals`, and `delivery_areas` are session-owned, not branch-owned. The new-shift routine clones these rows from the previous session. This makes them shift snapshots and can propagate one branch's current data into another branch's new shift if the previous session belongs to a different branch.
+3. Live Burger Blaster currently has two branches and 14 sessions. Each of those sessions presently has 38 menu rows, 3 deals, and 2 delivery areas. The counts are consistent across both branches, but counts alone do not prove every row is identical. The current session-clone behavior is the likely reason branch data has been copied across sessions; row-level content comparison is still required before any migration or cleanup.
+4. Customer QR menu/promo lookup is session-specific, which is a useful isolation boundary, but the QR must be tied to the intended branch's session. The app must not let a branch's QR/session accidentally resolve to another branch's active session.
+5. Delivery areas must be maintained independently per branch. Customer checkout must continue reading the selected branch session's existing `delivery_areas` rows and charges. Rider matching must additionally validate that the order's session branch and rider assignment branch are identical.
+
+**Implementation direction**
+- Keep one restaurant account with multiple independent branches.
+- Allow one active counter session per branch at the same time. Staff must select a branch before login/resume; branch selection must be part of the server-validated login/session path, not just a client-side filter.
+- Preserve session-specific QR secrets and orders, but make branch-owned menu, deals, delivery-area configuration and promo settings the source of truth. Each shift/session should read the selected branch's configuration, rather than cloning another branch's session data.
+- Keep branch-scoped RLS/RPC checks on every staff write and customer read. Verify branch ownership through the authenticated session on the server.
+- Do not merge or delete current menu/deal/area rows until row-level comparisons, ownership mapping, and rollback-safe migration tests are complete.
+- No production function, policy, schema, menu, deal, delivery-area, or order data was changed during this audit.
+
+**Required multi-branch regression tests**
+- Two branches of one restaurant can be active simultaneously, with separate staff sessions and QR secrets.
+- A login/resume for Branch A never resumes or locks Branch B's session.
+- New shift for Branch A copies only Branch A's branch-owned settings; Branch B's settings are never used as a fallback.
+- Branch A menu, item prices, availability, deals and promo changes do not appear in Branch B customer QR or counter views, and vice versa.
+- Branch A delivery-area names and charges are visible only to Branch A QR checkout; Branch B can independently configure its own list and charges.
+- An order created from Branch B QR is always attached to Branch B's session and cannot enter Branch A's counter/kitchen/rider queue.
+- Staff branch switch cannot silently move an active session or its historical orders to another branch.
+- Existing single-branch restaurants and all tested order/payment/kitchen/rider workflows remain functional.
+
+This audit changes the implementation priority: branch-aware login/session concurrency and branch-owned configuration are foundational. Rider branch assignment remains a dependent workstream and must be implemented after these boundaries are defined.
