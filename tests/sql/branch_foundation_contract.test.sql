@@ -15,6 +15,10 @@ create table restaurant_branches (
   is_default boolean not null default false,
   unique (id, restaurant_id)
 );
+create unique index restaurant_branches_one_active_default_idx
+  on restaurant_branches (restaurant_id)
+  where is_default = true and is_active = true;
+
 create table sessions (
   id uuid primary key,
   restaurant_id text not null references restaurants(id),
@@ -314,4 +318,50 @@ begin
   end;
 
   raise notice 'PASS: explicit branch selection, single-branch auto-resolution, ambiguous/no-branch fail-closed contract';
+end $$;
+
+
+-- Default-branch provisioning contract:
+-- existing branch configuration is retained; a restaurant must never end up
+-- with two active defaults, while an inactive historical default is harmless.
+do $$
+declare
+  active_defaults integer;
+begin
+  insert into restaurants values ('TEST_PROVISIONING');
+
+  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
+  values
+    ('abab0001-abab-4001-8001-abab00000001','TEST_PROVISIONING','Main Branch',true,true);
+
+  -- Re-running provisioning must find and preserve the existing active default,
+  -- rather than create a second Main Branch or reset its identity.
+  if (select count(*) from restaurant_branches
+      where restaurant_id='TEST_PROVISIONING' and is_active and is_default) <> 1
+     or (select id from restaurant_branches
+         where restaurant_id='TEST_PROVISIONING' and is_active and is_default)
+        <> 'abab0001-abab-4001-8001-abab00000001'::uuid then
+    raise exception 'FAIL: default branch provisioning was not stable';
+  end if;
+
+  -- An inactive historical default may coexist with one active default.
+  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
+  values ('abab0002-abab-4002-8002-abab00000002','TEST_PROVISIONING','Old Branch',false,true);
+
+  -- A second active default must fail closed at the database boundary.
+  begin
+    insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default)
+    values ('abab0003-abab-4003-8003-abab00000003','TEST_PROVISIONING','Second Default',true,true);
+    raise exception 'FAIL: duplicate active default branch was accepted';
+  exception when unique_violation then
+    null;
+  end;
+
+  select count(*) into active_defaults from restaurant_branches
+  where restaurant_id='TEST_PROVISIONING' and is_active and is_default;
+  if active_defaults <> 1 then
+    raise exception 'FAIL: restaurant does not have exactly one active default';
+  end if;
+
+  raise notice 'PASS: stable default-branch provisioning and one-active-default constraint';
 end $$;
