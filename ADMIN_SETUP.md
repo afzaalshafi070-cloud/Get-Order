@@ -34,12 +34,11 @@ WHERE key = 'admin_key';
 - Example: `admin_mfr8J9x2kLpQwE6tH3vN7sD4uA1zB0Y`
 
 **IMPORTANT SECURITY NOTES:**
-- ✅ Admin key is NOT stored in frontend code
-- ✅ Admin key is NOT included in QR codes
-- ✅ Admin key is NOT shown to restaurant staff
-- ✅ Admin key is NOT logged in console
-- ✅ Admin key is only compared server-side in Supabase RPCs
-- ✅ Admin key is protected by RLS policies (no frontend read access)
+- The admin key is not hardcoded into the frontend bundle and is not included in QR codes or URLs.
+- After login, the current Admin Panel stores the key in the browser's `sessionStorage` for that tab/session. It is visible to someone with access to that browser's DevTools and can be exposed by a same-origin XSS vulnerability.
+- The browser sends the key as the `p_admin_key` argument in HTTPS Supabase RPC request bodies. It is not accurate to say the key never appears in network requests. Do not share HAR files, request payloads, or browser diagnostics that contain it.
+- The database compares the submitted key server-side. Do not log the key or include it in screenshots, URLs, QR codes, support messages, or source control.
+- Use a long, random key and sign out of the Admin Panel when finished. HTTPS protects it in transit, but does not protect it from a compromised browser or XSS.
 
 ### 3. Access the Admin Panel
 
