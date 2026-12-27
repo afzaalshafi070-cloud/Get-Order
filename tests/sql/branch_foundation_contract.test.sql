@@ -411,3 +411,109 @@ begin
 
   raise notice 'PASS: idempotent default-branch provisioning and one-active-default constraint';
 end $$;
+
+
+-- Extend the branch snapshot contract to every configuration category copied
+-- by the current shift-creation path. This remains a contract fixture, not a
+-- test of the live Supabase RPC.
+create table session_delivery_areas (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  name text not null,
+  charge numeric(10,2) not null
+);
+create table session_theme (
+  session_id uuid primary key references sessions(id),
+  theme_key text not null
+);
+create table session_costing (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  item_name text not null,
+  unit_cost numeric(10,2) not null
+);
+create table session_inventory (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  ingredient_name text not null,
+  quantity numeric(10,2) not null
+);
+create table session_recipes (
+  id uuid primary key,
+  session_id uuid not null references sessions(id),
+  recipe_name text not null
+);
+
+insert into session_delivery_areas values
+  ('d1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A delivery zone',40),
+  ('d2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B delivery zone',90),
+  ('d3333333-3333-4333-8333-333333333333','14141414-1414-4141-8141-141414141414','A old zone',30),
+  ('d4444444-4444-4444-8444-444444444444','15151515-1515-4151-8151-151515151515','B old zone',80);
+insert into session_theme values
+  ('11111111-1111-4111-8111-111111111111','branch-a-theme'),
+  ('22222222-2222-4222-8222-222222222222','branch-b-theme');
+insert into session_costing values
+  ('e1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A ingredient',12),
+  ('e2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B ingredient',25);
+insert into session_inventory values
+  ('f1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A stock',100),
+  ('f2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B stock',200);
+insert into session_recipes values
+  ('a1111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111','A recipe'),
+  ('a2222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222','B recipe');
+
+do $$
+declare
+  branch_a uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  branch_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  source_a uuid := '11111111-1111-4111-8111-111111111111';
+  source_b uuid := '22222222-2222-4222-8222-222222222222';
+  v_count integer;
+begin
+  create temporary table cloned_delivery(branch_id uuid,name text,charge numeric);
+  insert into cloned_delivery select branch_a,name,charge from session_delivery_areas where session_id=source_a;
+  insert into cloned_delivery select branch_b,name,charge from session_delivery_areas where session_id=source_b;
+  if exists(select 1 from cloned_delivery where branch_id=branch_a and name like 'B %')
+     or exists(select 1 from cloned_delivery where branch_id=branch_b and name like 'A %') then
+    raise exception 'FAIL: delivery-area snapshot crossed branch boundary';
+  end if;
+  if not exists(select 1 from cloned_delivery where branch_id=branch_a and name='A delivery zone' and charge=40)
+     or not exists(select 1 from cloned_delivery where branch_id=branch_b and name='B delivery zone' and charge=90) then
+    raise exception 'FAIL: branch delivery-area charge snapshot was not preserved';
+  end if;
+
+  create temporary table cloned_theme(branch_id uuid,theme_key text);
+  insert into cloned_theme select branch_a,theme_key from session_theme where session_id=source_a;
+  insert into cloned_theme select branch_b,theme_key from session_theme where session_id=source_b;
+  if not exists(select 1 from cloned_theme where branch_id=branch_a and theme_key='branch-a-theme')
+     or not exists(select 1 from cloned_theme where branch_id=branch_b and theme_key='branch-b-theme')
+     or (select count(*) from cloned_theme) <> 2 then
+    raise exception 'FAIL: theme snapshot crossed or disappeared between branches';
+  end if;
+
+  create temporary table cloned_costing(branch_id uuid,item_name text);
+  insert into cloned_costing select branch_a,item_name from session_costing where session_id=source_a;
+  insert into cloned_costing select branch_b,item_name from session_costing where session_id=source_b;
+  if exists(select 1 from cloned_costing where branch_id=branch_a and item_name like 'B %')
+     or exists(select 1 from cloned_costing where branch_id=branch_b and item_name like 'A %') then
+    raise exception 'FAIL: costing snapshot crossed branch boundary';
+  end if;
+
+  create temporary table cloned_inventory(branch_id uuid,ingredient_name text);
+  insert into cloned_inventory select branch_a,ingredient_name from session_inventory where session_id=source_a;
+  insert into cloned_inventory select branch_b,ingredient_name from session_inventory where session_id=source_b;
+  if exists(select 1 from cloned_inventory where branch_id=branch_a and ingredient_name like 'B %')
+     or exists(select 1 from cloned_inventory where branch_id=branch_b and ingredient_name like 'A %') then
+    raise exception 'FAIL: inventory snapshot crossed branch boundary';
+  end if;
+
+  create temporary table cloned_recipes(branch_id uuid,recipe_name text);
+  insert into cloned_recipes select branch_a,recipe_name from session_recipes where session_id=source_a;
+  insert into cloned_recipes select branch_b,recipe_name from session_recipes where session_id=source_b;
+  if exists(select 1 from cloned_recipes where branch_id=branch_a and recipe_name like 'B %')
+     or exists(select 1 from cloned_recipes where branch_id=branch_b and recipe_name like 'A %') then
+    raise exception 'FAIL: recipe snapshot crossed branch boundary';
+  end if;
+
+  raise notice 'PASS: delivery-area charges, theme, costing, inventory and recipe snapshots remain branch-specific';
+end $$;
