@@ -193,3 +193,16 @@ Cloudflare deployment metadata still displays the former repository name Table-O
 - GitHub Actions Release checks for commit 9c2aaf9b4cb8ef5db72669f73124775b71cbc0ec completed successfully (run 52061971121).
 - Cloudflare Pages deployment c142dd7b for the same commit completed successfully.
 - This deployment contains documentation only. No frontend behavior, database function, grant, policy, or production data was changed.
+
+
+### Inventory and stock RPC review (27 December 2026)
+
+Read-only inspection of the live inventory/recipe functions found the following controls:
+
+- record_purchase and record_stock_adjustment require an authenticated staff identity for the exact active session and require the raw-material row to belong to that same session. They lock the material row before changing stock and write an inventory_log entry.
+- get_low_stock_alerts scopes its result to raw_materials.session_id matching the authorized session.
+- calculate_recipe_cogs resolves the menu item's session and checks the caller is staff for that session before returning costing data.
+- deduct_stock_for_order rejects direct calls outside trigger context. Its trigger wrapper only invokes it when an order transitions into served/completed; the implementation filters recipe materials to the order's session and uses inventory_log reference IDs to prevent repeat deductions.
+- The menu-stock trigger decrements item stock on order insert, restores it on first cancellation, and rejects an order when tracked menu stock is insufficient. Ingredient stock deduction occurs on the served/completed transition.
+
+No obvious cross-session inventory read/write path was found in these reviewed functions. No stock values, orders, or inventory logs were changed during this review. The SQL test suite and production trigger behavior still need isolated runtime testing for inventory-specific edge cases; this was a source/function review, not a live write test.
