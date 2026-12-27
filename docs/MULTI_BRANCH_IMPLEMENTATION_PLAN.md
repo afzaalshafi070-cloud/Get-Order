@@ -180,3 +180,13 @@ The PostgreSQL 16 branch fixture now also asserts:
 Latest fixture commit: `bbfa0439b22bdffbd3ec853e72059d5a02297904`.
 
 This is still an isolated contract test, not a production provisioning implementation. The latest prior CI run `52089750454` passed all three jobs before this additional test was committed. CI for the new commit has not yet been observed. Cloudflare is building a branch preview only; production remains untouched.
+
+
+## Provisioning contract CI verification (27 December 2026)
+
+- The default-branch provisioning fixture now executes an idempotent test model twice and verifies that the same branch ID is retained.
+- It also verifies that an existing active branch without a default is promoted rather than duplicated, inactive historical defaults are harmless, and a second active default is rejected.
+- An initial CI attempt exposed a missing `created_at` field in the isolated fixture. The fixture schema was corrected, and the rerun completed successfully.
+- Latest verified commit: `641ee8095c35d1732988f8b3e050a95cbe72ad03`.
+- GitHub Actions run `52149761349`: `release-check`, `branch-foundation-contract`, and `payment-sql-regression` all PASS.
+- This remains a contract model only. It does not alter or prove the live restaurant provisioning RPCs. No production database, customer UI, or Cloudflare production deployment was changed.
