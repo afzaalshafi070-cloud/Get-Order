@@ -235,3 +235,20 @@ Deployment verification:
 - GitHub Actions Release checks for commit `29d10c88fda9dc985f548e1b828de7a3da3fad3c` (run `52063057011`) completed successfully.
 - Cloudflare Pages production deployment `0ae49a83` for that exact commit completed queued, initialize, clone, build, and deploy stages successfully.
 - This report update is documentation-only. No production database function, grant, policy, storage setting, customer/rider record, or frontend behavior was changed.
+
+
+
+### Rider self-service area assignment authorization (27 December 2026)
+
+A further review of the live rider profile and dispatch functions found a higher-priority authorization concern:
+
+- `rider_portal_update_profile(p_portal_token, ... p_primary_area ...)` is executable by authenticated users. It validates the portal token against `rider_portal_sessions` and the current `auth.uid()`, so it is bound to that rider's portal session.
+- However, it accepts the caller-supplied `p_primary_area` without checking that the area was assigned or approved by restaurant staff. It updates the rider's `primary_area`, deletes the rider's existing `rider_area_assignments`, and inserts the newly supplied area as that rider's assignment.
+- Live dispatch selection in `pick_fair_rider(restaurant_id, order_area, ...)` uses `rider_area_assignments` to choose available riders for an order's area. Consequently, a rider who can edit their own profile may replace their approved area with another restaurant area and become eligible for deliveries in that area. This is a confirmed self-service authorization boundary weakness in the current implementation; no real rider profile or assignment was modified to test it.
+- This is separate from the legacy `rider_claim_order` supplied-area mismatch. The current portal's normal dispatch path uses the assignment table, so hardening only the legacy RPC would not address the self-service area reassignment path.
+- Recommended remediation: make rider profile edits update contact/profile fields only. Area assignment changes should be performed by an authenticated staff/admin workflow that validates the requested area against the restaurant's configured delivery areas. Preserve existing rider profile UI where possible; avoid changing the locked customer portal. Add regression tests proving a rider cannot change their own area assignment and can only receive orders for staff-approved areas.
+- Do not deploy a database change until the existing Rider Portal profile workflow and staff area-management workflow have been mapped and a regression migration is prepared.
+
+Additional registration ACL check:
+- `rider_complete_registration` is not executable by anon or authenticated API roles (service_role only), so its lack of an internal auth.uid() check is not directly exposed through the public client API.
+- `rider_register_with_invite` is authenticated-callable and requires a non-null auth.uid(), a valid unrevoked unused unexpired invitation, and consumes that invitation after rider creation. Its invite token remains a bearer secret and must not be logged or exposed.
