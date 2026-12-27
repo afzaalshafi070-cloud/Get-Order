@@ -252,3 +252,26 @@ A further review of the live rider profile and dispatch functions found a higher
 Additional registration ACL check:
 - `rider_complete_registration` is not executable by anon or authenticated API roles (service_role only), so its lack of an internal auth.uid() check is not directly exposed through the public client API.
 - `rider_register_with_invite` is authenticated-callable and requires a non-null auth.uid(), a valid unrevoked unused unexpired invitation, and consumes that invitation after rider creation. Its invite token remains a bearer secret and must not be logged or exposed.
+
+
+### Rider area workflow mapping and remediation design (27 December 2026)
+
+Read-only review of the current frontend and live database definitions clarifies how area assignment is currently managed:
+
+- Rider Portal `src/pages/RiderApp.jsx` exposes an editable `Primary area` field in the rider's My Info form and submits it as `p_primary_area` to `rider_portal_update_profile`. This is the exact self-service entry point behind the confirmed authorization weakness.
+- The live profile RPC validates the rider's portal token and current authenticated UID, but then writes the submitted area to `riders.primary_area`, deletes all existing `rider_area_assignments` for that rider, and inserts the submitted value. Token ownership therefore protects the rider account but does not establish staff approval for the area.
+- Counter Dashboard `src/components/RiderFoundationPanel.jsx` creates riders through `staff_create_rider`. Its current `Primary area (optional)` field is free text. The live staff creation RPC verifies the staff session and creates the initial `rider_area_assignments` row. The panel lists riders and can set duty, regenerate/delete rider links, and deactivate riders, but it has no staff control for editing a rider's area after creation.
+- The database has two separate configured-area sources: `delivery_areas` is session-scoped (`session_id`, `name`), while `branch_delivery_areas` is branch-scoped (`branch_id`, `restaurant_id`, `area_name`, `charge`). The current rider creation form does not load either source; it accepts arbitrary text. The product's intended routing scope must therefore be resolved before adding a staff reassignment control, especially for multi-branch restaurants.
+- `rider_area_assignments` has RLS enabled with a deny-all policy for authenticated direct table access. Area changes are expected to pass through trusted SECURITY DEFINER RPCs.
+
+Safe remediation design, not yet applied:
+
+1. Keep the existing Rider Portal profile RPC signature temporarily for deployed-client compatibility, but ignore `p_primary_area` and leave both `riders.primary_area` and `rider_area_assignments` unchanged. The rider can continue editing name, phone, WhatsApp, photo, bike number, and email.
+2. Remove or render the rider-side Primary area field read-only so the UI does not imply that a rider can change an assignment. The displayed value remains the staff-approved area.
+3. Add a staff-only area-assignment RPC after resolving the source of truth: for a branch-scoped workflow, validate against `branch_delivery_areas` for the rider's restaurant and the staff-selected branch; for a session-scoped workflow, validate against `delivery_areas` for the exact authorized session. Do not accept arbitrary free text.
+4. Update the Counter Dashboard rider management UI to present only configured/approved areas and invoke that staff RPC. Preserve the current Rider Portal layout and customer portal design.
+5. Add regression coverage for: rider attempting to submit a different area (must not change `riders.primary_area` or assignments); rider attempting null/blank area (must not clear assignments); staff assigning a configured area (allowed); staff assigning an unconfigured or another restaurant/branch area (rejected); dispatch selecting only riders whose staff-approved assignment matches the order area; existing rider profile contact edits and login/resume remaining functional.
+
+Open design blocker before implementation: the live schema supports both session-scoped and branch-scoped delivery areas, while rider assignment rows currently store restaurant_id but no branch_id or session_id. Choosing one scope without mapping existing production data and dispatch behavior could silently change multi-branch routing. No production data was queried beyond schema/function definitions, and no rider profile, assignment, or order was modified.
+
+No frontend, database function, grant, policy, or production data was changed during this mapping. This section is documentation-only.
