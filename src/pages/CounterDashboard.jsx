@@ -8,6 +8,7 @@ import { getEffectiveTier, hasFeature, PLAN_TIERS } from '../utils/plans.js'
 import UpgradeGate from '../components/UpgradeGate.jsx'
 import LoginGate from '../components/LoginGate.jsx'
 import OrderCard from '../components/OrderCard.jsx'
+import KitchenDisplay from '../components/KitchenDisplay.jsx'
 import CounterPaymentQueue from '../components/CounterPaymentQueue.jsx'
 import EODReport from '../components/EODReport.jsx'
 import LogoUploader from '../components/LogoUploader.jsx'
@@ -127,7 +128,7 @@ export default function CounterDashboard() {
     playDingDong()
   }, [])
 
-  const { orders, alerts } = useRealtimeOrders(
+  const { orders, alerts, isConnected, error: realtimeError } = useRealtimeOrders(
     session?.id,
     {
       onNewOrder: handleNewOrder,
@@ -764,7 +765,7 @@ export default function CounterDashboard() {
       <header className="dash-header">
         <div>
           <div className="dash-header__title">
-            {NAV_ITEMS.find(i => i.id === tab) ? t(NAV_ITEMS.find(i => i.id === tab).labelKey) : t('dash_title_default')}
+            {NAV_ITEMS.find(i => i.id === tab) ? (NAV_ITEMS.find(i => i.id === tab).label || t(NAV_ITEMS.find(i => i.id === tab).labelKey)) : t('dash_title_default')}
           </div>
           <div className="dash-header__sub">{session.restaurant_name} · {t('dash_counter')}</div>
         </div>
@@ -798,7 +799,17 @@ export default function CounterDashboard() {
       {/* ======================================================
           MENU
       ====================================================== */}
-      {tab === 'menu' ? (
+      {tab === 'kitchen' ? (
+
+        <KitchenDisplay
+          orders={activeOrders}
+          onAccept={acceptOrder}
+          onServe={serveOrder}
+          isConnected={isConnected}
+          connectionError={realtimeError}
+        />
+
+      ) : tab === 'menu' ? (
 
         <MenuEditor
           sessionId={session.id}
