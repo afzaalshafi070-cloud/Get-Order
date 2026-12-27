@@ -70,3 +70,12 @@ The GitHub Actions `Release checks` workflow ran for the security-review documen
 - The 133 authenticated-callable SECURITY DEFINER warnings need function-by-function review, not a blanket revoke.
 - Leaked-password protection remains disabled. Enabling it may affect account creation/password flows and requires a separate controlled decision and regression test.
 
+
+
+### Admin-key handling and legacy destructive RPC
+
+- The current Admin Panel stores the admin key in browser `sessionStorage`, not in the frontend bundle or URL. This reduces persistence but does not make the key invisible to browser DevTools or same-origin scripts.
+- The frontend submits the key as the `p_admin_key` argument in HTTPS Supabase RPC request bodies. Treat request payloads, HAR exports, browser diagnostics, and same-origin XSS as possible exposure paths. HTTPS protects transport, not a compromised browser.
+- The inspected `_admin_assert(text)` helper validates the submitted key against the server-side setting and applies rate limiting. This is a shared secret-based admin boundary, not a separate admin user identity or MFA.
+- The database still contains the legacy `admin_delete_restaurant(text,text)` SECURITY DEFINER RPC. Its implementation performs hard-delete operations and suppresses some related-delete errors. Repository change history says the current Admin Panel no longer calls this legacy RPC; the panel uses separate archive/restore and permanent-delete paths. The legacy RPC remains a high-impact callable surface and should be reviewed for execute grants and exact current callers before any ACL or function change. No grant or function was changed in this review.
+- Older checklist wording that said the admin key was absent from network requests or invisible in DevTools was inaccurate and has been corrected in the repository documentation.
