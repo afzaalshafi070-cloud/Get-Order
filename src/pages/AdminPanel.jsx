@@ -204,6 +204,8 @@ function friendlyAdminError(err) {
     ['ACTIVATION_CODE_ASSIGNED', 'Ye code kisi aur restaurant ko assign ho chuka hai.'],
     ['RESTAURANT_NOT_FOUND', 'Restaurant nahi mila. Naam dobara check karein.'],
     ['ALREADY_ACTIVATED', 'Ye restaurant pehle hi activate ho chuka hai, naya code nahi banega.'],
+    ['RECOVERY_NOT_REQUIRED', 'Is restaurant ke liye new-device Recovery Code enabled nahi hai.'],
+    ['RECOVERY_RESET_FAILED', 'Recovery Code generate nahi hua. Dobara try karein.'],
   ]
   for (const [key, text] of map) if (raw.includes(key)) return text
   return raw || 'Kuch masla hua. Dobara try karein.'
@@ -281,6 +283,8 @@ export default function AdminPanel() {
   const [recoveryCodeBusy, setRecoveryCodeBusy] = useState(false)
 
   const idleTimer = useRef(null)
+
+  useEffect(() => { setRecoveryCodeOnce('') }, [selected?.restaurant_id])
 
   const touch = useCallback(() => {
     sessionStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()))
