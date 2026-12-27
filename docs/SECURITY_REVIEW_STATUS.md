@@ -323,11 +323,19 @@ The latest documentation-only commit 8ad8e595d696c4bab2321aad310cab6de9674960 wa
 Implementation remains intentionally unstarted at the production database boundary. The available environment does not have the Supabase CLI installed, and there is no local repository checkout in which to run the required supabase migration new workflow or a local migration/test cycle. No attempt was made to bypass that migration workflow with a hand-invented production migration. No application files, production functions, grants, policies, rider records, assignments, or orders were changed in this pass.
 ### Legacy branchless session follow-up (27 December 2026)
 
-A targeted read-only query identified the exact branchless active session context:
+The branch-mapping decision has now been completed with an explicitly authorized, narrowly scoped production data update:
 
-- The active session without branch_id belongs to restaurant midnight-cafe, has two configured session delivery areas, and currently has zero orders (including zero delivery orders).
-- The restaurant currently has no rows in restaurant_branches and no branch_delivery_areas rows. Therefore there is no existing branch record that can be safely inferred as its intended parent.
-- The configured session areas are Boys Hostel and Girls Hostel, both currently configured with zero delivery charge. These remain customer checkout settings and are not changed.
-- Because there is no branch to map to, assigning a synthetic Main Branch or changing the active session's branch_id would be a business/data decision, not a safe automatic migration. Keep this session out of branch-scoped rider dispatch until the restaurant owner explicitly chooses whether to create/use a Main Branch or leave it branchless.
+- Created the active default branch `Main Branch` for restaurant `midnight-cafe`.
+- Linked the one active Midnight Cafe session (`40a5f431-c352-4bd9-a0b5-15e034180873`) to that branch.
+- Copied the session's two configured delivery areas, `Boys Hostel` and `Girls Hostel`, into the new branch's `branch_delivery_areas` records with their existing zero delivery charges.
+- Preserved the original session-scoped `delivery_areas` rows. Customer checkout and delivery pricing remain sourced from those original session rows.
+- Verified the new branch is active/default, the session references its branch ID, both branch area records exist with zero charge, and the session currently has zero orders.
+- No rider, rider assignment, order, dispatch function, policy, grant, or frontend file was changed by this mapping operation.
 
-No data was modified. This is now the only identified production-data mapping decision blocking a complete branch-scoped rollout.
+This resolves the previously open branchless-session data decision for Midnight Cafe. It does not by itself complete branch-scoped rider dispatch. The rider security work remains a coordinated database + frontend change and must pass isolated regression tests before production rollout.
+
+### Owner workflow and design constraints
+
+The owner has explicitly instructed that this work must preserve every existing workflow and the current design. No visual redesign or customer-portal styling/layout changes are permitted. Any rider-area management must use a straightforward configured-area selection, not free-text entry, while preserving the existing rider login, session resume, profile contact edits, shift controls, delivery acceptance, and customer-PIN completion flows. Customer checkout delivery areas and charges must remain unchanged.
+
+Implementation is being prepared on the isolated Git branch `work/branch-scoped-rider-security`; no production application or rider-security database changes have been made.
