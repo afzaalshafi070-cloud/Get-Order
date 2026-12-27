@@ -74,6 +74,17 @@ begin
   insert into sessions(id,restaurant_id,branch_id) values
     (session_a,restaurant,branch_a),(session_b,restaurant,branch_b);
 
+  -- Legacy branchless single-branch sessions retain their one-active-session guard.
+  insert into sessions(id,restaurant_id,branch_id)
+    values ('12121212-1212-4121-8121-121212121212',restaurant,null);
+  begin
+    insert into sessions(id,restaurant_id,branch_id)
+      values ('13131313-1313-4131-8131-131313131313',restaurant,null);
+    raise exception 'FAIL: duplicate legacy branchless active session was accepted';
+  exception when unique_violation then
+    null;
+  end;
+
   -- A second active session for the same branch must be rejected.
   begin
     insert into sessions(id,restaurant_id,branch_id)
