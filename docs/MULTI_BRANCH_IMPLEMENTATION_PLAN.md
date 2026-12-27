@@ -14,7 +14,8 @@ Status: foundation audit and contract test preparation. No production changes.
 ### Batch 1: branch-aware staff login and resume
 - Add a server-validated branch selection step before PIN login for restaurants with multiple active branches.
 - Keep single-branch login backward-compatible: resolve its only active/default branch automatically.
-- Add branch_id to the login and silent-resume contract; scope active-session lookup, stale-session reclaim, previous-shift lookup and all shift-copy queries to that branch.
+- Add a server-validated branch selection to interactive login; scope active-session lookup, stale-session reclaim, previous-shift lookup and every shift-copy query to that branch.
+- Keep `staff_resume(p_tab_secret)` unchanged: it already resolves the exact authenticated user + tab-secret session. Validate that its linked session and branch are still active server-side; do not accept a client-supplied branch ID for resume.
 - Preserve PIN rate limits, new-device recovery checks, activation behavior, tab-secret identity, heartbeat lease and one-active-session-per-branch constraint.
 - Do not allow a client-supplied branch UUID to select a branch belonging to another restaurant.
 
