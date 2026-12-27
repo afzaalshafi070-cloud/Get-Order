@@ -321,3 +321,13 @@ The current live PostgreSQL definitions were fetched directly and compared with 
 The latest documentation-only commit 8ad8e595d696c4bab2321aad310cab6de9674960 was rechecked in Cloudflare Pages. Deployment 3f951bbb completed both build and deploy stages successfully. No Vercel status was used.
 
 Implementation remains intentionally unstarted at the production database boundary. The available environment does not have the Supabase CLI installed, and there is no local repository checkout in which to run the required supabase migration new workflow or a local migration/test cycle. No attempt was made to bypass that migration workflow with a hand-invented production migration. No application files, production functions, grants, policies, rider records, assignments, or orders were changed in this pass.
+### Legacy branchless session follow-up (27 December 2026)
+
+A targeted read-only query identified the exact branchless active session context:
+
+- The active session without branch_id belongs to restaurant midnight-cafe, has two configured session delivery areas, and currently has zero orders (including zero delivery orders).
+- The restaurant currently has no rows in restaurant_branches and no branch_delivery_areas rows. Therefore there is no existing branch record that can be safely inferred as its intended parent.
+- The configured session areas are Boys Hostel and Girls Hostel, both currently configured with zero delivery charge. These remain customer checkout settings and are not changed.
+- Because there is no branch to map to, assigning a synthetic Main Branch or changing the active session's branch_id would be a business/data decision, not a safe automatic migration. Keep this session out of branch-scoped rider dispatch until the restaurant owner explicitly chooses whether to create/use a Main Branch or leave it branchless.
+
+No data was modified. This is now the only identified production-data mapping decision blocking a complete branch-scoped rollout.
