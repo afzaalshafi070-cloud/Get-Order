@@ -94,3 +94,31 @@ A further read-only pass checked current function definitions and exact API-role
 - `rider_public_brand(text)` is intentionally executable by anon and authenticated and returns only restaurant ID/name/logo/theme through an internal helper that is not itself API-executable.
 
 **No production changes were made.** This pass did not test two-tenant runtime isolation. These findings are authorization-contract and legacy-maintenance notes, not proof of an exploitable cross-tenant breach.
+
+
+### Function-by-function review: admin, staff, customer and delivery RPCs (27 December 2026)
+
+A further read-only sample reviewed current live definitions and API-role grants:
+
+- The sampled admin RPCs for settings, activation codes, restaurant/branch management, subscription payment review, plan updates, payment accounts, audit logs, and review moderation are all executable by authenticated but not anon. Each inspected implementation calls _admin_assert(p_admin_key) before privileged work. This supports the current shared-admin-key boundary, but it does not replace review of the remaining overloads and does not provide MFA or per-admin identity.
+- admin_list_restaurants(p_admin_key) is not a pure read: it also recalculates overdue/grace/sold-out plan states before returning the list. It is admin-key protected, but this side effect should be understood when diagnosing plan-state changes.
+- admin_permanent_delete_restaurant(text,text,text) checks the admin key and requires the supplied confirmation ID to match the restaurant ID before deleting related records. A current frontend caller was not found by repository code search; the function remains a high-impact callable RPC and should stay behind the admin-key check. This review did not execute it.
+- admin_review_payment_request(...) requires a pending request, an allowed approve/reject action, a minimum transaction reference for approval, and customer_confirmed = true before approval processing. This is a useful second-party confirmation gate; manual staff/admin verification is still not an automated payment gateway.
+- _payment_staff_restaurant_ids() returns restaurant IDs only for rows in staff_access whose user_id equals auth.uid(). With no authenticated UID, the equality yields no matching staff rows. Its authenticated execute grant is therefore consistent with its helper role.
+- assert_staff_for_session(uuid,text) requires a non-null authenticated UID, an active session, and a matching staff_access row. A null/blank tab secret does not bypass the staff identity check; it only omits the additional tab-secret comparison.
+- The inspected customer payment RPC customer_begin_online_payment(...) first validates the customer/session/table through _payment_assert_customer, then loads the order through _payment_load_customer_order, checks that the payment method belongs to the same restaurant and is enabled, and serializes payment changes with row locks.
+- customer_bind_order_token(...) requires a non-null UID and only binds a token to an order matching the supplied session/table and the same customer_user_id.
+- customer_bootstrap(...) requires an authenticated UID plus a valid active-session QR secret, then records customer access for that UID and table. The QR secret is a bearer capability, so it must remain protected from unintended disclosure.
+- customer_create_alert(...) does not require a signed-in customer UID, but it requires the active session's QR secret, restricts alert types to waiter/water/bill, and applies a per-table rate limit. This is consistent with guest QR service requests; the QR secret and rate limiter are the authorization controls for this public customer action.
+- brand_delivery_areas, brand_delivery_brand, and brand_delivery_resolve require the restaurant's delivery QR brand secret. The resolve function returns the QR secret only after the caller already supplied a matching secret. Treat these endpoints as bearer-QR flows and keep QR secrets out of unrelated logs or public diagnostics.
+- The inspected cost/profit RPCs check that the caller is staff for the menu item's/session's restaurant before invoking internal calculation helpers.
+
+### Rider-photo URL use review
+
+The current RiderApp.jsx uploads rider profile photos to the public rider-photos bucket and displays the current photo in the rider's own profile-edit preview. Repository search did not establish a customer-facing or counter-facing use of rider photos. This narrows the known use but does not prove there are no indirect consumers, older deployed clients, or externally shared URLs. The bucket remains public and unchanged. Before making it private, map every photo_url consumer across the repository and confirm whether riders need their own photo to be visible to customers or counter staff.
+
+### Current CI and Cloudflare deployment verification
+
+- GitHub Actions Release checks for commit ca41a8334c2f9d2ca955986e7906213704c25fa2 completed with conclusion success.
+- Cloudflare Pages production deployment 51ea8fc0 for the same commit completed all stages, including build and deploy, with status success.
+- This was a documentation-only commit. No frontend behavior or production database was changed by this review update.
