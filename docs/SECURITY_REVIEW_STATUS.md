@@ -42,3 +42,31 @@ The two-tenant drill in [BACKUP_RESTORE_AND_TENANT_ISOLATION_DRILL.md](./BACKUP_
 - No backup/restore drill has been completed.
 - No claim is made that the 133 SECURITY DEFINER warnings are 133 vulnerabilities.
 - No production security setting or database policy was changed.
+
+## Expanded read-only review (27 December 2026)
+
+### SECURITY DEFINER inventory
+
+- PostgreSQL currently reports 198 SECURITY DEFINER functions in the public schema; all 198 have a function-level `search_path` setting.
+- The live advisor reports 133 of these callable by `authenticated` and 3 callable by `anon`. This count is an exposure inventory, not a vulnerability count.
+- The three anonymous-callable functions are `get_platform_branding()`, `get_subscription_price_info()`, and `rider_public_brand(text)`. Their current return payloads are public-facing branding/pricing and restaurant branding. Keep them public only while those exact response fields remain non-sensitive.
+- The shared `_admin_assert(text)` helper checks the configured admin key, authenticated user/IP rate limits and rejects mismatched keys. It is revoked from direct API-role execution. The inventory found 37 authenticated-callable admin RPCs invoking this helper. Continue checking every admin RPC implementation and any overload separately; the presence of an admin-key parameter alone is not proof of protection.
+- The wider set of authenticated-callable SECURITY DEFINER functions includes customer QR/secret flows, rider token/PIN flows, staff tab-secret flows, staff-access helper functions, and public read-only data endpoints. These are not interchangeable. Review each function's actual authorization path before changing grants.
+
+### Storage exposure requiring an owner decision
+
+All four Storage buckets are configured public: `menu-photos`, `payment-qr`, `restaurant-logos`, and `rider-photos`. Public menu images, restaurant logos, and payment QR images are consistent with the current customer-facing design. However, the rider photo bucket also has a public-read policy, which means anyone who obtains a rider photo URL can view that image without a logged-in rider/staff session.
+
+This may be intentional for public rider/profile display, but it is a privacy decision, not just a technical setting. Do not switch the bucket to private until every UI use of rider photo URLs is mapped and tested; doing so could break existing rider/customer views. If rider photos are intended to be private, a separate signed-URL design and migration plan is needed.
+
+### CI evidence
+
+The GitHub Actions `Release checks` workflow ran for the security-review documentation commit and completed successfully. Both the `release-check` job and isolated PostgreSQL `payment-sql-regression` job passed. This validates the configured release checks and payment/delivery SQL regression suite on its isolated test database. It does not substitute for the two-tenant RLS, Realtime, Storage, and Auth isolation drill.
+
+### Remaining verification
+
+- The 2-tenant isolation drill remains blocked until a separate no-cost isolated Supabase target is confirmed.
+- The public-read status of rider photos needs an owner decision before any change.
+- The 133 authenticated-callable SECURITY DEFINER warnings need function-by-function review, not a blanket revoke.
+- Leaked-password protection remains disabled. Enabling it may affect account creation/password flows and requires a separate controlled decision and regression test.
+
