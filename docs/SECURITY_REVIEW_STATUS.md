@@ -397,3 +397,18 @@ This audit changes the implementation priority: branch-aware login/session concu
 A read-only content fingerprint comparison was run for all 14 Burger Blaster sessions. The six sessions linked to `bahria town` and the eight sessions linked to `Burger Blaster` each currently have one identical menu fingerprint, one identical deals fingerprint, and one identical delivery-area fingerprint across every session. This confirms that the two branches currently carry identical menu/deal/area content. It does not by itself prove unauthorized customer visibility, because each QR menu lookup is session-bound; it does show that the intended branch-specific configurations have not yet been established in the stored data.
 
 The branch settings UI also calls `staff_set_current_branch` and displays a success message, but the handler does not refresh its in-memory session object after the server changes `sessions.branch_id`. This can leave the visible dashboard context stale. Branch switching should be corrected as part of the new branch-selection/session flow, not patched in isolation.
+
+
+### Login path and implementation boundary confirmed (27 December 2026)
+
+The frontend path was checked in `src/pages/CounterDashboard.jsx`:
+
+- The visible staff login calls `staff_login` with restaurant name, PIN, activation code, tab secret, silent flag and device token. There is currently no branch ID in this request.
+- Silent resume calls `staff_resume` with only the tab secret. Therefore, branch selection cannot be reliably bolted onto the current post-login Settings branch switch.
+- Login creates a fresh anonymous Auth identity before calling the RPC. The existing same-tab resume depends on the stored tab secret and anonymous identity; this behavior must be preserved.
+- After login, the Counter Dashboard seeds the starter menu only for a first-ever restaurant. Existing shifts are populated server-side. The new branch-aware login must not trigger starter-menu seeding for an existing branch.
+- The existing heartbeat is keyed by session ID and must remain so. A transient heartbeat/network error must not log staff out.
+
+The current branch switch in Settings is post-login and only displays a success message after updating `sessions.branch_id`; it does not refresh the parent CounterDashboard session state. This confirms that a pre-login branch selector and branch-aware resume contract are required, while a local Settings-only patch would not solve independent branch sessions.
+
+A PostgreSQL 16 branch-foundation contract test and a dedicated CI job have now been added on the isolated work branch. This fixture checks the intended database invariants (one active session per branch, concurrent sessions across two branches, rejection of cross-restaurant branch links, and separate menu/deal/area rows). It is explicitly not represented as an integration test of the production RPCs. The actual login, clone, RLS, QR, Realtime and rider dispatch tests remain required before production changes.
