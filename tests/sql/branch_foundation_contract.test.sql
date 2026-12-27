@@ -212,3 +212,95 @@ begin
 
   raise notice 'PASS: branch-scoped previous-session lookup plus menu and deal snapshot isolation';
 end $$;
+
+-- New-login branch resolution contract. The live production trigger currently
+-- guesses the newest session's branch; the required behavior is explicit branch
+-- preservation, single-active-branch auto-resolution only, and fail-closed
+-- behavior when no unique branch exists.
+create table branch_login_sessions (
+  id uuid primary key,
+  restaurant_id text not null references restaurants(id),
+  branch_id uuid,
+  foreign key (branch_id, restaurant_id)
+    references restaurant_branches(id, restaurant_id)
+);
+
+create function test_resolve_login_branch()
+returns trigger language plpgsql as $$
+declare
+  branch_count integer;
+  only_branch uuid;
+begin
+  if new.branch_id is not null then
+    -- Explicitly selected branch is retained; composite FK validates ownership.
+    return new;
+  end if;
+
+  select count(*), min(id::text)::uuid
+    into branch_count, only_branch
+    from restaurant_branches
+    where restaurant_id = new.restaurant_id and is_active = true;
+
+  if branch_count <> 1 then
+    raise exception 'BRANCH_SELECTION_REQUIRED';
+  end if;
+
+  new.branch_id := only_branch;
+  return new;
+end;
+$$;
+
+create trigger branch_login_sessions_resolve_branch
+before insert on branch_login_sessions
+for each row execute function test_resolve_login_branch();
+
+do $$
+declare
+  selected uuid;
+begin
+  insert into restaurants values
+    ('TEST_SINGLE_BRANCH'),('TEST_MULTI_BRANCH'),('TEST_NO_BRANCH');
+
+  insert into restaurant_branches(id,restaurant_id,branch_name,is_active,is_default) values
+    ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','TEST_SINGLE_BRANCH','Only Branch',true,true),
+    ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','TEST_MULTI_BRANCH','Branch One',true,true),
+    ('ffffffff-ffff-4fff-8fff-ffffffffffff','TEST_MULTI_BRANCH','Branch Two',true,false);
+
+  -- Explicit selection must win even if another branch/session is newer.
+  insert into branch_login_sessions(id,restaurant_id,branch_id)
+  values ('abababab-abab-4aba-8aba-abababababab','TEST_MULTI_BRANCH',
+          'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+  select branch_id into selected from branch_login_sessions
+    where id='abababab-abab-4aba-8aba-abababababab';
+  if selected <> 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' then
+    raise exception 'FAIL: explicit selected branch was not preserved';
+  end if;
+
+  -- Single active branch may be auto-resolved without another UI choice.
+  insert into branch_login_sessions(id,restaurant_id,branch_id)
+  values ('acacacac-acac-4aca-8aca-acacacacacac','TEST_SINGLE_BRANCH',null);
+  select branch_id into selected from branch_login_sessions
+    where id='acacacac-acac-4aca-8aca-acacacacacac';
+  if selected <> 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' then
+    raise exception 'FAIL: single active branch was not auto-resolved';
+  end if;
+
+  -- Multi-branch and no-branch restaurants must not be guessed into a branch.
+  begin
+    insert into branch_login_sessions(id,restaurant_id,branch_id)
+    values ('adadadad-adad-4ada-8ada-adadadadadad','TEST_MULTI_BRANCH',null);
+    raise exception 'FAIL: ambiguous multi-branch login was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'BRANCH_SELECTION_REQUIRED' then raise; end if;
+  end;
+
+  begin
+    insert into branch_login_sessions(id,restaurant_id,branch_id)
+    values ('aeaeaeae-aeae-4aea-8aea-aeaeaeaeaeae','TEST_NO_BRANCH',null);
+    raise exception 'FAIL: login without a provisioned branch was accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'BRANCH_SELECTION_REQUIRED' then raise; end if;
+  end;
+
+  raise notice 'PASS: explicit branch selection, single-branch auto-resolution, ambiguous/no-branch fail-closed contract';
+end $$;
