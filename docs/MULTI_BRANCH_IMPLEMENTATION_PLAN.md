@@ -91,3 +91,14 @@ Open design issue before coding: the two-stage preflight must not let a user enu
 Production branch inventory currently reports Burger Blaster: 2 active branches, 1 active default; Midnight Cafe: 1 active branch, 1 active default. This is read-only inventory at review time.
 
 No application code, production schema, or Cloudflare deployment was changed by this review.
+
+
+## Branch-scoped shift selection contract test added (27 December 2026)
+
+The PostgreSQL 16 fixture now also covers the session-snapshot behavior that the live login RPC currently gets wrong:
+
+- The selected prior shift must be looked up using both restaurant ID and selected branch ID.
+- Menu snapshot rows copied into a new shift must come only from that branch's prior session.
+- A Branch B menu row must not be copied into a Branch A shift.
+
+This is still a relational contract fixture, not execution of the production `_staff_login_unratelimited` function. The live function still needs a fully isolated integration harness before any SQL migration or frontend login change can be safely proposed. No production data or deployed code was changed.
