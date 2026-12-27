@@ -517,3 +517,50 @@ begin
 
   raise notice 'PASS: delivery-area charges, theme, costing, inventory and recipe snapshots remain branch-specific';
 end $$;
+
+
+-- Negative ownership checks on UPDATE as well as INSERT. Composite ownership
+-- constraints must remain effective when an existing session/config row is
+-- reassigned, not only when it is first created.
+do $$
+declare
+  other_branch uuid := 'abab1001-abab-4101-8101-abab10000001';
+begin
+  insert into restaurant_branches(id,restaurant_id,branch_name)
+  values (other_branch,'OTHER_RESTAURANT','Other Restaurant Branch');
+
+  begin
+    update sessions
+       set restaurant_id='OTHER_RESTAURANT'
+     where id='11111111-1111-4111-8111-111111111111';
+    raise exception 'FAIL: session update reassigned a foreign restaurant while retaining its old branch';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  begin
+    insert into branch_menu_items(id,restaurant_id,branch_id,name,price)
+    values ('abab1002-abab-4102-8102-abab10000002','TEST_RESTAURANT',other_branch,'Foreign branch menu',1);
+    raise exception 'FAIL: menu configuration accepted a branch owned by another restaurant';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  begin
+    insert into branch_deals(id,restaurant_id,branch_id,name,price)
+    values ('abab1003-abab-4103-8103-abab10000003','TEST_RESTAURANT',other_branch,'Foreign branch deal',1);
+    raise exception 'FAIL: deal configuration accepted a branch owned by another restaurant';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  begin
+    insert into branch_delivery_areas(id,restaurant_id,branch_id,name,charge)
+    values ('abab1004-abab-4104-8104-abab10000004','TEST_RESTAURANT',other_branch,'Foreign branch area',1);
+    raise exception 'FAIL: delivery area accepted a branch owned by another restaurant';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  raise notice 'PASS: cross-restaurant ownership remains enforced for session reassignment and branch-owned configuration';
+end $$;
