@@ -13,6 +13,7 @@ create table restaurant_branches (
   branch_name text not null,
   is_active boolean not null default true,
   is_default boolean not null default false,
+  created_at timestamptz not null default now(),
   unique (id, restaurant_id)
 );
 create unique index restaurant_branches_one_active_default_idx
