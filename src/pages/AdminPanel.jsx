@@ -277,6 +277,8 @@ export default function AdminPanel() {
   const [oldKey, setOldKey] = useState('')
   const [newKey, setNewKey] = useState('')
   const [confirmText, setConfirmText] = useState(null)
+  const [recoveryCodeOnce, setRecoveryCodeOnce] = useState('')
+  const [recoveryCodeBusy, setRecoveryCodeBusy] = useState(false)
 
   const idleTimer = useRef(null)
 
@@ -932,6 +934,44 @@ export default function AdminPanel() {
           <div className="adm-group">
             <p className="adm-group__label">Reset staff PIN</p>
             <ResetPinForm onSubmit={(pin) => act('PIN reset', () => rpc('admin_reset_pin', { p_restaurant_id: selected.restaurant_id, p_new_pin: pin }))} />
+          </div>
+
+          <div className="adm-group">
+            <p className="adm-group__label">Reset new-device Recovery Code</p>
+            <p className="adm-card-lead" style={{ margin: '0 0 8px' }}>
+              Sirf us waqt use karein jab restaurant ka trusted device change ho ya purana recovery code kaam na kare. Naya code ek martaba dikhaya jayega; purana code foran invalid ho jayega.
+            </p>
+            <Button
+              variant="secondary"
+              disabled={loading || recoveryCodeBusy}
+              onClick={() => confirm('Is restaurant ka current Recovery Code invalidate karke naya code banayein?', async () => {
+                setRecoveryCodeOnce('')
+                setRecoveryCodeBusy(true)
+                try {
+                  const result = await rpc('admin_reset_recovery_code', { p_restaurant_id: selected.restaurant_id })
+                  if (!result?.ok || !result?.recovery_code) throw new Error('RECOVERY_RESET_FAILED')
+                  setRecoveryCodeOnce(result.recovery_code)
+                  setMsg('Recovery Code generated. Isay abhi copy karke safe jagah rakhein.')
+                } catch (err) {
+                  setMsg(friendlyAdminError(err))
+                } finally {
+                  setRecoveryCodeBusy(false)
+                }
+              })}
+            >
+              {recoveryCodeBusy ? 'Generating…' : 'Generate new Recovery Code'}
+            </Button>
+            {recoveryCodeOnce && (
+              <div className="adm-success" role="status" style={{ marginTop: 10 }}>
+                <strong>New Recovery Code (shown once)</strong>
+                <code style={{ fontSize: 18, userSelect: 'all', overflowWrap: 'anywhere' }}>{recoveryCodeOnce}</code>
+                <div className="adm-btn-row">
+                  <Button size="sm" onClick={() => { navigator.clipboard?.writeText(recoveryCodeOnce).catch(() => {}); setMsg('Code copy karne ki request bhej di.') }}>Copy code</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setRecoveryCodeOnce('')}>Hide code</Button>
+                </div>
+                <p className="adm-card-lead" style={{ margin: 0 }}>Code hide karne ke baad dobara display nahi hoga. Zaroorat par naya code generate karna padega.</p>
+              </div>
+            )}
           </div>
 
           <div className="adm-group">
