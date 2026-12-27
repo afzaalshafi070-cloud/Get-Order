@@ -139,3 +139,32 @@ The public `staff_login` wrapper currently enforces the 5-per-user and 30-per-IP
 - Wrong PIN attempts through both preflight and final login remain subject to the same per-user and per-IP rate-limit budgets.
 
 This source review narrows the blocker but does not remove it: a real isolated Supabase integration target is still required to exercise `auth.uid()`, rate-limit helpers, device recovery, activation codes, session locking, snapshot copies, and resume behavior. No paid test branch was created, no production SQL was changed, and no deployment was made.
+
+
+## Session default-branch trigger and first-activation audit (27 December 2026)
+
+A read-only production catalog inspection found a BEFORE INSERT trigger on `public.sessions`:
+
+- Trigger: `sessions_default_branch_trigger`
+- Function: `set_session_default_branch()`
+- Current behavior when `NEW.branch_id IS NULL`: it first selects the most recently created session's `branch_id` for that restaurant; only if that result is NULL does it select the active default branch.
+
+This is unsafe as the branch-selection mechanism for multi-branch login. It can silently assign a new session to whichever branch happened to have the newest session, rather than the branch explicitly selected by staff. It also means the login function's omission of `branch_id` is not harmless when a restaurant already has sessions. The login implementation must explicitly set the validated branch ID; the trigger must never be treated as a substitute for branch authorization.
+
+The first-activation path needs a deliberate rule too:
+
+- The current `self_register_restaurant` creates a restaurant plan and activation code, but does not create a branch.
+- The current admin restaurant creation path also creates a plan/activation record without a branch in the newer overload.
+- The first staff login creates a session without a branch ID. If no branch exists yet, the current trigger cannot resolve one and the session remains branchless.
+
+Required design before migration:
+
+1. Ensure new restaurant provisioning creates exactly one active default `Main Branch` in the same transaction as the plan/activation setup, or provide a tested equivalent first-activation branch-creation flow.
+2. For existing restaurants with exactly one active branch, auto-resolve that branch server-side. For multiple active branches, require a PIN-validated selection.
+3. For legacy branchless sessions, allow only a deliberate one-time mapping when exactly one active branch exists; reject ambiguous multi-branch cases rather than guessing.
+4. Make the session INSERT explicitly persist the selected branch. Rework the trigger so it does not choose a branch based on the latest session. Preserve explicit non-NULL branch IDs unchanged and fail closed when branch resolution is ambiguous.
+5. Add tests for restaurant with no branches, one branch, multiple branches, inactive default branch, and concurrent branch provisioning/login. Ensure first activation code and initial PIN are consumed only once and only after all branch validation succeeds.
+
+Read-only production inventory query on 27 December 2026 found no restaurant plan with zero active branches and no session with a NULL branch ID. This is a current-state observation, not a guarantee for newly registered restaurants; the registration functions above still do not provision a branch.
+
+No production trigger, function, registration flow, data, or frontend was changed. No test was run against production.
