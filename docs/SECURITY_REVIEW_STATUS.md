@@ -412,3 +412,20 @@ The frontend path was checked in `src/pages/CounterDashboard.jsx`:
 The current branch switch in Settings is post-login and only displays a success message after updating `sessions.branch_id`; it does not refresh the parent CounterDashboard session state. This confirms that a pre-login branch selector and branch-aware resume contract are required, while a local Settings-only patch would not solve independent branch sessions.
 
 A PostgreSQL 16 branch-foundation contract test and a dedicated CI job have now been added on the isolated work branch. This fixture checks the intended database invariants (one active session per branch, concurrent sessions across two branches, rejection of cross-restaurant branch links, and separate menu/deal/area rows). It is explicitly not represented as an integration test of the production RPCs. The actual login, clone, RLS, QR, Realtime and rider dispatch tests remain required before production changes.
+
+
+### Staff multi-branch authentication follow-up (27 December 2026)
+
+The live function review confirmed the following precise behavior:
+
+- `staff_login` is the rate-limited wrapper. It hashes restaurant + authenticated UID and restaurant + client IP into separate failure buckets, applies the configured 5-per-user and 30-per-IP limits, and records only invalid-PIN failures.
+- `_staff_login_unratelimited` validates restaurant/PIN and device recovery, but its active-session and previous-shift queries are restaurant-wide. New shifts clone configuration from the latest session for the restaurant, without branch filtering. This is the confirmed implementation gap behind simultaneous independent branch operation.
+- `staff_resume(p_tab_secret)` looks up the exact access row by `auth.uid()` + tab secret and then resumes that access row's session. It does not select a session by restaurant. The returned session already contains its branch. A branch parameter is not needed for resume; the server must instead reject resume if the session or its assigned branch is inactive.
+- The login UI currently collects restaurant name, PIN and optional activation/recovery code. CounterDashboard creates a fresh anonymous Auth identity for interactive login, and uses the existing identity + tab secret for silent resume. Preserve these behaviors.
+- `staff_access` has a unique constraint on session_id, while user_id is indexed but not unique. This permits one user to hold distinct sessions in separate tabs/devices, subject to the active-session rules.
+- `sessions.branch_id` has only a single-column FK to restaurant_branches.id. That does not enforce same-restaurant ownership. A composite FK or equivalent server-side ownership guard is required before branch IDs are trusted.
+- The active-session unique index already scopes by restaurant_id + branch_id. It should remain the final concurrency guard.
+
+The pre-login branch picker must not expose branch names through an unauthenticated restaurant-name lookup. Require valid PIN and applicable new-device recovery before returning branch options, preserve the existing rate limits, and revalidate the chosen branch and credentials in the final login transaction. Do not weaken auth or add an unmetered PIN-check endpoint.
+
+This is a read-only review. No production DDL, function, grant, RLS, Auth, frontend, or deployment change was made.
