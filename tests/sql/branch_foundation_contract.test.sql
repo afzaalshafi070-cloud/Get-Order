@@ -167,4 +167,4 @@ begin
   if v_count <> 0 then raise exception 'FAIL: Branch B menu copied into Branch A shift'; end if;
 
   raise notice 'PASS: branch-scoped previous-session lookup and snapshot-copy isolation';
-end $;
+end $$;
