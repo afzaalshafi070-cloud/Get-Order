@@ -33,7 +33,7 @@ The current Counter Dashboard already has live order updates and a basic order l
 5. Optional station routing only after the menu and order data model can support it safely.
 6. Realtime reconnect and duplicate-event handling tests.
 
-The first KDS increment should avoid a database migration and preserve the existing Counter Dashboard and customer portal. Station routing, partial-item completion and multi-screen kitchen coordination are later phases.
+The first-stage Kitchen View has now been implemented on a feature branch in PR #38. It reuses the existing realtime order feed and pending → cooking → served transitions, with no schema change. It is not yet merged into production. Preview checks passed, but owner acceptance of the live preview is still required. Station routing, partial-item completion, kitchen bump controls and multi-screen kitchen coordination remain later phases.
 
 ## Printing status
 
@@ -53,9 +53,9 @@ A buyer should test their exact printer, device and browser before relying on pr
 ## Recommended implementation order
 
 ### Phase 1: Safe operational improvements
-- Build a dedicated basic KDS view using the existing realtime order feed and existing status actions.
-- Add clear connection state and recovery behavior to the KDS.
-- Keep KOT/bill print layout and add a practical hardware acceptance checklist.
+- First-stage Kitchen View implemented in PR #38; production merge awaits preview acceptance.
+- Verify connection recovery and order state transitions in the preview.
+- Keep KOT/bill print layout and complete a practical hardware acceptance checklist.
 - Do not change the locked customer portal design.
 
 ### Phase 2: Operational depth
@@ -74,6 +74,27 @@ A buyer should test their exact printer, device and browser before relying on pr
 - Owner-reported tests are not independent QA or penetration testing.
 - No paid service, provider migration, recurring subscription or production database migration should be introduced without the owner's explicit approval.
 - Preserve current customer portal visuals and existing QR compatibility during all enhancements.
+
+
+## Live security-advisor snapshot (27 December 2026)
+
+A fresh Supabase Security Advisor read returned the following findings. These are lint/advisor observations, not proof of an exploitable vulnerability. Each needs context-aware review:
+
+- 11 tables have RLS enabled with no policies. The previous policy inventory indicates these are intentionally inaccessible via client roles; keep them deny-by-default unless a documented client use case requires access.
+- 3 anonymous-callable SECURITY DEFINER functions: `get_platform_branding()`, `get_subscription_price_info()` and `rider_public_brand(text)`. The first two return public-facing branding/pricing data. `rider_public_brand(text)` returns only a selected public brand payload after calling a private helper; its helper `rider_brand_session(text)` itself is not executable by anon/authenticated/PUBLIC. Keep this narrowly scoped and review output fields whenever changed.
+- 133 authenticated-callable SECURITY DEFINER findings were reported. The count is not a vulnerability count: many administrative RPCs validate an admin key or session in their function body. Continue reviewing each exposed RPC and avoid broad blanket grants.
+- Anonymous-sign-in policy warnings are expected in parts of this product's anonymous customer/staff workflow. They still require table-by-table authorization review; the advisor label alone does not establish a bypass.
+- Leaked-password protection is disabled in Supabase Auth. This is an account-level hardening improvement to consider, but changing it may affect authentication behavior and should be separately reviewed before enabling.
+
+### Targeted repository secret-pattern search
+
+A GitHub code search on the default branch found no matches for common live-key prefixes `sk_live_`, `sb_secret_` or `ghp_`. Searches for `SUPABASE_SERVICE_ROLE_KEY` and `BEGIN PRIVATE KEY` matched the existing security work-log documentation, not a confirmed credential. This is a limited pattern search, not a full secret scan, and does not prove that no secret exists in repository history, other branches, build logs or external systems.
+
+### Security changes deliberately not made
+
+- No function grants, RLS policies, Auth settings or production database objects were changed during this review.
+- In particular, `rider_public_brand(text)` was not modified because its anonymous rider-brand lookup is part of the public rider experience; changing its ACL without a complete client-flow test could break that workflow.
+- A two-restaurant cross-tenant penetration test and a backup/restore drill remain outstanding. They require isolated test data and a verified restore target; production data was not modified.
 
 ## Source locations
 
