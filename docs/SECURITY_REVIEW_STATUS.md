@@ -206,3 +206,16 @@ Read-only inspection of the live inventory/recipe functions found the following 
 - The menu-stock trigger decrements item stock on order insert, restores it on first cancellation, and rejects an order when tracked menu stock is insufficient. Ingredient stock deduction occurs on the served/completed transition.
 
 No obvious cross-session inventory read/write path was found in these reviewed functions. No stock values, orders, or inventory logs were changed during this review. The SQL test suite and production trigger behavior still need isolated runtime testing for inventory-specific edge cases; this was a source/function review, not a live write test.
+
+
+### Staff PIN login and rate-limit boundary review (27 December 2026)
+
+The live function ACLs and definitions confirm the intended rate-limit boundary is enforced:
+
+- staff_login is the authenticated-callable entry point. It checks per-user and, when available, per-IP rate-limit buckets before attempting the PIN login.
+- Only INVALID_PIN failures increment the counters. The per-user bucket is configured for five failures in 15 minutes; the restaurant/IP bucket for 30 failures in 15 minutes.
+- _staff_login_unratelimited is not executable by anon or authenticated roles; its ACL grants execution only to postgres and service_role. rate_limit_blocked and rate_limit_record_failure are likewise not directly callable by API roles.
+- Successful login clears only the successful user's failure bucket, not the shared IP bucket.
+- rate_limit_client_ip is callable by API roles and returns the request's forwarded IP value or 'unknown'. The IP bucket is therefore a secondary control; its reliance on the platform-provided forwarded header should be confirmed against the deployment's trusted proxy behavior. The per-user bucket remains enforced independently.
+
+No PIN attempts, account logins, or rate-limit counters were generated or changed during this review.
