@@ -1,6 +1,6 @@
 # Get Order: Buyer Handover and Release Notes
 
-Last verified: 25 December 2026
+Last verified: 27 December 2026
 
 ## Product overview
 
@@ -8,16 +8,17 @@ Get Order is a multi-restaurant QR ordering system with customer ordering, Count
 
 ## Live deployment snapshot
 
-- Production site: https://table-order-984.pages.dev
-- Cloudflare Pages project: `table-order`
-- GitHub repository: `afzaalshafi070-cloud/Table-Order`
+- Primary production site: https://get-order.pages.dev
+- Legacy QR-compatible site: https://table-order-984.pages.dev
+- Cloudflare Pages project: `get-order`
+- GitHub repository: `afzaalshafi070-cloud/Get-Order`
 - Production branch: `main`
 - Supabase project reference: `vawynibsdxjppcaibdvo`
-- Verified production commit: `8887e2a524e36071e488f1c3fb6c64e83db3455a`
-- Cloudflare production deployment: `fd14e43f-58b3-4b40-88f8-c973e3553957`
-- Deployment build and deploy stages: successful
+- Verified application commit: `cb1d46b0679590fca76881a5b2c32aeaa27a68c6`
+- Cloudflare production deployment: `de619c89-2b76-49bd-b59c-a429ebdd544c`
+- Application build and deploy stages: successful
 
-The repository/project identifiers retain the historical Table-Order name. The product name is Get Order. The buyer should decide whether to rename repository, Cloudflare project and domain as a separate controlled change. The current production URL should not be changed during transfer without DNS and redirect planning.
+The Kitchen View is included in this production commit. The owner confirmed the live Kitchen tab is working on 27 December 2026. The older `table-order-984.pages.dev` address remains available for QR compatibility. Do not remove or redirect it without a QR migration plan.
 
 ## Verified release checks
 
@@ -25,12 +26,13 @@ The GitHub Actions release run associated with the release commit completed succ
 - `payment-sql-regression`: passed, including payment and delivery regression suite against an isolated PostgreSQL test database.
 - `release-check`: passed, including i18n tests, print-output check, release i18n audit and Vite production build.
 
-Cloudflare Pages reported successful queue, initialization, clone, build and deploy stages for the production deployment above.
+Cloudflare Pages reported successful queue, initialization, clone, build and deploy stages for the application deployment above. A later documentation-only commit is being published separately; it does not change application behavior.
 
 ## User-reported manual tests
 
 The owner manually tested and reported these flows working:
 - Customer ordering and Counter Dashboard order handling.
+- Live Kitchen View: production Kitchen tab opened and confirmed working by the owner on 27 December 2026.
 - Advance QR payment and Counter payment verification.
 - Pay-after-meal: customer requests bill, Counter receives the bill alert, and staff records cash/QR payment.
 - Rider shift on/off, accepting delivery and completing delivery with customer PIN.
