@@ -140,3 +140,13 @@ Additional live definitions and authenticated/anon grants were inspected read-on
 - list_my_subscription_payments requires an authenticated user and exact staff_access row with matching tab secret before returning the restaurant's subscription requests. list_active_payment_accounts is authenticated-only (not anon) and returns active platform payment-account records; its intended visibility should remain limited to authenticated application flows.
 
 These are code/authorization-contract findings, not adversarial runtime proof. No production database, grants, policies, storage settings, data, or secrets were changed.
+
+
+### Legacy rider RPC authorization candidates (27 December 2026)
+
+Two additional rider RPCs need hardening review before they can be considered safe for continued direct API use:
+
+- rider_claim_order(order_id, session_id, area_name) is authenticated-callable and checks that auth.uid() has rider access for the caller-supplied area name and that the order belongs to the supplied session. However, it does not compare the order's own area_name with the authorized rider area. A rider with area-scoped access could supply their allowed area while targeting another area's delivery in the same session. This is a confirmed authorization-contract gap in the live function definition. Repository code search found no current frontend caller; the current Rider Portal uses portal-token-based list/accept flows instead. Treat as a high-priority legacy RPC hardening candidate. No production grant/function was changed.
+- rider_mark_delivered(order_id, rider_id) is authenticated-callable and allows either the assigned rider identity/session or a staff user for the order's session to invoke completion. The internal implementation checks that the supplied rider is the order's assigned rider, but the staff branch does not require the customer PIN. Repository code search found no current frontend caller. Treat as a legacy staff override that needs an explicit operational decision and caller-history check before revoking or changing it.
+
+The area-scope finding is based on the current live function body and grants, not a synthetic exploit test. No customer or rider data was accessed or modified to test it. Recommended safe remediation, if the legacy RPC must remain available, is to compare the order's normalized area_name against the rider_access row for auth.uid() and the supplied session, or retire the RPC after confirming no supported client depends on it. Any production change requires a reviewed migration and regression test for the current rider portal.
