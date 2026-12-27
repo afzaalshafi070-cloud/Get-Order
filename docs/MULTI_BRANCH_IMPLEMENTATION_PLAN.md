@@ -211,3 +211,11 @@ Read-only source inspection confirmed the actual component locations and call bo
 6. Do not edit customer portal components, shared styles, restaurant theme, QR routes, or existing customer workflows as part of the branch selector.
 
 No frontend or SQL implementation was changed in this source-mapping pass.
+
+## Verification update (27 December 2026, latest branch head a349fbc)
+- GitHub Actions run 52152170227 completed successfully on the latest branch head.
+- All three jobs passed: `branch-foundation-contract`, `payment-sql-regression`, and `release-check`.
+- Cloudflare Pages created a successful branch preview for this commit at `https://work-branch-scoped-rider-sec.get-order.pages.dev`. This is a preview only; production was not changed.
+- The latest fixture now covers branch-specific delivery-area charges, theme, costing, inventory, and recipe snapshots in addition to menu/deal/session/default-branch/login-resolution contracts.
+- These tests still model the required invariants in an isolated PostgreSQL fixture. They do not execute the live Supabase login RPC or prove live RLS/Realtime/Storage isolation.
+- PR #42 remains draft and unmerged. No production migration or customer-facing design change was made.
