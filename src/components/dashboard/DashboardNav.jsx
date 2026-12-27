@@ -10,6 +10,7 @@ const COLLAPSE_KEY = 'tableorder:navCollapsed'
 // labelKey / shortKey are translation keys (see i18n/strings_app.js).
 export const NAV_ITEMS = [
   { id: 'orders', labelKey: 'nav_orders', shortKey: 'nav_short_orders', icon: 'M4 6h16M4 12h16M4 18h10' },
+  { id: 'kitchen', label: 'Kitchen', shortLabel: 'Kitchen', labelKey: 'nav_orders', shortKey: 'nav_short_orders', icon: 'M3 4h18v13H3zM7 21h10M12 17v4M7 8h10M7 12h6' },
   { id: 'menu', labelKey: 'nav_menu', shortKey: 'nav_short_menu', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   { id: 'costing', labelKey: 'nav_costing', shortKey: 'nav_short_costing', icon: 'M4 20V10M10 20V4M16 20v-6M22 20H2' },
   { id: 'qr', labelKey: 'nav_qr', shortKey: 'nav_short_qr', icon: 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM14 14h3v3h-3zM19 19h2v2h-2z' },
@@ -115,7 +116,7 @@ export default function DashboardNav({ active, onSelect, restaurantName, logoUrl
 
 function NavButton({ item, variant, active, onSelect }) {
   const { t } = useT()
-  const label = t(item.labelKey)
+  const label = item.label || t(item.labelKey)
   return (
     <button
       type="button"
@@ -136,7 +137,7 @@ function NavButton({ item, variant, active, onSelect }) {
       <svg className="dash-nav-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d={item.icon} />
       </svg>
-      <span className="dash-nav-btn__label">{variant === 'bottom' ? t(item.shortKey) : label}</span>
+      <span className="dash-nav-btn__label">{variant === 'bottom' ? (item.shortLabel || t(item.shortKey)) : label}</span>
     </button>
   )
 }
