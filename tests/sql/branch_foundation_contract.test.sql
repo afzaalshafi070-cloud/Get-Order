@@ -1,0 +1,115 @@
+-- Branch foundation contract test (PostgreSQL 16).
+-- This is an isolated contract fixture, NOT a substitute for running the
+-- production migration/RPCs against an isolated Supabase project.
+-- It verifies the required relational invariants before implementation is merged.
+\set ON_ERROR_STOP 1
+
+create table restaurants (
+  id text primary key
+);
+create table restaurant_branches (
+  id uuid primary key,
+  restaurant_id text not null references restaurants(id),
+  branch_name text not null,
+  is_active boolean not null default true,
+  unique (id, restaurant_id)
+);
+create table sessions (
+  id uuid primary key,
+  restaurant_id text not null references restaurants(id),
+  branch_id uuid,
+  is_active boolean not null default true,
+  foreign key (branch_id, restaurant_id)
+    references restaurant_branches(id, restaurant_id)
+);
+create unique index sessions_one_active_branch_idx
+  on sessions (restaurant_id, coalesce(branch_id, '00000000-0000-0000-0000-000000000000'::uuid))
+  where is_active = true;
+
+-- Canonical branch-owned configuration must not use session_id as its owner.
+create table branch_menu_items (
+  id uuid primary key,
+  restaurant_id text not null,
+  branch_id uuid not null,
+  name text not null,
+  price numeric(10,2) not null check (price >= 0),
+  foreign key (branch_id, restaurant_id)
+    references restaurant_branches(id, restaurant_id)
+);
+create table branch_deals (
+  id uuid primary key,
+  restaurant_id text not null,
+  branch_id uuid not null,
+  name text not null,
+  price numeric(10,2) not null check (price >= 0),
+  foreign key (branch_id, restaurant_id)
+    references restaurant_branches(id, restaurant_id)
+);
+create table branch_delivery_areas (
+  id uuid primary key,
+  restaurant_id text not null,
+  branch_id uuid not null,
+  name text not null,
+  charge numeric(10,2) not null default 0 check (charge >= 0),
+  foreign key (branch_id, restaurant_id)
+    references restaurant_branches(id, restaurant_id)
+);
+
+do $$
+declare
+  restaurant text := 'TEST_RESTAURANT';
+  branch_a uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  branch_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  session_a uuid := '11111111-1111-4111-8111-111111111111';
+  session_b uuid := '22222222-2222-4222-8222-222222222222';
+  menu_a uuid := '33333333-3333-4333-8333-333333333333';
+  menu_b uuid := '44444444-4444-4444-8444-444444444444';
+  v_count integer;
+begin
+  insert into restaurants values (restaurant);
+  insert into restaurant_branches(id,restaurant_id,branch_name) values
+    (branch_a,restaurant,'Branch A'),(branch_b,restaurant,'Branch B');
+
+  -- Two branches of one restaurant can run concurrently.
+  insert into sessions(id,restaurant_id,branch_id) values
+    (session_a,restaurant,branch_a),(session_b,restaurant,branch_b);
+
+  -- A second active session for the same branch must be rejected.
+  begin
+    insert into sessions(id,restaurant_id,branch_id)
+    values ('55555555-5555-4555-8555-555555555555',restaurant,branch_a);
+    raise exception 'FAIL: duplicate active session for one branch was accepted';
+  exception when unique_violation then
+    null;
+  end;
+
+  -- A branch from another restaurant must not be attachable.
+  insert into restaurants values ('OTHER_RESTAURANT');
+  begin
+    insert into sessions(id,restaurant_id,branch_id)
+    values ('66666666-6666-4666-8666-666666666666','OTHER_RESTAURANT',branch_a);
+    raise exception 'FAIL: cross-restaurant branch link was accepted';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  -- Each branch can maintain a distinct menu, deal and delivery charge.
+  insert into branch_menu_items values
+    (menu_a,restaurant,branch_a,'A-only item',100),
+    (menu_b,restaurant,branch_b,'B-only item',250);
+  insert into branch_deals values
+    ('77777777-7777-4777-8777-777777777777',restaurant,branch_a,'A deal',80),
+    ('88888888-8888-4888-8888-888888888888',restaurant,branch_b,'B deal',200);
+  insert into branch_delivery_areas values
+    ('99999999-9999-4999-8999-999999999999',restaurant,branch_a,'A zone',50),
+    ('aaaaaaaa-0000-4000-8000-000000000001',restaurant,branch_b,'B zone',120);
+
+  select count(*) into v_count from branch_menu_items where branch_id=branch_a and name='B-only item';
+  if v_count <> 0 then raise exception 'FAIL: Branch B menu leaked into Branch A'; end if;
+  select count(*) into v_count from branch_deals where branch_id=branch_b and name='A deal';
+  if v_count <> 0 then raise exception 'FAIL: Branch A deal leaked into Branch B'; end if;
+  select count(*) into v_count from branch_delivery_areas where branch_id=branch_a and name='B zone';
+  if v_count <> 0 then raise exception 'FAIL: Branch B delivery area leaked into Branch A'; end if;
+
+  raise notice 'PASS: concurrent branch sessions, per-branch uniqueness, cross-restaurant FK, and separate branch configuration contract';
+end $$;
