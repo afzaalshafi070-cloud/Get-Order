@@ -46,3 +46,14 @@ Status: foundation audit and contract test preparation. No production changes.
 - The existing payment SQL regression suite remains separate and unchanged.
 - A real two-branch runtime/RLS/Realtime/Storage test still requires an isolated Supabase project. Do not create a paid Supabase branch without approval.
 - Do not apply production DDL or deploy frontend changes until the real migration and RPC tests pass.
+
+
+## Latest verification (27 December 2026)
+- GitHub Actions PR run 52069791013 completed successfully.
+- `release-check`: PASS.
+- `payment-sql-regression`: PASS.
+- `branch-foundation-contract`: PASS (PostgreSQL 16 isolated fixture).
+- Production database was inspected read-only. The live login RPC signature currently has no branch parameter; `staff_resume` also accepts only a tab secret. The frontend LoginGate currently asks for restaurant name + PIN + optional recovery/activation code and submits no branch selection.
+- The live login function's new-shift path clones menu/deals/delivery areas from the latest restaurant session, and it does not copy/link `branch_id` into the new session. This is a confirmed cross-branch cloning defect.
+- A safe implementation cannot be validated by the current contract fixture alone: actual auth.uid(), rate-limit wrapper, device recovery, tab-secret lease, branch constraints, session clone, RLS and QR flows need an isolated Supabase integration environment. No free isolated Supabase branch is available in the current project context; do not create a paid branch or alter production as a substitute.
+- Therefore the three CI checks are green, but branch-aware login/configuration is NOT implemented yet and PR must remain draft/unmerged until the real integration test is added and passed.
