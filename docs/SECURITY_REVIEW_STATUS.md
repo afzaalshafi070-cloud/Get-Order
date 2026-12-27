@@ -219,3 +219,19 @@ The live function ACLs and definitions confirm the intended rate-limit boundary 
 - rate_limit_client_ip is callable by API roles and returns the request's forwarded IP value or 'unknown'. The IP bucket is therefore a secondary control; its reliance on the platform-provided forwarded header should be confirmed against the deployment's trusted proxy behavior. The per-user bucket remains enforced independently.
 
 No PIN attempts, account logins, or rate-limit counters were generated or changed during this review.
+
+
+
+### Legacy rider RPC origin and deployment verification (27 December 2026)
+
+Further source-history and live-definition checks confirm:
+
+- The repository contains the legacy `rider_claim_order(order_id, session_id, area_name)` definition in `supabase/PHASE1_RIDER_FOUNDATION.sql`. Exact code search finds this migration as the sole repository occurrence; no current frontend caller was found. The live helper `is_rider_for_session` accepts either the exact supplied area or the special `__all__` assignment, but the legacy claim RPC still does not compare the order's own `area_name` to the rider's stored area assignment. The area authorization-contract gap therefore remains.
+- The current `rider_mark_delivered(order_id, rider_id)` live overload is authenticated-callable and includes a staff-session override without a customer PIN. Its internal implementation verifies that the specified rider is assigned to the order. The repository's rider foundation migration contains a separate legacy implementation based on `assigned_rider_id`; this reinforces that the function has evolved across generations. No current frontend caller was found. Do not revoke or rewrite either path until historical-client support and intended staff completion policy are confirmed.
+- `admin_delete_restaurant(text,text)` remains authenticated-callable and admin-key protected, but its child DELETE statements each swallow all exceptions before recording a success audit row. This can create a misleading success result after partial deletion. No production call was made. Treat as a high-priority legacy cleanup candidate after dependency and audit-history review.
+- Live ACL inspection confirms all three functions above are executable by `authenticated`, not by `anon`. This does not remove the authorization and correctness concerns described above.
+
+Deployment verification:
+- GitHub Actions Release checks for commit `29d10c88fda9dc985f548e1b828de7a3da3fad3c` (run `52063057011`) completed successfully.
+- Cloudflare Pages production deployment `0ae49a83` for that exact commit completed queued, initialize, clone, build, and deploy stages successfully.
+- This report update is documentation-only. No production database function, grant, policy, storage setting, customer/rider record, or frontend behavior was changed.
