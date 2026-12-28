@@ -486,3 +486,12 @@ The production catalog was also checked for non-table objects and Storage config
 - Branch-related production structure is incomplete for the desired feature: `sessions.branch_id` exists, but `riders` has no `branch_id`; `rider_area_assignments` has no `branch_id`; `branch_delivery_areas` has both branch and restaurant IDs. Existing ownership checks and FKs need a deliberate migration plan, not a blind column addition.
 
 This inventory is a snapshot, not a schema dump. It narrows the work required to rebuild staging: tables/constraints/indexes/triggers/functions/grants/RLS, Auth-dependent behavior, Storage bucket policies, and synthetic fixture identities must all be covered. No database object or Storage configuration was changed.
+
+
+## Verification update (28 December 2026, 07:39 PKT)
+
+- GitHub Actions run `52210411706` for PR head `98d9f2e4171779fd8874d0be807db19c065faf96` completed successfully. The workflow conclusion is success. This is CI evidence for the configured release checks and contract fixtures, not a live Supabase integration pass.
+- Cloudflare Pages reported a successful branch-preview deployment for this same commit at `https://work-branch-scoped-rider-sec.get-order.pages.dev`. This is a preview deployment only; the canonical production site was not changed by this batch.
+- The staging project remains incomplete. Its current Supabase advisor reports 3 RLS-enabled tables without policies, 1 table without a primary key, and 1 authenticated-callable SECURITY DEFINER warning on the staging-only recovery-reset RPC. These are staging findings and must not be conflated with production.
+- Production advisor still reports 134 authenticated-callable SECURITY DEFINER warnings and leaked-password protection disabled. The 134 count is an exposure inventory, not a vulnerability count. No blanket revoke or Auth setting change was made.
+- No production/staging schema, data, RLS, grants, functions, Auth settings, frontend, or Cloudflare production deployment was changed in this verification pass.
