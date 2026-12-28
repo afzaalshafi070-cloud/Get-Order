@@ -4,7 +4,7 @@ The production application uses Supabase anonymous sign-ins for staff, customer 
 
 ## Verified status
 
-On 28 December 2026, actual POST /auth/v1/signup requests to the staging project issued anonymous sessions. GitHub Actions run #52238492035 then passed the live multi-branch integration smoke test using independent staff A/B, customer A/B, rider and PIN-rate-limit identities.
+On 28 December 2026, actual POST /auth/v1/signup requests to the staging project issued anonymous sessions. GitHub Actions run #52241016985 then passed the live multi-branch integration smoke test using independent staff A/B, customer A/B, rider and PIN-rate-limit identities. Customer A/B menu, deals and orders reads were also verified as branch-isolated after real QR bootstrap.
 
 Do not change the production project's Auth settings. No email/password provider, SMTP credentials, social provider, or production Auth user was copied for this work.
 

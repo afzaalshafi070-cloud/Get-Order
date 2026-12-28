@@ -143,3 +143,11 @@ Additional staging-only hardening applied:
 The final cleanup query verified zero test restaurant, plans, activation codes, branches, sessions, staff access, orders, payments, customer access, menu items, deals, delivery areas, riders, synthetic Auth users, rate-limit counters and partial fixture records. The private rate-limit helper and branch-switch guard intentionally remain installed in staging.
 
 The live staging Auth smoke is now an explicit workflow-dispatch input or [run-staging-auth] commit-message trigger. It is not run on ordinary pushes because its disposable fixture must first be set up and must always be cleaned after the test. See AUTH_SETUP_REQUIRED.md for the provider status and tests/integration/staging_multibranch_fixture_setup.sql / staging_multibranch_fixture_cleanup.sql for the isolated fixture.
+
+## Additional customer-side RLS verification (28 December 2026)
+
+The stricter live staging run [#52241016985](https://github.com/afzaalshafi070-cloud/Get-Order/actions/runs/52241016985), run number 218, completed all six CI jobs successfully. In addition to the prior run #214 coverage, two independent customer Auth identities bootstrapped their own branch QR codes, placed a dine-in order in Branch A and takeaway order in Branch B, then read menu items, deals and orders through the Data API. Each customer saw only its QR-selected branch and could not read the other branch's menu or orders.
+
+The final staging cleanup again returned zero for fixture restaurant, plan, activation code, branches, sessions, staff access, customer orders, order payments, customer access, menu items, deals, delivery areas, riders, synthetic Auth users and rate-limit counters. The staging-only private rate-limit helper and branch-switch guard remain installed with browser-role access denied.
+
+**Production remains untouched and rollout is still gated.** The production database currently has the legacy in-place `staff_set_current_branch` RPC and the `main` UI calls it. Focused containment PR #45 disables that UI control and supplies a server-side guard migration. Do not roll out the branch UI from this PR alone: merge/deploy the hotfix containment first, then review and release branch-aware login from this PR to restore safe branch selection.
