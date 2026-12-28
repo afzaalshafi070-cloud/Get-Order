@@ -15,15 +15,14 @@ assert.ok(API_KEY, 'SUPABASE_PUBLISHABLE_KEY is required');
 const createdAuthUsers = [];
 const staffTabA = randomUUID();
 const staffTabB = randomUUID();
-const deviceToken = randomUUID();
+const staffTabBShared = randomUUID();
+const deviceTokenA = randomUUID();
+const deviceTokenB = randomUUID();
 
 async function signInAnonymously(label) {
   const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
-    headers: {
-      apikey: API_KEY,
-      'content-type': 'application/json',
-    },
+    headers: { apikey: API_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ data: { purpose: 'get-order-staging-ci', label } }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -46,10 +45,10 @@ async function rpc(auth, name, body) {
     },
     body: JSON.stringify(body),
   });
-  const text = await response.text();
+  const raw = await response.text();
   let payload;
-  try { payload = text ? JSON.parse(text) : null; }
-  catch { payload = text; }
+  try { payload = raw ? JSON.parse(raw) : null; }
+  catch { payload = raw; }
   return { ok: response.ok, status: response.status, payload };
 }
 
@@ -62,145 +61,295 @@ async function rpcOk(auth, name, body) {
 async function rpcFails(auth, name, body, expectedMessage) {
   const result = await rpc(auth, name, body);
   const message = JSON.stringify(result.payload);
-
-  // Failed PINs return structured JSON so the rate-limit counter can commit.
+  // Failed PINs are returned as structured JSON so the failure counter can commit.
   if (result.ok && result.payload?.ok === false) {
     assert.ok(message.includes(expectedMessage), `${name} expected ${expectedMessage}, got ${message}`);
     return result.payload;
   }
-
   assert.equal(result.ok, false, `${name} should have failed, got ${JSON.stringify(result.payload)}`);
   assert.ok(message.includes(expectedMessage), `${name} expected ${expectedMessage}, got ${message}`);
   return result.payload;
 }
 
-async function insertDeliveryArea(auth, sessionId, name) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/delivery_areas`, {
-    method: 'POST',
+async function restRequest(auth, method, path, body = undefined) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
     headers: {
       apikey: API_KEY,
       authorization: `Bearer ${auth.token}`,
       'content-type': 'application/json',
       prefer: 'return=representation',
     },
-    body: JSON.stringify({
-      session_id: sessionId,
-      name,
-      charge: 0,
-      delivery_charge: 0,
-    }),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const text = await response.text();
+  const raw = await response.text();
   let payload;
-  try { payload = text ? JSON.parse(text) : null; }
-  catch { payload = text; }
-  assert.ok(response.ok, `Insert delivery area ${name} failed (${response.status}): ${JSON.stringify(payload)}`);
-  return payload;
+  try { payload = raw ? JSON.parse(raw) : null; }
+  catch { payload = raw; }
+  return { ok: response.ok, status: response.status, payload };
+}
+
+async function selectSessionRows(auth, table, columns, sessionId) {
+  const params = new URLSearchParams({ select: columns, session_id: `eq.${sessionId}` });
+  const result = await restRequest(auth, 'GET', `${table}?${params.toString()}`);
+  assert.ok(result.ok, `Read ${table} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  assert.ok(Array.isArray(result.payload), `Read ${table} should return an array`);
+  return result.payload;
+}
+
+async function insertDeliveryArea(auth, sessionId, name) {
+  const result = await restRequest(auth, 'POST', 'delivery_areas', {
+    session_id: sessionId,
+    name,
+    charge: 0,
+    delivery_charge: 0,
+  });
+  assert.ok(result.ok, `Insert delivery area ${name} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  return Array.isArray(result.payload) ? result.payload[0] : result.payload;
+}
+
+async function insertMenuItem(auth, sessionId, name, price) {
+  const result = await restRequest(auth, 'POST', 'menu_items', {
+    session_id: sessionId,
+    category: 'CI Menu',
+    name,
+    price,
+    is_available: true,
+  });
+  assert.ok(result.ok, `Insert menu item ${name} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  const row = Array.isArray(result.payload) ? result.payload[0] : result.payload;
+  assert.ok(row?.id, `Menu item ${name} must return an id`);
+  return row;
+}
+
+async function insertDeal(auth, sessionId, name) {
+  const result = await restRequest(auth, 'POST', 'deals', {
+    session_id: sessionId,
+    name,
+    description: 'isolated multi-branch test',
+    price: 150,
+    mood_tags: '',
+    is_active: true,
+  });
+  assert.ok(result.ok, `Insert deal ${name} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  return Array.isArray(result.payload) ? result.payload[0] : result.payload;
+}
+
+async function placeTestOrder(auth, session, tableId, menuItemId) {
+  return rpcOk(auth, 'customer_place_order', {
+    p_restaurant_id: RESTAURANT_ID,
+    p_qr_secret: session.qr_secret,
+    p_table_id: tableId,
+    p_items: [{ id: menuItemId, qty: 1 }],
+    p_note: 'Get Order staging branch isolation test',
+    p_fulfillment: 'takeaway',
+    p_customer_name: 'CI Branch Test',
+    p_customer_phone: null,
+    p_customer_address: null,
+    p_area_name: null,
+  });
 }
 
 try {
-  // One real Auth identity models two independent tabs, each with its own tab secret.
-  const staff = await signInAnonymously('staff-multi-tab');
-  const preflight = await rpcOk(staff, 'staff_login_branch', {
+  // Each real browser tab must have its own anonymous Auth identity and tab secret.
+  const staffA = await signInAnonymously('staff-branch-a');
+  const preflightA = await rpcOk(staffA, 'staff_login_branch', {
     p_restaurant_name: RESTAURANT_ID,
     p_pin: PIN,
     p_activation_code: ACTIVATION_CODE,
     p_tab_secret: staffTabA,
     p_silent: false,
-    p_device_token: deviceToken,
+    p_device_token: deviceTokenA,
     p_branch_id: null,
   });
-  assert.equal(preflight.branch_selection_required, true, 'Multi-branch login must request branch selection');
-  assert.equal(preflight.branches?.length, 2, 'Only the two configured active branches should be listed');
-  assert.equal(preflight.branches[0].id, BRANCH_A, 'Default branch should be listed first');
+  assert.equal(preflightA.branch_selection_required, true);
+  assert.equal(preflightA.branches?.length, 2);
+  assert.equal(preflightA.branches[0].id, BRANCH_A);
 
-  const loginA = await rpcOk(staff, 'staff_login_branch', {
+  const loginA = await rpcOk(staffA, 'staff_login_branch', {
     p_restaurant_name: RESTAURANT_ID,
     p_pin: PIN,
     p_activation_code: ACTIVATION_CODE,
     p_tab_secret: staffTabA,
     p_silent: false,
-    p_device_token: deviceToken,
+    p_device_token: deviceTokenA,
     p_branch_id: BRANCH_A,
   });
-  assert.equal(loginA.session?.branch_id, BRANCH_A, 'Branch A login must persist Branch A');
+  assert.equal(loginA.session?.branch_id, BRANCH_A);
+  await insertDeliveryArea(staffA, loginA.session.id, 'Central');
 
-  await insertDeliveryArea(staff, loginA.session.id, 'Central');
-
-  const loginB = await rpcOk(staff, 'staff_login_branch', {
+  const staffB = await signInAnonymously('staff-branch-b');
+  const preflightB = await rpcOk(staffB, 'staff_login_branch', {
     p_restaurant_name: RESTAURANT_ID,
     p_pin: PIN,
     p_activation_code: '',
     p_tab_secret: staffTabB,
     p_silent: false,
-    p_device_token: deviceToken,
+    p_device_token: deviceTokenB,
+    p_branch_id: null,
+  });
+  assert.equal(preflightB.branch_selection_required, true);
+  assert.equal(preflightB.branches?.length, 2);
+  assert.equal(preflightB.branches.some(x => x.id === BRANCH_B), true);
+
+  const loginB = await rpcOk(staffB, 'staff_login_branch', {
+    p_restaurant_name: RESTAURANT_ID,
+    p_pin: PIN,
+    p_activation_code: '',
+    p_tab_secret: staffTabB,
+    p_silent: false,
+    p_device_token: deviceTokenB,
     p_branch_id: BRANCH_B,
   });
-  assert.equal(loginB.session?.branch_id, BRANCH_B, 'Branch B login must persist Branch B');
-  assert.notEqual(loginA.session.id, loginB.session.id, 'Each branch must have a separate session');
+  assert.equal(loginB.session?.branch_id, BRANCH_B);
+  assert.notEqual(loginA.session.id, loginB.session.id);
 
-  // Branch B inherits the default branch's initial setup, then receives a branch-only area.
-  await insertDeliveryArea(staff, loginB.session.id, 'South');
+  // Branch B's first shift inherits the default branch baseline, then gains local configuration.
+  await insertDeliveryArea(staffB, loginB.session.id, 'South');
 
-  const resumeA = await rpcOk(staff, 'staff_resume', { p_tab_secret: staffTabA });
-  const resumeB = await rpcOk(staff, 'staff_resume', { p_tab_secret: staffTabB });
-  assert.equal(resumeA.session?.id, loginA.session.id, 'Tab A must resume Branch A');
-  assert.equal(resumeB.session?.id, loginB.session.id, 'Tab B must resume Branch B');
+  const resumeA = await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabA });
+  const resumeB = await rpcOk(staffB, 'staff_resume', { p_tab_secret: staffTabB });
+  assert.equal(resumeA.session?.id, loginA.session.id);
+  assert.equal(resumeB.session?.id, loginB.session.id);
 
-  const areasA = await rpcOk(staff, 'staff_list_branch_rider_areas', {
+  const areasA = await rpcOk(staffA, 'staff_list_branch_rider_areas', {
     p_session_id: loginA.session.id, p_tab_secret: staffTabA,
   });
-  const areasB = await rpcOk(staff, 'staff_list_branch_rider_areas', {
+  const areasB = await rpcOk(staffB, 'staff_list_branch_rider_areas', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
   });
-  assert.deepEqual(areasA, ['Central'], 'Branch A must not see Branch B-only delivery areas');
-  assert.deepEqual(areasB, ['Central', 'South'], 'Branch B should see its inherited and local areas');
+  assert.deepEqual(areasA, ['Central']);
+  assert.deepEqual(areasB, ['Central', 'South']);
 
-  const branchAForbiddenArea = await rpcFails(staff, 'staff_create_rider', {
+  // The same restaurant PIN does not make one anonymous tab an authenticated user of another tab's branch.
+  assert.equal(await rpcOk(staffA, 'is_actor_for_session', { p_session_id: loginA.session.id }), true);
+  assert.equal(await rpcOk(staffA, 'is_actor_for_session', { p_session_id: loginB.session.id }), false);
+  assert.equal(await rpcOk(staffB, 'is_actor_for_session', { p_session_id: loginB.session.id }), true);
+  assert.equal(await rpcOk(staffB, 'is_actor_for_session', { p_session_id: loginA.session.id }), false);
+  assert.equal((await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabB })).ok, false);
+  assert.equal((await rpcOk(staffB, 'staff_resume', { p_tab_secret: staffTabA })).ok, false);
+
+  // Exercise exposed tables directly, not only the branch-aware RPC wrappers.
+  const menuA = await insertMenuItem(staffA, loginA.session.id, 'CI Branch A Item', 110);
+  const menuB = await insertMenuItem(staffB, loginB.session.id, 'CI Branch B Item', 220);
+  await insertDeal(staffA, loginA.session.id, 'CI Branch A Deal');
+  await insertDeal(staffB, loginB.session.id, 'CI Branch B Deal');
+
+  const menuRowsA = await selectSessionRows(staffA, 'menu_items', 'id,session_id,name', loginA.session.id);
+  const menuRowsB = await selectSessionRows(staffB, 'menu_items', 'id,session_id,name', loginB.session.id);
+  const menuRowsAFromB = await selectSessionRows(staffA, 'menu_items', 'id,session_id,name', loginB.session.id);
+  const menuRowsBFromA = await selectSessionRows(staffB, 'menu_items', 'id,session_id,name', loginA.session.id);
+  assert.deepEqual(menuRowsA.map(x => x.id), [menuA.id]);
+  assert.deepEqual(menuRowsB.map(x => x.id), [menuB.id]);
+  assert.deepEqual(menuRowsAFromB, [], 'Branch A Auth identity must not read Branch B menu rows');
+  assert.deepEqual(menuRowsBFromA, [], 'Branch B Auth identity must not read Branch A menu rows');
+
+  const dealsA = await selectSessionRows(staffA, 'deals', 'id,session_id,name', loginA.session.id);
+  const dealsB = await selectSessionRows(staffB, 'deals', 'id,session_id,name', loginB.session.id);
+  const dealsCrossA = await selectSessionRows(staffA, 'deals', 'id,session_id,name', loginB.session.id);
+  const dealsCrossB = await selectSessionRows(staffB, 'deals', 'id,session_id,name', loginA.session.id);
+  assert.equal(dealsA.length, 1);
+  assert.equal(dealsB.length, 1);
+  assert.deepEqual(dealsCrossA, [], 'Branch A Auth identity must not read Branch B deals');
+  assert.deepEqual(dealsCrossB, [], 'Branch B Auth identity must not read Branch A deals');
+
+  const deliveryRowsA = await selectSessionRows(staffA, 'delivery_areas', 'id,session_id,name', loginA.session.id);
+  const deliveryRowsB = await selectSessionRows(staffB, 'delivery_areas', 'id,session_id,name', loginB.session.id);
+  const deliveryCrossA = await selectSessionRows(staffA, 'delivery_areas', 'id,session_id,name', loginB.session.id);
+  const deliveryCrossB = await selectSessionRows(staffB, 'delivery_areas', 'id,session_id,name', loginA.session.id);
+  assert.deepEqual(deliveryRowsA.map(x => x.name), ['Central']);
+  assert.deepEqual(deliveryRowsB.map(x => x.name).sort(), ['Central', 'South']);
+  assert.deepEqual(deliveryCrossA, []);
+  assert.deepEqual(deliveryCrossB, []);
+
+  const orderA = await placeTestOrder(staffA, loginA.session, 'CI-A-1', menuA.id);
+  const orderB = await placeTestOrder(staffB, loginB.session, 'CI-B-1', menuB.id);
+  assert.equal(orderA.session_id, loginA.session.id);
+  assert.equal(orderB.session_id, loginB.session.id);
+  const ordersA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginA.session.id);
+  const ordersB = await selectSessionRows(staffB, 'orders', 'id,session_id,table_id', loginB.session.id);
+  const ordersCrossA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginB.session.id);
+  const ordersCrossB = await selectSessionRows(staffB, 'orders', 'id,session_id,table_id', loginA.session.id);
+  assert.deepEqual(ordersA.map(x => x.id), [orderA.id]);
+  assert.deepEqual(ordersB.map(x => x.id), [orderB.id]);
+  assert.deepEqual(ordersCrossA, [], 'Branch A staff must not read Branch B orders');
+  assert.deepEqual(ordersCrossB, [], 'Branch B staff must not read Branch A orders');
+
+  // Rider creation, assignments and listings are branch scoped.
+  await rpcFails(staffA, 'staff_create_rider', {
     p_session_id: loginA.session.id, p_tab_secret: staffTabA,
     p_full_name: 'CI Invalid Area Rider', p_phone: '03000000991', p_pin: '135790',
     p_photo_url: null, p_email: null, p_whatsapp: null, p_primary_area: 'South',
   }, 'AREA_NOT_CONFIGURED_FOR_BRANCH');
 
-  const riderA = await rpcOk(staff, 'staff_create_rider', {
+  const riderA = await rpcOk(staffA, 'staff_create_rider', {
     p_session_id: loginA.session.id, p_tab_secret: staffTabA,
     p_full_name: 'CI Branch A Rider', p_phone: '03000000992', p_pin: '135790',
     p_photo_url: null, p_email: null, p_whatsapp: null, p_primary_area: 'Central',
   });
   assert.equal(riderA.branch_id, BRANCH_A);
-  assert.ok(riderA.link_token, 'Rider portal link should be created');
+  assert.ok(riderA.link_token);
 
-  const visibleToBBefore = await rpcOk(staff, 'staff_list_riders', {
+  const visibleToBBefore = await rpcOk(staffB, 'staff_list_riders', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
   });
-  assert.equal(visibleToBBefore.length, 0, 'Branch B must not list Branch A riders');
+  assert.deepEqual(visibleToBBefore, []);
 
-  const riderB = await rpcOk(staff, 'staff_create_rider', {
+  const riderB = await rpcOk(staffB, 'staff_create_rider', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
     p_full_name: 'CI Branch B Rider', p_phone: '03000000993', p_pin: '135791',
     p_photo_url: null, p_email: null, p_whatsapp: null, p_primary_area: 'South',
   });
   assert.equal(riderB.branch_id, BRANCH_B);
 
-  const visibleToA = await rpcOk(staff, 'staff_list_riders', {
+  const visibleToA = await rpcOk(staffA, 'staff_list_riders', {
     p_session_id: loginA.session.id, p_tab_secret: staffTabA,
   });
-  const visibleToB = await rpcOk(staff, 'staff_list_riders', {
+  const visibleToB = await rpcOk(staffB, 'staff_list_riders', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
   });
-  assert.deepEqual(visibleToA.map(x => x.id), [riderA.rider_id], 'Branch A list must contain only Branch A rider');
-  assert.deepEqual(visibleToB.map(x => x.id), [riderB.rider_id], 'Branch B list must contain only Branch B rider');
+  assert.deepEqual(visibleToA.map(x => x.id), [riderA.rider_id]);
+  assert.deepEqual(visibleToB.map(x => x.id), [riderB.rider_id]);
 
-  await rpcFails(staff, 'staff_assign_existing_rider', {
+  await rpcFails(staffB, 'staff_assign_existing_rider', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
     p_rider_id: riderA.rider_id, p_primary_area: 'South',
   }, 'RIDER_ALREADY_ASSIGNED_TO_BRANCH');
 
-  const ambiguousDispatch = await rpcOk(staff, 'dispatch_waiting_deliveries', {
+  // One identity deliberately holding two active branch sessions must not trigger ambiguous dispatch.
+  const closeB = await rpcOk(staffB, 'staff_close_shift', {
+    p_session_id: loginB.session.id, p_tab_secret: staffTabB,
+  });
+  assert.equal(closeB.ok, true);
+
+  const loginBShared = await rpcOk(staffA, 'staff_login_branch', {
+    p_restaurant_name: RESTAURANT_ID,
+    p_pin: PIN,
+    p_activation_code: '',
+    p_tab_secret: staffTabBShared,
+    p_silent: false,
+    p_device_token: deviceTokenA,
+    p_branch_id: BRANCH_B,
+  });
+  assert.equal(loginBShared.session?.branch_id, BRANCH_B);
+  assert.notEqual(loginBShared.session.id, loginB.session.id);
+
+  const ambiguousDispatch = await rpcOk(staffA, 'dispatch_waiting_deliveries', {
     p_restaurant_id: RESTAURANT_ID, p_limit: 10,
   });
   assert.equal(ambiguousDispatch.reason, 'branch_selection_required',
-    'Automatic dispatch must fail closed when the same identity has active sessions in multiple branches');
+    'Automatic dispatch must fail closed when one Auth identity owns active sessions in multiple branches');
+
+  const riderListBShared = await rpcOk(staffA, 'staff_list_riders', {
+    p_session_id: loginBShared.session.id, p_tab_secret: staffTabBShared,
+  });
+  assert.deepEqual(riderListBShared.map(x => x.id), [riderB.rider_id]);
+
+  const resumedSharedA = await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabA });
+  const resumedSharedB = await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabBShared });
+  assert.equal(resumedSharedA.session?.id, loginA.session.id);
+  assert.equal(resumedSharedB.session?.id, loginBShared.session.id);
+  assert.equal((await rpcOk(staffB, 'staff_resume', { p_tab_secret: staffTabB })).ok, false);
 
   // Rider portal uses a distinct, real Supabase-issued anonymous identity.
   const riderAuth = await signInAnonymously('rider-branch-a');
@@ -211,12 +360,10 @@ try {
   });
   assert.equal(riderLogin.branch_id, BRANCH_A);
   const portalToken = riderLogin.portal_token;
-  assert.ok(portalToken, 'Rider portal session token should be issued');
+  assert.ok(portalToken);
 
-  const riderActorA = await rpcOk(riderAuth, 'is_actor_for_session', { p_session_id: loginA.session.id });
-  const riderActorB = await rpcOk(riderAuth, 'is_actor_for_session', { p_session_id: loginB.session.id });
-  assert.equal(riderActorA, true, 'Rider identity should authorize only its own branch');
-  assert.equal(riderActorB, false, 'Rider identity must not authorize the other branch');
+  assert.equal(await rpcOk(riderAuth, 'is_actor_for_session', { p_session_id: loginA.session.id }), true);
+  assert.equal(await rpcOk(riderAuth, 'is_actor_for_session', { p_session_id: loginBShared.session.id }), false);
 
   const profile = await rpcOk(riderAuth, 'rider_portal_update_profile', {
     p_portal_token: portalToken,
@@ -228,23 +375,23 @@ try {
     p_primary_area: 'Forged Area',
     p_email: null,
   });
-  assert.equal(profile.primary_area, 'Central', 'Rider profile must not overwrite staff-approved area');
+  assert.equal(profile.primary_area, 'Central');
 
   const riderOrders = await rpcOk(riderAuth, 'rider_portal_list_orders', { p_portal_token: portalToken });
-  assert.deepEqual(riderOrders, [], 'New synthetic rider should have no orders');
+  assert.deepEqual(riderOrders, [], 'New synthetic rider should have no delivery orders');
   const duty = await rpcOk(riderAuth, 'rider_portal_set_duty', {
     p_portal_token: portalToken, p_duty_status: 'AVAILABLE',
   });
-  assert.equal(duty.ok, true, 'Rider should be able to go on duty within their own branch');
+  assert.equal(duty.ok, true);
 
   const resumedRider = await rpcOk(riderAuth, 'rider_portal_resume', {
     p_restaurant_id: RESTAURANT_ID,
     p_link_token: riderA.link_token,
     p_portal_token: portalToken,
   });
-  assert.equal(resumedRider.branch_id, BRANCH_A, 'Rider resume must retain its assigned branch');
+  assert.equal(resumedRider.branch_id, BRANCH_A);
 
-  // Verify the existing per-user PIN budget remains active on the new branch-login RPC.
+  // Verify the same five-attempt PIN budget works for branch-aware login.
   const rateLimitAuth = await signInAnonymously('staff-rate-limit');
   for (let i = 0; i < 5; i++) {
     await rpcFails(rateLimitAuth, 'staff_login_branch', {
@@ -268,24 +415,28 @@ try {
   }, 'STAFF_LOGIN_TEMPORARILY_BLOCKED');
 
   console.log('STAGING_MULTIBRANCH_AUTH_SMOKE_PASS', JSON.stringify({
-    staff_auth_user_id: staff.userId,
+    staff_branch_a_auth_user_id: staffA.userId,
+    staff_branch_b_auth_user_id: staffB.userId,
     rider_auth_user_id: riderAuth.userId,
     rate_limit_auth_user_id: rateLimitAuth.userId,
     branch_a_session_id: loginA.session.id,
-    branch_b_session_id: loginB.session.id,
+    branch_b_initial_session_id: loginB.session.id,
+    branch_b_shared_identity_session_id: loginBShared.session.id,
     branch_a_rider_id: riderA.rider_id,
     branch_b_rider_id: riderB.rider_id,
     auth_user_ids: createdAuthUsers,
     passed: [
-      'real anonymous Auth sign-in',
+      'real anonymous Auth sign-ins with independent branch identities',
       'PIN-verified branch discovery',
-      'concurrent branch sessions with separate tab secrets',
+      'concurrent branch sessions with separate tab identities and tab secrets',
       'branch-specific staff resume',
       'branch-specific delivery-area lists',
+      'direct Data API RLS isolation for menu, deals, delivery areas and orders',
+      'customer order submission routes through each branch QR secret and session',
       'cross-branch rider visibility and assignment denial',
-      'rider profile cannot change approved area',
+      'rider profile cannot change staff-approved primary area',
       'rider login, resume and branch identity isolation',
-      'ambiguous dispatch fails closed',
+      'ambiguous dispatch fails closed when one identity owns active sessions in multiple branches',
       'shared per-user PIN rate limit',
     ],
   }));

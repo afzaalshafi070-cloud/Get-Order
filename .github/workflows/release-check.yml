@@ -119,6 +119,32 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f tests/sql/payment_core.test.sql
 
+  admin-recovery-code-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: admin_recovery_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d admin_recovery_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test one-time admin Recovery Code rotation and access controls
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d admin_recovery_test -v ON_ERROR_STOP=1 -f tests/sql/admin_recovery_code_reset.test.sql
+
   staging-auth-multibranch-smoke:
     if: (github.event_name == 'pull_request' && (github.head_ref == 'work/branch-scoped-rider-security' || github.head_ref == 'test/staging-auth-smoke')) || (github.event_name == 'push' && (github.ref_name == 'work/branch-scoped-rider-security' || github.ref_name == 'test/staging-auth-smoke'))
     runs-on: ubuntu-latest
