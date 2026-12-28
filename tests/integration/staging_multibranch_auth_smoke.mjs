@@ -512,7 +512,7 @@ try {
     'Branch B staff must not receive Branch A Realtime order events');
 
   const realtimeOrderB = await placeTestOrder(
-    customerB, loginB.session, 'T-REALTIME-B', menuB.id, 'CI Realtime B', 'takeaway',
+    customerB, loginB.session, 'takeaway', menuB.id, 'CI Realtime B', 'takeaway',
   );
   await waitForRealtimeEvent(realtimeB.events, event => event.new?.id === realtimeOrderB.id, 'Branch B order');
   await new Promise(resolve => setTimeout(resolve, 900));
