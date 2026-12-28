@@ -57,5 +57,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_reset_recovery_code(text, text) from public;
-grant execute on function public.admin_reset_recovery_code(text, text) to anon, authenticated;
+-- Match the existing production admin RPC access model:
+-- Supabase anonymous-auth users receive the authenticated database role.
+revoke all on function public.admin_reset_recovery_code(text, text) from public, anon;
+grant execute on function public.admin_reset_recovery_code(text, text) to authenticated;
