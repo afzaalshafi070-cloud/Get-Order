@@ -135,19 +135,36 @@ async function insertDeal(auth, sessionId, name) {
   return Array.isArray(result.payload) ? result.payload[0] : result.payload;
 }
 
-async function placeTestOrder(auth, session, tableId, menuItemId) {
-  return rpcOk(auth, 'customer_place_order', {
+async function placeTestOrder(auth, session, tableId, menuItemId, customerName) {
+  const bootstrap = await rpcOk(auth, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID,
     p_qr_secret: session.qr_secret,
+    p_table_id: tableId,
+  });
+  assert.equal(bootstrap.id, session.id, 'The branch QR secret must bootstrap its own branch session');
+
+  const order = await rpcOk(auth, 'place_customer_order_with_location', {
+    p_session_id: session.id,
     p_table_id: tableId,
     p_items: [{ id: menuItemId, qty: 1 }],
     p_note: 'Get Order staging branch isolation test',
     p_fulfillment: 'takeaway',
-    p_customer_name: 'CI Branch Test',
+    p_customer_name: customerName,
     p_customer_phone: null,
     p_customer_address: null,
     p_area_name: null,
+    p_customer_lat: null,
+    p_customer_lng: null,
   });
+  assert.equal(order.session_id, session.id, 'The order must be inserted into the QR-selected branch session');
+
+  await rpcOk(auth, 'customer_bind_order_token', {
+    p_session_id: session.id,
+    p_table_id: tableId,
+    p_order_id: order.id,
+    p_customer_token: randomUUID(),
+  });
+  return order;
 }
 
 try {
@@ -262,8 +279,10 @@ try {
   assert.deepEqual(deliveryCrossA, []);
   assert.deepEqual(deliveryCrossB, []);
 
-  const orderA = await placeTestOrder(staffA, loginA.session, 'CI-A-1', menuA.id);
-  const orderB = await placeTestOrder(staffB, loginB.session, 'CI-B-1', menuB.id);
+  const customerA = await signInAnonymously('customer-branch-a');
+  const customerB = await signInAnonymously('customer-branch-b');
+  const orderA = await placeTestOrder(customerA, loginA.session, 'CI-A-1', menuA.id, 'CI Customer A');
+  const orderB = await placeTestOrder(customerB, loginB.session, 'CI-B-1', menuB.id, 'CI Customer B');
   assert.equal(orderA.session_id, loginA.session.id);
   assert.equal(orderB.session_id, loginB.session.id);
   const ordersA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginA.session.id);
