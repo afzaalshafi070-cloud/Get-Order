@@ -474,3 +474,15 @@ Staging is **not currently a valid integration-test environment** for branch-awa
 Do not apply the old `schema.sql`, copy production data, or run branch migrations against production as a workaround. The next safe engineering task is to reconstruct a versioned, reviewed schema baseline from the live catalog and repository history, then add synthetic-only fixtures and validate the resulting staging project. This requires careful treatment of Auth/Storage schemas and privileged functions; a blind dump-and-replay is not an acceptable shortcut.
 
 No production or staging schema/data/function was changed during this re-check. No Cloudflare deployment was triggered.
+
+
+### Schema reconstruction inventory (28 December 2026)
+
+The production catalog was also checked for non-table objects and Storage configuration:
+
+- Public schema has 132 indexes, 15 triggers, 50 RLS policies, 199 SECURITY DEFINER functions, and 8 non-SECURITY-DEFINER functions.
+- The public schema has no views, enums, or standalone sequences in the current catalog snapshot.
+- Four Storage buckets exist: `menu-photos`, `payment-qr`, `restaurant-logos`, and `rider-photos`. All are public, each currently has a 10 MiB upload limit and image MIME allow-list. Their bucket and object policies must be reconstructed separately from ordinary public-schema DDL.
+- Branch-related production structure is incomplete for the desired feature: `sessions.branch_id` exists, but `riders` has no `branch_id`; `rider_area_assignments` has no `branch_id`; `branch_delivery_areas` has both branch and restaurant IDs. Existing ownership checks and FKs need a deliberate migration plan, not a blind column addition.
+
+This inventory is a snapshot, not a schema dump. It narrows the work required to rebuild staging: tables/constraints/indexes/triggers/functions/grants/RLS, Auth-dependent behavior, Storage bucket policies, and synthetic fixture identities must all be covered. No database object or Storage configuration was changed.
