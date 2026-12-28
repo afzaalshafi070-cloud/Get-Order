@@ -165,6 +165,11 @@ async function storageRequest(auth, method, endpoint, body = undefined, contentT
   return { ok: response.ok, status: response.status, payload, raw };
 }
 
+async function storageInfo(auth, bucket, path) {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  return storageRequest(auth, 'GET', `object/info/${bucket}/${encodedPath}`);
+}
+
 async function uploadStorageFixture(auth, bucket, path, bytes) {
   const result = await storageRequest(auth, 'POST', storageObjectEndpoint(bucket, path), bytes, 'image/png');
   assert.ok(result.ok, `Storage upload ${bucket}/${path} failed (${result.status}): ${JSON.stringify(result.payload)}`);
@@ -430,16 +435,23 @@ try {
   }
   assert.equal(foreignLogoPublic.ok, false,
     'Branch B must not create a public logo object inside Branch A session folder');
+  const foreignLogoInfo = await storageInfo(staffA, 'restaurant-logos', crossBranchLogoPath);
+  assert.equal(foreignLogoInfo.ok, false,
+    'Branch B must not create a metadata row in Branch A logo folder');
 
   // A Storage DELETE may return HTTP 200 with an empty result when RLS filters the row.
   // Verify the actual object remains readable after an unauthorized delete attempt.
   await storageRequest(staffB, 'DELETE', 'object/restaurant-logos', { prefixes: [logoPath] });
   await assertPublicStorageObject('restaurant-logos', logoPath, pngBytes);
+  const logoInfoAfterForeignDelete = await storageInfo(staffA, 'restaurant-logos', logoPath);
+  assert.ok(logoInfoAfterForeignDelete.ok,
+    'Branch B delete attempt must leave the Branch A logo metadata row intact');
   await removeStorageFixture(staffA, 'restaurant-logos', logoPath);
   const logoIndex = createdStorageObjects.findIndex(x => x.bucket === 'restaurant-logos' && x.path === logoPath);
   if (logoIndex >= 0) createdStorageObjects.splice(logoIndex, 1);
-  const removedLogo = await fetch(`${SUPABASE_URL}/storage/v1/object/public/restaurant-logos/${logoPath}`);
-  assert.equal(removedLogo.ok, false, 'Removed logo fixture must no longer be publicly downloadable');
+  const removedLogoInfo = await storageInfo(staffA, 'restaurant-logos', logoPath);
+  assert.equal(removedLogoInfo.ok, false,
+    'Owner delete must remove the logo metadata row (public CDN may briefly cache its old URL)');
   console.log('STAGING_STORAGE_LOGO_ACL_PASS');
 
   const customerA = await signInAnonymously('customer-branch-a');
@@ -586,6 +598,9 @@ try {
   );
   assert.equal(staffRiderPhotoUpload.ok, false, 'Restaurant staff must not upload into rider-private photo folder');
   assert.ok(staffRiderPhotoUpload.status >= 400);
+  const staffRiderPhotoInfo = await storageInfo(riderAuth, 'rider-photos', riderPhotoPath);
+  assert.equal(staffRiderPhotoInfo.ok, false,
+    'Restaurant staff must not create a rider-photo metadata row');
 
   const riderLogin = await rpcOk(riderAuth, 'rider_portal_login', {
     p_restaurant_id: RESTAURANT_ID,
@@ -616,11 +631,15 @@ try {
   // As above, confirm effective file access rather than relying on HTTP status alone.
   await storageRequest(staffA, 'DELETE', 'object/rider-photos', { prefixes: [riderPhotoPath] });
   await assertPublicStorageObject('rider-photos', riderPhotoPath, pngBytes);
+  const riderInfoAfterStaffDelete = await storageInfo(riderAuth, 'rider-photos', riderPhotoPath);
+  assert.ok(riderInfoAfterStaffDelete.ok,
+    'Restaurant staff delete attempt must leave the rider-owned photo row intact');
   await removeStorageFixture(riderAuth, 'rider-photos', riderPhotoPath);
   const riderPhotoIndex = createdStorageObjects.findIndex(x => x.bucket === 'rider-photos' && x.path === riderPhotoPath);
   if (riderPhotoIndex >= 0) createdStorageObjects.splice(riderPhotoIndex, 1);
-  const removedRiderPhoto = await fetch(`${SUPABASE_URL}/storage/v1/object/public/rider-photos/${riderPhotoPath}`);
-  assert.equal(removedRiderPhoto.ok, false, 'Removed rider photo fixture must no longer be publicly downloadable');
+  const removedRiderPhotoInfo = await storageInfo(riderAuth, 'rider-photos', riderPhotoPath);
+  assert.equal(removedRiderPhotoInfo.ok, false,
+    'Rider owner delete must remove the photo metadata row (public CDN may briefly cache its old URL)');
   console.log('STAGING_STORAGE_RIDER_ACL_PASS');
 
   const riderOrders = await rpcOk(riderAuth, 'rider_portal_list_orders', { p_portal_token: portalToken });
