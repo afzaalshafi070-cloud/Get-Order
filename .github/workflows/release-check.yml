@@ -51,6 +51,32 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d branch_contract_test -v ON_ERROR_STOP=1 -f tests/sql/branch_foundation_contract.test.sql
 
+  rider-branch-isolation-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rider_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rider_contract_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify rider branch isolation contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d rider_contract_test -v ON_ERROR_STOP=1 -f tests/sql/rider_branch_isolation_contract.test.sql
+
   payment-sql-regression:
     runs-on: ubuntu-latest
     services:
