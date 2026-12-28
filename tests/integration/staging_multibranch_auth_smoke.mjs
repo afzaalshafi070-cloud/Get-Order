@@ -135,7 +135,7 @@ async function insertDeal(auth, sessionId, name) {
   return Array.isArray(result.payload) ? result.payload[0] : result.payload;
 }
 
-async function placeTestOrder(auth, session, tableId, menuItemId, customerName) {
+async function placeTestOrder(auth, session, tableId, menuItemId, customerName, fulfillment) {
   const bootstrap = await rpcOk(auth, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID,
     p_qr_secret: session.qr_secret,
@@ -148,7 +148,7 @@ async function placeTestOrder(auth, session, tableId, menuItemId, customerName) 
     p_table_id: tableId,
     p_items: [{ id: menuItemId, qty: 1 }],
     p_note: 'Get Order staging branch isolation test',
-    p_fulfillment: 'takeaway',
+    p_fulfillment: fulfillment,
     p_customer_name: customerName,
     p_customer_phone: null,
     p_customer_address: null,
@@ -294,8 +294,8 @@ try {
 
   const customerA = await signInAnonymously('customer-branch-a');
   const customerB = await signInAnonymously('customer-branch-b');
-  const orderA = await placeTestOrder(customerA, loginA.session, 'CI-A-1', menuA.id, 'CI Customer A');
-  const orderB = await placeTestOrder(customerB, loginB.session, 'CI-B-1', menuB.id, 'CI Customer B');
+  const orderA = await placeTestOrder(customerA, loginA.session, 'T1', menuA.id, 'CI Customer A', null);
+  const orderB = await placeTestOrder(customerB, loginB.session, 'takeaway', menuB.id, 'CI Customer B', 'takeaway');
   assert.equal(orderA.session_id, loginA.session.id);
   assert.equal(orderB.session_id, loginB.session.id);
   const ordersA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginA.session.id);
