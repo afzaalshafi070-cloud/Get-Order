@@ -292,9 +292,15 @@ Verified separately in hotfix PR #45 / run #217:
 
 Cloudflare Preview currently inherits production Supabase environment variables. Do not place live orders or change business data from a branch Preview. Live integration tests must target the isolated staging Supabase endpoint directly.
 
-Still not certified until the expanded live checks pass:
-- Physical-device Realtime delivery and branch fan-out isolation.
-- Storage upload/download/delete ACL behaviour using actual Storage HTTP requests.
+Verified in expanded live staging CI run #238:
+- Real Supabase Realtime WebSocket order events are delivered only to the staff session bound to the matching branch.
+- Restaurant-logo Storage upload, public read, owner delete and cross-branch staff denial.
+- Rider-photo Storage upload, public read, owner delete and non-rider staff denial.
+- Rider can update their own image after rider portal login; staff cannot write into rider-private folders.
+- Rider-photo Storage ownership fix passes with the rider portal session table remaining RLS deny-all.
+- Six CI jobs passed, including release build, payment/delivery, branch ownership, rider isolation, admin Recovery Code and live staging Auth/Storage/Realtime smoke.
+
+Still not certified:
 - Real thermal printer hardware.
 - Full buyer-owned device acceptance.
 - Formal concurrent load testing, independent penetration testing and a disaster-recovery restore drill.
@@ -319,3 +325,20 @@ The live staging Storage test confirmed the existing `rider-photos` upload polic
 A narrowly scoped `SECURITY DEFINER` predicate, `public.rider_portal_can_manage_photo(text)`, now checks the authenticated user ID, rider folder ID, active portal-session state and last-seen window. The rider-photo INSERT/UPDATE/DELETE policies call only this helper. Public-read behaviour and every other bucket policy remain unchanged.
 
 The same defective direct-table policy was confirmed in production by read-only audit. The migration `supabase/migrations/20261228150000_fix_rider_photo_storage_rls.sql` is ready in this PR, but has **not** been applied to production. It must be reviewed and explicitly approved before production execution. The live rider-photo upload, cross-user denial, owner delete and metadata-removal tests must all pass in staging first.
+
+
+## Final expanded staging verification (28 December 2026, GitHub Actions run #238)
+
+The live staging smoke test passed after the rider-photo Storage RLS correction. It exercised real Auth, REST, Storage and WebSocket APIs:
+- Separate branch staff identities and tab secrets; branch-specific login/resume and logout isolation.
+- Real QR bootstrap, branch-scoped customer order placement and customer Data API isolation.
+- Realtime event fan-out restricted to the matching branch session for both branches.
+- Restaurant logo upload/read/delete and cross-branch write/delete denial.
+- Rider photo upload/read/delete by the authenticated rider, with staff upload/delete denied.
+- Rider profile cannot override its approved area; rider login/resume/duty/orders are branch-scoped.
+- Ambiguous multi-branch dispatch fails closed; five-attempt PIN limit persists and locks the caller.
+- Full fixture cleanup verified zero test restaurant, plan, branches, sessions, orders, riders, staff access, anonymous Auth users, Storage objects and rate-limit counters.
+
+The live Storage test exposed a rider-photo policy bug that also existed in production. Staging is fixed with `rider_portal_can_manage_photo(text)`, a narrowly scoped SECURITY DEFINER predicate. Production remains unchanged; the production migration is ready in this PR and must be approved and applied as part of the controlled release.
+
+Production rollout remains gated by hotfix PR #45 first, then this PR, then the rider-photo Storage policy migration, followed by Cloudflare Pages deployment. Branch Preview is not safe for data-entry testing because its current environment variables point to Production Supabase. Do not use Preview to submit orders.

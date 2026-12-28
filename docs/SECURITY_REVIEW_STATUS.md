@@ -541,3 +541,14 @@ No production Supabase schema, data, function, RLS policy, grant, Auth setting, 
 - **Fix:** a narrow `SECURITY DEFINER` predicate checks `auth.uid()`, the rider ID folder, non-revoked portal session and 30-day last-seen window. Storage insert/update/delete policies call this function rather than querying the RLS-deny-all table directly.
 - **Staging:** fix installed in the isolated staging project. Live regression must prove rider-owned upload/read/update/delete succeeds and restaurant staff/other riders cannot upload or delete the file.
 - **Production gate:** migration `supabase/migrations/20261228150000_fix_rider_photo_storage_rls.sql` is in the review branch only. Production remains unchanged pending explicit approval and full staging regression.
+
+
+## Expanded live integration result and production gate (28 December 2026)
+
+GitHub Actions run #238 passed all six jobs. The live staging job passed real anonymous Auth, branch-scoped login/resume, dine-in/takeaway customer order placement, RLS isolation, actual Realtime WebSocket branch fan-out, logo Storage ACLs, rider-photo Storage ACLs, rider portal lifecycle, fail-closed dispatch and persistent PIN lockout. Test fixtures, Auth identities and Storage objects were removed; final staging counts were zero.
+
+The rider-photo policy defect was found in both staging and production by read-only comparison. Staging was fixed and live tested using a narrowly scoped SECURITY DEFINER predicate while keeping `rider_portal_sessions` RLS deny-all. Production remains unchanged. The production migration is present in the review branch only.
+
+The CI dependency installation currently reports 9 npm audit vulnerabilities (2 moderate, 5 high, 2 critical). A non-blocking inventory step is being added to release CI so package/advisory details are visible. Do not run `npm audit fix --force`; any dependency upgrade must be reviewed and regression-tested.
+
+Production release ordering remains: PR #45 hotfix first, then PR #42 branch-aware login, then rider-photo Storage policy migration, then Cloudflare Pages deployment. None of these production changes have been applied by this verification work.
