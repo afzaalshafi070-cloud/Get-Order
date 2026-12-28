@@ -531,3 +531,13 @@ Staging reports the same 3 public-callable and 134 authenticated-callable SECURI
 ### Release boundary
 
 No production Supabase schema, data, function, RLS policy, grant, Auth setting, or Cloudflare application source was changed by the staging restore. The only Cloudflare production builds triggered during this work came from temporary staging documentation/SQL files briefly committed to `main`; those four files were moved to the work branch and removed from `main`. They do not contain application code or production SQL execution. The final queued Cloudflare builds must still be checked for completion.
+
+
+## Rider photo Storage RLS finding (28 December 2026)
+
+- **Finding:** `rider-photos` upload/update/delete policies directly queried `public.rider_portal_sessions`, but that table has an intentional authenticated deny-all RLS policy.
+- **Observed effect:** real rider anonymous Auth identity successfully logged into the rider portal and received a valid portal session, but uploading to its own `rider-photos/{rider_id}/...` path returned Storage 403 `new row violates row-level security policy`.
+- **Scope:** read-only audit confirmed the same policy shape on production. No production data, RLS, Storage policy or function was changed.
+- **Fix:** a narrow `SECURITY DEFINER` predicate checks `auth.uid()`, the rider ID folder, non-revoked portal session and 30-day last-seen window. Storage insert/update/delete policies call this function rather than querying the RLS-deny-all table directly.
+- **Staging:** fix installed in the isolated staging project. Live regression must prove rider-owned upload/read/update/delete succeeds and restaurant staff/other riders cannot upload or delete the file.
+- **Production gate:** migration `supabase/migrations/20261228150000_fix_rider_photo_storage_rls.sql` is in the review branch only. Production remains unchanged pending explicit approval and full staging regression.

@@ -34,3 +34,8 @@ The production application also uses one non-exposed `private` schema helper:
 It is used by order/alert insert triggers and is not granted to `anon` or `authenticated`.
 The matching function definition and private schema ownership/ACL restriction are captured in
 `16_private_table_rate_limit_helper.sql` and applied to isolated staging only.
+
+
+## Branch-aware Storage policy patch
+
+After the branch ownership and rider lifecycle migrations, apply `18_rider_photo_storage_policy_security_definer.sql` in staging. The corresponding reviewed production migration is `../migrations/20261228150000_fix_rider_photo_storage_rls.sql`; do not run it in production before approval and successful staging integration tests.

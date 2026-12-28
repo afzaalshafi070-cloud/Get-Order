@@ -310,3 +310,12 @@ The expanded staging smoke test now includes real Realtime WebSocket delivery ch
 ### Restaurant-name login compatibility
 
 The real counter login accepts the restaurant name typed by staff. The branch-login plan lookup fallback now orders by `restaurant_plans.updated_at` and `activated_at`; it must not reference a `created_at` column that does not exist in the production/staging `restaurant_plans` table. The live smoke test now submits the actual display name for staff login while continuing to use the restaurant ID for customer QR, order, rider dispatch and other ID-scoped APIs.
+
+
+## Rider photo Storage policy finding and fix (28 December 2026)
+
+The live staging Storage test confirmed the existing `rider-photos` upload policy queried `rider_portal_sessions` directly. That table deliberately has an RLS deny-all policy, so the authenticated rider could not upload a profile photo even after successful rider login.
+
+A narrowly scoped `SECURITY DEFINER` predicate, `public.rider_portal_can_manage_photo(text)`, now checks the authenticated user ID, rider folder ID, active portal-session state and last-seen window. The rider-photo INSERT/UPDATE/DELETE policies call only this helper. Public-read behaviour and every other bucket policy remain unchanged.
+
+The same defective direct-table policy was confirmed in production by read-only audit. The migration `supabase/migrations/20261228150000_fix_rider_photo_storage_rls.sql` is ready in this PR, but has **not** been applied to production. It must be reviewed and explicitly approved before production execution. The live rider-photo upload, cross-user denial, owner delete and metadata-removal tests must all pass in staging first.
