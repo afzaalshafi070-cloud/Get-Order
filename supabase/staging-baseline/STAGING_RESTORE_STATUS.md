@@ -119,3 +119,22 @@ The following SQL tests use the actual staging schema and roll back synthetic da
 The staff and rider RPCs depend on actual `auth.uid()`. Staging anonymous sign-ins are not enabled yet; the production Auth setting has not been changed. The required staging-only dashboard action is documented in `AUTH_SETUP_REQUIRED.md` and `tests/integration/BRANCH_AUTH_INTEGRATION_REQUIRED.md`.
 
 Until a real synthetic Auth token is used, the authenticated branch-login/rider RPC path is **not** certified. No production function, RLS policy, grant, database data, Auth configuration or live application source has been changed by these staging migrations.
+
+
+### Real Auth verification attempt (28 December 2026)
+
+GitHub Actions run [#52228561705](https://github.com/afzaalshafi070-cloud/Get-Order/actions/runs/52228561705) executed the staging integration smoke job using the actual staging Supabase Auth endpoint and the staging publishable key.
+
+The first anonymous sign-in request returned HTTP **422** with:
+`anonymous_provider_disabled` / `Anonymous sign-ins are disabled`.
+
+The script stopped at the first sign-in and did not call staff-login or rider RPCs. It created zero Auth users. The disposable SQL fixture (restaurant, plan, activation code and two branches) was removed after the run. The Auth smoke code and fixture setup SQL remain versioned so the test can be run again after the staging provider is actually enabled.
+
+Other jobs in the same run:
+- `release-check`: success
+- `payment-sql-regression`: success
+- `branch-foundation-contract`: success
+- `rider-branch-isolation-contract`: tests completed successfully; runner teardown status was still updating when recorded.
+- `staging-auth-multibranch-smoke`: failed at anonymous sign-in, before RPC tests.
+
+**Interpretation:** the staging Auth endpoint is the authority for whether the provider is enabled. A dashboard toggle that appears ON is not sufficient until `POST /auth/v1/signup` returns an anonymous session from this exact staging project.
