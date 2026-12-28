@@ -193,7 +193,20 @@ try {
     p_branch_id: BRANCH_A,
   });
   assert.equal(loginA.session?.branch_id, BRANCH_A);
-  await insertDeliveryArea(staffA, loginA.session.id, 'Central');
+
+  // First branch shift seeds the initial delivery-area baseline. Reuse that
+  // real area rather than inserting a duplicate fixture row.
+  let seededAreasA = await rpcOk(staffA, 'staff_list_branch_rider_areas', {
+    p_session_id: loginA.session.id, p_tab_secret: staffTabA,
+  });
+  if (!Array.isArray(seededAreasA) || seededAreasA.length === 0) {
+    await insertDeliveryArea(staffA, loginA.session.id, 'Central');
+    seededAreasA = await rpcOk(staffA, 'staff_list_branch_rider_areas', {
+      p_session_id: loginA.session.id, p_tab_secret: staffTabA,
+    });
+  }
+  assert.ok(seededAreasA.length > 0, 'First branch session must expose an initial delivery area');
+  const areaAName = seededAreasA[0];
 
   const staffB = await signInAnonymously('staff-branch-b');
   const preflightB = await rpcOk(staffB, 'staff_login_branch', {
@@ -235,8 +248,8 @@ try {
   const areasB = await rpcOk(staffB, 'staff_list_branch_rider_areas', {
     p_session_id: loginB.session.id, p_tab_secret: staffTabB,
   });
-  assert.deepEqual(areasA, ['Central']);
-  assert.deepEqual(areasB, ['Central', 'South']);
+  assert.deepEqual(areasA, [areaAName]);
+  assert.deepEqual(areasB.slice().sort(), [areaAName, 'South'].sort());
 
   // The same restaurant PIN does not make one anonymous tab an authenticated user of another tab's branch.
   assert.equal(await rpcOk(staffA, 'is_actor_for_session', { p_session_id: loginA.session.id }), true);
@@ -274,8 +287,8 @@ try {
   const deliveryRowsB = await selectSessionRows(staffB, 'delivery_areas', 'id,session_id,name', loginB.session.id);
   const deliveryCrossA = await selectSessionRows(staffA, 'delivery_areas', 'id,session_id,name', loginB.session.id);
   const deliveryCrossB = await selectSessionRows(staffB, 'delivery_areas', 'id,session_id,name', loginA.session.id);
-  assert.deepEqual(deliveryRowsA.map(x => x.name), ['Central']);
-  assert.deepEqual(deliveryRowsB.map(x => x.name).sort(), ['Central', 'South']);
+  assert.deepEqual(deliveryRowsA.map(x => x.name), [areaAName]);
+  assert.deepEqual(deliveryRowsB.map(x => x.name).sort(), [areaAName, 'South'].sort());
   assert.deepEqual(deliveryCrossA, []);
   assert.deepEqual(deliveryCrossB, []);
 
@@ -304,7 +317,7 @@ try {
   const riderA = await rpcOk(staffA, 'staff_create_rider', {
     p_session_id: loginA.session.id, p_tab_secret: staffTabA,
     p_full_name: 'CI Branch A Rider', p_phone: '03000000992', p_pin: '135790',
-    p_photo_url: null, p_email: null, p_whatsapp: null, p_primary_area: 'Central',
+    p_photo_url: null, p_email: null, p_whatsapp: null, p_primary_area: areaAName,
   });
   assert.equal(riderA.branch_id, BRANCH_A);
   assert.ok(riderA.link_token);
@@ -394,7 +407,7 @@ try {
     p_primary_area: 'Forged Area',
     p_email: null,
   });
-  assert.equal(profile.primary_area, 'Central');
+  assert.equal(profile.primary_area, areaAName);
 
   const riderOrders = await rpcOk(riderAuth, 'rider_portal_list_orders', { p_portal_token: portalToken });
   assert.deepEqual(riderOrders, [], 'New synthetic rider should have no delivery orders');
