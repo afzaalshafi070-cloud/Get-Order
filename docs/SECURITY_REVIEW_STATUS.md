@@ -495,3 +495,39 @@ This inventory is a snapshot, not a schema dump. It narrows the work required to
 - The staging project remains incomplete. Its current Supabase advisor reports 3 RLS-enabled tables without policies, 1 table without a primary key, and 1 authenticated-callable SECURITY DEFINER warning on the staging-only recovery-reset RPC. These are staging findings and must not be conflated with production.
 - Production advisor still reports 134 authenticated-callable SECURITY DEFINER warnings and leaked-password protection disabled. The 134 count is an exposure inventory, not a vulnerability count. No blanket revoke or Auth setting change was made.
 - No production/staging schema, data, RLS, grants, functions, Auth settings, frontend, or Cloudflare production deployment was changed in this verification pass.
+
+
+## Staging reconstruction progress (28 December 2026)
+
+The first controlled schema-only rebuild has now been applied to the isolated staging project `tycwwuzagdrfuidhbrqg`. Existing staging rows and the staging-only recovery helper have been preserved.
+
+Applied staging migrations:
+1. `staging_public_schema_baseline_20261228`
+2. `staging_public_acl_baseline_20261228`
+3. `staging_storage_baseline_20261228`
+4. `staging_realtime_publication_20261228`
+5. `staging_shared_table_alignment_20261228`
+
+Read-only parity verification:
+- 49 production public tables and 539 columns match staging by table/column name, type, nullability, default, identity and generated-column metadata.
+- 134 constraints, 132 indexes, 50 RLS policies, 15 triggers match.
+- 205 production public function definitions match byte-for-byte after excluding the two staging-specific recovery harness functions.
+- ACL privileges match for all 49 production tables and all 205 imported production functions.
+- Four Storage buckets and all 16 Storage policies match. No production Storage objects or files were copied.
+- Eight application tables in `supabase_realtime` match production. The separate `realtime.messages` managed publication was not recreated manually.
+- Existing staging records remain: 2 `restaurant_plans`, 3 `admin_audit_log`, and 1 `staging_admin_key` row. The four Storage buckets contain zero copied objects.
+
+### Remaining Auth configuration gate
+
+The production Supabase advisor reports anonymous sign-ins enabled; the staging advisor does not report that setting. The connected Supabase tools can inspect projects and database objects but do not expose the hosted Auth Providers toggle. Before real staff/customer/rider integration tests, enable **Allow anonymous sign-ins** in staging only:
+`https://supabase.com/dashboard/project/tycwwuzagdrfuidhbrqg/auth/providers`
+
+Do not change the production Auth setting. This staging project must remain isolated, with synthetic users and fixture data only.
+
+### Advisor interpretation
+
+Staging reports the same 3 public-callable and 134 authenticated-callable SECURITY DEFINER warnings as production. These are inherited ACL/exposure inventory warnings, not proof of vulnerabilities. The 12 RLS-enabled/no-policy tables are the same 11 production tables plus the intentionally preserved staging-only `staging_admin_key`. The extra no-primary-key advisor finding is also confined to that staging-only table. Unused-index counts are higher in empty staging and are not a production regression.
+
+### Release boundary
+
+No production Supabase schema, data, function, RLS policy, grant, Auth setting, or Cloudflare application source was changed by the staging restore. The only Cloudflare production builds triggered during this work came from temporary staging documentation/SQL files briefly committed to `main`; those four files were moved to the work branch and removed from `main`. They do not contain application code or production SQL execution. The final queued Cloudflare builds must still be checked for completion.
