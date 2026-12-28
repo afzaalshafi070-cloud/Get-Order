@@ -564,6 +564,39 @@ export default function CounterDashboard() {
     setSession(null)
   }
 
+  const switchBranchFromSettings = async (branch) => {
+    if (!branch?.id || branch.id === session?.branch_id) {
+      return { ok: false, message: 'Ye branch pehle se current hai.' }
+    }
+
+    const unsettledOrders = orders.filter(order =>
+      order.status !== 'cancelled' && !(order.status === 'served' && order.paid_at)
+    )
+    if (unsettledOrders.length > 0) {
+      setTab('orders')
+      return {
+        ok: false,
+        message: 'Branch badalne se pehle tamam open aur unpaid orders complete karein.',
+      }
+    }
+
+    if (alerts.length > 0) {
+      setTab('orders')
+      return {
+        ok: false,
+        message: 'Branch badalne se pehle pending customer requests clear karein.',
+      }
+    }
+
+    const confirmed = window.confirm(
+      `Current branch session logout hogi. ${branch.branch_name} par jane ke liye dobara login karke branch select karni hogi. QR codes aur existing session data move nahi hoga. Kya continue karein?`
+    )
+    if (!confirmed) return { ok: false, message: 'Branch switch cancel kar diya.' }
+
+    await logout()
+    return { ok: true }
+  }
+
   // ============================================================
   // ACCEPT ORDER
   // ============================================================
@@ -897,6 +930,7 @@ export default function CounterDashboard() {
           }}
           onCloseShift={() => setShowEOD(true)}
           onLogout={logout}
+          onBranchSwitch={switchBranchFromSettings}
           onUpgrade={() => setTab('subscription')}
         />
 

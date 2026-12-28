@@ -251,6 +251,16 @@ try {
   assert.deepEqual(areasA, [areaAName]);
   assert.deepEqual(areasB.slice().sort(), [areaAName, 'South'].sort());
 
+  // A logged-in tab must never reassign its existing session/QR to another branch.
+  await rpcFails(staffA, 'staff_set_current_branch', {
+    p_session_id: loginA.session.id,
+    p_tab_secret: staffTabA,
+    p_branch_id: BRANCH_B,
+  }, 'BRANCH_SWITCH_REQUIRES_LOGIN');
+  const branchAAfterRejectedSwitch = await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabA });
+  assert.equal(branchAAfterRejectedSwitch.session?.branch_id, BRANCH_A,
+    'Rejected in-place branch switch must preserve the original QR/session branch');
+
   // The same restaurant PIN does not make one anonymous tab an authenticated user of another tab's branch.
   assert.equal(await rpcOk(staffA, 'is_actor_for_session', { p_session_id: loginA.session.id }), true);
   assert.equal(await rpcOk(staffA, 'is_actor_for_session', { p_session_id: loginB.session.id }), false);
