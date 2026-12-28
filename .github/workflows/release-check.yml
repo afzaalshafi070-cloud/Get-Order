@@ -118,3 +118,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f tests/sql/payment_core.test.sql
+
+  staging-auth-multibranch-smoke:
+    if: github.event_name == 'pull_request' && github.head_ref == 'work/branch-scoped-rider-security'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check staging integration test syntax
+        run: node --check tests/integration/staging_multibranch_auth_smoke.mjs
+      - name: Run real Supabase anonymous Auth and multi-branch RPC smoke test
+        env:
+          SUPABASE_URL: https://tycwwuzagdrfuidhbrqg.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_tdIlCI_EHLxOvt81L16Uzw_fu3vpTCh
+        run: node tests/integration/staging_multibranch_auth_smoke.mjs
