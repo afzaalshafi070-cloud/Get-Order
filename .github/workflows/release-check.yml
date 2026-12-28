@@ -120,7 +120,7 @@ jobs:
         run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f tests/sql/payment_core.test.sql
 
   staging-auth-multibranch-smoke:
-    if: (github.event_name == 'pull_request' && github.head_ref == 'work/branch-scoped-rider-security') || (github.event_name == 'push' && github.ref_name == 'work/branch-scoped-rider-security')
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'work/branch-scoped-rider-security' || github.head_ref == 'test/staging-auth-smoke')) || (github.event_name == 'push' && (github.ref_name == 'work/branch-scoped-rider-security' || github.ref_name == 'test/staging-auth-smoke'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
