@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const API_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 const RESTAURANT_ID = 'get-order-mb-ci-20261228';
+const RESTAURANT_NAME = 'Get Order Multi Branch CI Test';
 const PIN = '246810';
 const ACTIVATION_CODE = ''; // This expanded smoke uses two pre-seeded staging sessions; first-login activation was covered by the previous live smoke.
 const BRANCH_A = 'a1a10000-0000-4000-8000-000000000001';
@@ -274,8 +275,9 @@ async function placeTestOrder(auth, session, tableId, menuItemId, customerName, 
 try {
   // Each real browser tab must have its own anonymous Auth identity and tab secret.
   const staffA = await signInAnonymously('staff-branch-a');
+  console.log('STAGING_LOGIN_LOOKUP_MODE', JSON.stringify({ restaurant_name: RESTAURANT_NAME, restaurant_id: RESTAURANT_ID }));
   const preflightA = await rpcOk(staffA, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: ACTIVATION_CODE,
     p_tab_secret: staffTabA,
@@ -288,7 +290,7 @@ try {
   assert.equal(preflightA.branches[0].id, BRANCH_A);
 
   const loginA = await rpcOk(staffA, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: ACTIVATION_CODE,
     p_tab_secret: staffTabA,
@@ -314,7 +316,7 @@ try {
 
   const staffB = await signInAnonymously('staff-branch-b');
   const preflightB = await rpcOk(staffB, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: '',
     p_tab_secret: staffTabB,
@@ -327,7 +329,7 @@ try {
   assert.equal(preflightB.branches.some(x => x.id === BRANCH_B), true);
 
   const loginB = await rpcOk(staffB, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: '',
     p_tab_secret: staffTabB,
@@ -562,7 +564,7 @@ try {
   assert.equal(closeB.ok, true);
 
   const loginBShared = await rpcOk(staffA, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: '',
     p_tab_secret: staffTabBShared,
@@ -660,7 +662,7 @@ try {
   const rateLimitAuth = await signInAnonymously('staff-rate-limit');
   for (let i = 0; i < 5; i++) {
     await rpcFails(rateLimitAuth, 'staff_login_branch', {
-      p_restaurant_name: RESTAURANT_ID,
+      p_restaurant_name: RESTAURANT_NAME,
       p_pin: '000000',
       p_activation_code: '',
       p_tab_secret: randomUUID(),
@@ -670,7 +672,7 @@ try {
     }, 'INVALID_PIN');
   }
   await rpcFails(rateLimitAuth, 'staff_login_branch', {
-    p_restaurant_name: RESTAURANT_ID,
+    p_restaurant_name: RESTAURANT_NAME,
     p_pin: PIN,
     p_activation_code: '',
     p_tab_secret: randomUUID(),

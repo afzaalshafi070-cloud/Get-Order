@@ -305,3 +305,8 @@ These remaining items must be closed or explicitly accepted as release limitatio
 ## Live integration-test execution (28 December 2026)
 
 The expanded staging smoke test now includes real Realtime WebSocket delivery checks and Storage HTTP upload/download/delete ACL checks for session logos and rider photos. It uses only disposable staging sessions and Auth identities. The CI workflow's live job is deliberately opt-in: apply the fixture setup SQL on staging first, then push a commit whose message contains `[run-staging-auth]` (or dispatch the workflow with its staging smoke input). The script attempts Storage cleanup in its `finally` block; also run the fixture cleanup SQL and verify counts after each test attempt.
+
+
+### Restaurant-name login compatibility
+
+The real counter login accepts the restaurant name typed by staff. The branch-login plan lookup fallback now orders by `restaurant_plans.updated_at` and `activated_at`; it must not reference a `created_at` column that does not exist in the production/staging `restaurant_plans` table. The live smoke test now submits the actual display name for staff login while continuing to use the restaurant ID for customer QR, order, rider dispatch and other ID-scoped APIs.
