@@ -242,7 +242,7 @@ export default function LoginGate({ onSubmit, error, loading }) {
           {t('recovery_or_activation')}
           <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> {t('optional')}</span>
         </label>
-        <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RC-XXXXXXXXXXXX" style={inputStyle} autoComplete="off" />
+        <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RC-XXXXXXXXXXXXXXXX" style={inputStyle} autoComplete="off" />
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{t('login_code_help')}</div>
 
         {error && <div style={{ color: 'var(--clay)', fontSize: 13, marginTop: 12, lineHeight: 1.4 }}>{error}</div>}
