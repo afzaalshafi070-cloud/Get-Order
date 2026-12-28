@@ -6,7 +6,7 @@ A schema-only snapshot of production project `vawynibsdxjppcaibdvo`, generated o
 - 49 public tables and their columns/defaults/identity fields
 - 134 primary, unique, foreign-key, and check constraints
 - 67 non-constraint indexes
-- 205 production public function definitions
+- 205 production public function definitions (plus isolated private rate-limit helper restored separately)
 - 50 public RLS policies
 - 15 triggers
 
@@ -26,3 +26,11 @@ This is an initial catalog-generated core snapshot. Run it only in staging after
 The core public schema, ACLs, Storage bucket metadata/policies, Realtime application publication membership, and pre-existing `restaurant_plans` nullability/default alignment have been applied to isolated staging. See `STAGING_RESTORE_STATUS.md` for object-count verification and the one remaining Auth dashboard setting required before real anonymous-auth integration tests.
 
 **Do not run these staging SQL files against production.** They contain database DDL/ACL policy definitions intended only for the staging project.
+
+## Private helper restoration (28 December 2026)
+
+The production application also uses one non-exposed `private` schema helper:
+`private.enforce_table_rate_limit(uuid,text,text,integer,integer)`.
+It is used by order/alert insert triggers and is not granted to `anon` or `authenticated`.
+The matching function definition and private schema ownership/ACL restriction are captured in
+`16_private_table_rate_limit_helper.sql` and applied to isolated staging only.

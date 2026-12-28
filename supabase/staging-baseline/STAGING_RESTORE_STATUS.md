@@ -48,14 +48,9 @@ Existing staging records remained:
 
 The four bucket metadata records and policies were recreated, but the buckets contain no production images or payment QR files.
 
-## Remaining gate before live Auth integration tests
+## Historical Auth gate (resolved)
 
-The production Supabase advisor reports anonymous sign-ins enabled; the staging advisor does not. The available connected Supabase tools do not provide the hosted Auth Providers configuration toggle.
-
-Enable **Allow anonymous sign-ins** in the staging project only:
-https://supabase.com/dashboard/project/tycwwuzagdrfuidhbrqg/auth/providers
-
-Do not enable or change anything in production. Once staging anonymous sign-ins are enabled, verify a fresh anonymous sign-in and continue with synthetic branch/staff identities. No branch-aware login or rider production function changes have been made yet.
+At the initial restore, staging anonymous sign-ins were disabled. The user enabled **Allow anonymous sign-ins** in the staging project only. A subsequent real request to the exact staging Auth endpoint succeeded and issued synthetic anonymous identities. Production Auth settings were not changed.
 
 ## Advisor findings
 
@@ -114,14 +109,12 @@ The following SQL tests use the actual staging schema and roll back synthetic da
 - The temporary Auth-claim spoofing SQL harness was removed. Do not set `request.jwt.claim.sub` or `request.jwt.claims` manually to impersonate a user.
 - `supabase/staging-baseline/14_verify_multibranch_staging.sql` is the consolidated read-only verifier for object counts and static RPC contracts.
 
-### Remaining real Auth integration gate
+### Real Auth gate (resolved for branch login and rider identity)
 
-The staff and rider RPCs depend on actual `auth.uid()`. Staging anonymous sign-ins are not enabled yet; the production Auth setting has not been changed. The required staging-only dashboard action is documented in `AUTH_SETUP_REQUIRED.md` and `tests/integration/BRANCH_AUTH_INTEGRATION_REQUIRED.md`.
-
-Until a real synthetic Auth token is used, the authenticated branch-login/rider RPC path is **not** certified. No production function, RLS policy, grant, database data, Auth configuration or live application source has been changed by these staging migrations.
+Staging anonymous sign-in now succeeds against the real Supabase Auth endpoint. GitHub Actions run #197 verified PIN-checked branch discovery, two simultaneous branch sessions, tab-specific resume, rider branch isolation, rider profile area protection, ambiguous dispatch fail-closed and the per-user PIN lockout. A stricter follow-up smoke now additionally tests independent branch identities and direct Data API RLS; the complete customer QR order path is being revalidated after the private helper restoration.
 
 
-### Real Auth verification attempt (28 December 2026)
+### Initial Auth failure (resolved) and subsequent test runs (28 December 2026)
 
 GitHub Actions run [#52228561705](https://github.com/afzaalshafi070-cloud/Get-Order/actions/runs/52228561705) executed the staging integration smoke job using the actual staging Supabase Auth endpoint and the staging publishable key.
 
@@ -137,4 +130,4 @@ Other jobs in the same run:
 - `rider-branch-isolation-contract`: tests completed successfully; runner teardown status was still updating when recorded.
 - `staging-auth-multibranch-smoke`: failed at anonymous sign-in, before RPC tests.
 
-**Interpretation:** the staging Auth endpoint is the authority for whether the provider is enabled. A dashboard toggle that appears ON is not sufficient until `POST /auth/v1/signup` returns an anonymous session from this exact staging project.
+**Historical interpretation:** the initial failure was fixed by enabling anonymous sign-ins in staging. Later runs confirmed real Auth sign-ins and branch/rider RPCs. The expanded customer-order test subsequently identified a missing private rate-limit schema in staging; that helper has now been restored and the full flow is being re-run.
