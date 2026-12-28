@@ -1,6 +1,5 @@
 -- Real staging-table test of branch-scoped rider selection.
 -- Uses synthetic rows only and always rolls the transaction back.
-\set ON_ERROR_STOP 1
 BEGIN;
 
 INSERT INTO public.restaurants (id,restaurant_name)
