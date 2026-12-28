@@ -154,6 +154,37 @@ begin
     raise exception 'FAIL: dispatch fell back to an unassigned rider';
   end if;
 
+  -- A branch from another restaurant cannot be attached to a rider.
+  begin
+    insert into branches values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','R2',true);
+    insert into riders(id,restaurant_id,branch_id)
+    values ('77777777-7777-4777-8777-777777777777','R1','cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    raise exception 'FAIL: rider accepted a branch owned by another restaurant';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  -- An assignment tuple cannot claim another restaurant/branch for an existing rider.
+  begin
+    insert into rider_area_assignments(rider_id,restaurant_id,branch_id,area_name)
+    values (rider_a,'R2',rb,'South');
+    raise exception 'FAIL: rider assignment accepted mismatched ownership tuple';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  -- Inactive or off-duty riders must never be selected for dispatch.
+  update riders set on_duty=false where id=rider_a;
+  picked := pick_branch_rider(order_a);
+  if picked is not null then
+    raise exception 'FAIL: dispatch selected an off-duty rider';
+  end if;
+  update riders set on_duty=true, active=false where id=rider_a;
+  picked := pick_branch_rider(order_a);
+  if picked is not null then
+    raise exception 'FAIL: dispatch selected an inactive rider';
+  end if;
+
   -- Self-edit request must not overwrite the staff-approved routing area.
   perform rider_self_edit_primary_area(rider_a,'South');
   if (select primary_area from riders where id=rider_a) is distinct from 'north' then
