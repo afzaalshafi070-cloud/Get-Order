@@ -131,3 +131,15 @@ Other jobs in the same run:
 - `staging-auth-multibranch-smoke`: failed at anonymous sign-in, before RPC tests.
 
 **Historical interpretation:** the initial failure was fixed by enabling anonymous sign-ins in staging. Later runs confirmed real Auth sign-ins and branch/rider RPCs. The expanded customer-order test subsequently identified a missing private rate-limit schema in staging; that helper has now been restored and the full flow is being re-run.
+
+## Final focused two-branch integration verification (28 December 2026)
+
+GitHub Actions run #52238492035, run number 210, completed all six jobs successfully. The real staging Auth smoke verified independent staff identities for Branch A/B, tab-specific session resume, branch-scoped direct Data API reads, real customer QR order submission for dine-in and takeaway, branch-scoped rider creation/listing/login/resume/duty, protected staff-assigned delivery areas, same-user multi-branch dispatch fail-closed, PIN lockout and rejection of live session branch reassignment.
+
+Additional staging-only hardening applied:
+- 16_private_table_rate_limit_helper.sql restores the production private order/alert rate-limit helper into staging. The private schema has no tables; owner is postgres; anon and authenticated have no schema usage or function execute grant; the helper has an empty search path.
+- 17_branch_switch_requires_new_login.sql rejects in-place mutation of sessions.branch_id. A branch change must use safe logout followed by branch-aware login.
+
+The final cleanup query verified zero test restaurant, plans, activation codes, branches, sessions, staff access, orders, payments, customer access, menu items, deals, delivery areas, riders, synthetic Auth users, rate-limit counters and partial fixture records. The private rate-limit helper and branch-switch guard intentionally remain installed in staging.
+
+The live staging Auth smoke is now an explicit workflow-dispatch input or [run-staging-auth] commit-message trigger. It is not run on ordinary pushes because its disposable fixture must first be set up and must always be cleaned after the test. See AUTH_SETUP_REQUIRED.md for the provider status and tests/integration/staging_multibranch_fixture_setup.sql / staging_multibranch_fixture_cleanup.sql for the isolated fixture.

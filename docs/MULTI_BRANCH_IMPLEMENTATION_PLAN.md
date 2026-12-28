@@ -219,3 +219,45 @@ No frontend or SQL implementation was changed in this source-mapping pass.
 - The latest fixture now covers branch-specific delivery-area charges, theme, costing, inventory, and recipe snapshots in addition to menu/deal/session/default-branch/login-resolution contracts.
 - These tests still model the required invariants in an isolated PostgreSQL fixture. They do not execute the live Supabase login RPC or prove live RLS/Realtime/Storage isolation.
 - PR #42 remains draft and unmerged. No production migration or customer-facing design change was made.
+
+## Execution status update (28 December 2026)
+
+**Staging verification: PASS for the focused two-branch staff, customer QR, RLS and rider workflows. Production rollout: NOT APPROVED / NOT DEPLOYED.**
+
+Implemented on the isolated staging project and working branch:
+
+- PIN-verified pre-login branch discovery and branch-aware counter login. Single-branch compatibility remains through the existing staff_login wrapper.
+- Separate sessions/QR secrets and staff access rows per branch. Tab resume remains bound to authenticated user + tab secret + exact session.
+- Branch-specific session configuration snapshots: menu, deals, delivery areas, theme and costing/inventory copy from the selected branch's prior shift. This is a session-snapshot model, not a new canonical branch_menu_items table.
+- Branch-scoped rider ownership, area assignments, rider portal identity, rider operations and delivery dispatch.
+- PIN throttling transaction fix: failed attempts are persisted; the sixth attempt is blocked after five failures.
+- Server-side guard prevents changing a live session's branch_id. Settings now performs a safe logout and requires a fresh branch-aware login. It blocks the switch while open/unpaid orders or unresolved service requests remain.
+- Admin-only one-time new-device Recovery Code rotation, with hash-only storage, no code in audit log, and isolated PostgreSQL regression coverage.
+- Staging-only restore of the private order/alert rate-limit helper with the same owner/search path/ACL restrictions as production.
+
+### Live test evidence
+
+GitHub Actions run #52238492035, run number 210, completed all six jobs successfully:
+
+1. release-check
+2. payment-sql-regression
+3. branch-foundation-contract
+4. rider-branch-isolation-contract
+5. admin-recovery-code-regression
+6. staging-auth-multibranch-smoke
+
+The live staging smoke used actual Supabase anonymous Auth identities for two independent staff branches, two customer identities and one rider identity. It covered branch discovery, independent sessions and tab resumes, direct Data API RLS isolation for menu/deals/delivery areas/orders, Branch A dine-in and Branch B takeaway QR order submission, rider visibility/assignment isolation, rider login/resume/duty, staff-approved area protection, same-user multi-branch dispatch fail-closed, PIN lockout and rejection of in-place branch reassignment.
+
+After the run, the disposable test restaurant, branches, sessions, orders, customer access, menu/deals, delivery areas, riders, synthetic Auth users and PIN rate counters were deleted. The final staging verification returned zero for every fixture count. Only the staging private helper and branch-switch guard remain installed.
+
+### Explicit remaining boundaries
+
+- Branch-count limits, tier inclusions and additional-branch pricing are not implemented because their commercial values and limits have not been approved. Do not invent prices or block branch creation using assumptions.
+- Live Realtime event delivery between physical devices/tabs, Storage image upload/download ACLs, thermal printing and a full buyer-device acceptance pass are not certified by this staging smoke.
+- Third-party penetration testing, formal load testing and disaster-recovery restore drill remain separate buyer-readiness tasks.
+- Branch UI currently uses per-branch session snapshots. A future normalized canonical branch-configuration model would be a separate migration and must not be mixed into this rollout.
+- No production Supabase schema/data/Auth setting and no Cloudflare production deployment was changed. PR #42 remains draft/unmerged pending final code review and explicit release approval.
+
+### Safe live staging test procedure
+
+The real Auth smoke is no longer run on every ordinary push because its disposable staging fixture is deliberately created outside CI. First apply tests/integration/staging_multibranch_fixture_cleanup.sql, then tests/integration/staging_multibranch_fixture_setup.sql to the isolated staging project. Run the GitHub Actions workflow manually with run_staging_auth_smoke=true, or push a commit whose message includes [run-staging-auth]. Always run the cleanup SQL after the test and verify all fixture counts are zero. Never use the production project for this fixture.

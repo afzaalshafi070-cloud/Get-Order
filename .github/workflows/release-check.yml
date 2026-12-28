@@ -5,6 +5,13 @@ on:
     branches: [main]
   push:
     branches: [main, work/branch-scoped-rider-security]
+  workflow_dispatch:
+    inputs:
+      run_staging_auth_smoke:
+        description: "Run live staging Auth/RPC tests after applying the disposable fixture"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -146,7 +153,7 @@ jobs:
         run: psql -h localhost -U postgres -d admin_recovery_test -v ON_ERROR_STOP=1 -f tests/sql/admin_recovery_code_reset.test.sql
 
   staging-auth-multibranch-smoke:
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'work/branch-scoped-rider-security' || github.head_ref == 'test/staging-auth-smoke')) || (github.event_name == 'push' && (github.ref_name == 'work/branch-scoped-rider-security' || github.ref_name == 'test/staging-auth-smoke'))
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_staging_auth_smoke == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-staging-auth]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

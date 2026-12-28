@@ -1,21 +1,19 @@
 # Staging Auth setup gate
 
-The production application relies on Supabase anonymous sign-ins for staff/customer/rider session identities. Staging must allow anonymous sign-ins for the authenticated integration smoke test.
+The production application uses Supabase anonymous sign-ins for staff, customer and rider identities. The isolated Get Order Staging project (tycwwuzagdrfuidhbrqg) now has Allow anonymous sign-ins enabled and verified by real Auth API requests.
 
-## Required one-time staging-only action
+## Verified status
 
-Open the **Get Order Staging** project's Auth Providers page:
+On 28 December 2026, actual POST /auth/v1/signup requests to the staging project issued anonymous sessions. GitHub Actions run #52238492035 then passed the live multi-branch integration smoke test using independent staff A/B, customer A/B, rider and PIN-rate-limit identities.
 
-https://supabase.com/dashboard/project/tycwwuzagdrfuidhbrqg/auth/providers
+Do not change the production project's Auth settings. No email/password provider, SMTP credentials, social provider, or production Auth user was copied for this work.
 
-Enable **Allow anonymous sign-ins**. Do not change the production project's Auth settings.
+## Re-running the live staging smoke safely
 
-This toggle cannot be changed through the Supabase database migration tools connected in this session. The actual Supabase Auth endpoint is the source of truth for verifying whether the setting took effect.
+The live Auth job does not run on every normal push. It is triggered by:
+- GitHub Actions manual dispatch with run_staging_auth_smoke=true; or
+- a push commit message containing [run-staging-auth].
 
-No email/password provider, SMTP credentials, social provider, or production Auth user should be copied for this work.
+Before triggering it, apply tests/integration/staging_multibranch_fixture_cleanup.sql and then tests/integration/staging_multibranch_fixture_setup.sql to the isolated staging project only. After the run, execute the cleanup SQL again and verify the test restaurant, branches, sessions, orders, riders, Auth users and rate-limit counters are all zero.
 
-## Verification history
-
-On 28 December 2026, the staging Auth endpoint previously returned HTTP 422 `anonymous_provider_disabled`. The user has now confirmed the staging-only toggle was enabled/saved. A fresh real Auth/API smoke test is being run; do not treat the setting as verified until the endpoint and multi-branch RPC tests pass.
-
-Do not enable or change anything in production. The disposable fixture contains synthetic staging-only records and must be removed after the run.
+Never run the fixture on production. The browser-facing publishable key is used for the test; do not copy service-role or admin secrets into GitHub or logs.
