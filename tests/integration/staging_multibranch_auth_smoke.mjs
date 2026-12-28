@@ -318,6 +318,30 @@ try {
   const orderB = await placeTestOrder(customerB, loginB.session, 'takeaway', menuB.id, 'CI Customer B', 'takeaway');
   assert.equal(orderA.session_id, loginA.session.id);
   assert.equal(orderB.session_id, loginB.session.id);
+
+  // Customer QR bootstrap must grant read access only to the selected branch's
+  // menu/deals and the customer's own active order.
+  const customerMenuA = await selectSessionRows(customerA, 'menu_items', 'id,session_id,name', loginA.session.id);
+  const customerMenuB = await selectSessionRows(customerB, 'menu_items', 'id,session_id,name', loginB.session.id);
+  const customerDealsA = await selectSessionRows(customerA, 'deals', 'id,session_id,name', loginA.session.id);
+  const customerDealsB = await selectSessionRows(customerB, 'deals', 'id,session_id,name', loginB.session.id);
+  const customerMenuAcrossA = await selectSessionRows(customerA, 'menu_items', 'id,session_id,name', loginB.session.id);
+  const customerMenuAcrossB = await selectSessionRows(customerB, 'menu_items', 'id,session_id,name', loginA.session.id);
+  const customerOrdersA = await selectSessionRows(customerA, 'orders', 'id,session_id,table_id,status', loginA.session.id);
+  const customerOrdersB = await selectSessionRows(customerB, 'orders', 'id,session_id,table_id,status', loginB.session.id);
+  const customerOrdersAcrossA = await selectSessionRows(customerA, 'orders', 'id,session_id,table_id,status', loginB.session.id);
+  const customerOrdersAcrossB = await selectSessionRows(customerB, 'orders', 'id,session_id,table_id,status', loginA.session.id);
+  assert.deepEqual(customerMenuA.map(x => x.id), [menuA.id]);
+  assert.deepEqual(customerMenuB.map(x => x.id), [menuB.id]);
+  assert.equal(customerDealsA.length, 1);
+  assert.equal(customerDealsB.length, 1);
+  assert.deepEqual(customerMenuAcrossA, []);
+  assert.deepEqual(customerMenuAcrossB, []);
+  assert.deepEqual(customerOrdersA.map(x => x.id), [orderA.id]);
+  assert.deepEqual(customerOrdersB.map(x => x.id), [orderB.id]);
+  assert.deepEqual(customerOrdersAcrossA, []);
+  assert.deepEqual(customerOrdersAcrossB, []);
+
   const ordersA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginA.session.id);
   const ordersB = await selectSessionRows(staffB, 'orders', 'id,session_id,table_id', loginB.session.id);
   const ordersCrossA = await selectSessionRows(staffA, 'orders', 'id,session_id,table_id', loginB.session.id);
@@ -486,6 +510,7 @@ try {
       'cross-branch logout cannot detach another tab identity',
       'direct Data API RLS isolation for menu, deals, delivery areas and orders',
       'customer order submission routes through each branch QR secret and session',
+      'customer Data API reads remain isolated to the QR-selected branch',
       'cross-branch rider visibility and assignment denial',
       'rider profile cannot change staff-approved primary area',
       'rider login, resume and branch identity isolation',
