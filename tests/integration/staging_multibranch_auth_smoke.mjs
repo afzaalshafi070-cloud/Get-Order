@@ -5,7 +5,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const API_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 const RESTAURANT_ID = 'get-order-mb-ci-20261228';
 const PIN = '246810';
-const ACTIVATION_CODE = 'GO-MB-CI-20261228';
+const ACTIVATION_CODE = ''; // This expanded smoke uses two pre-seeded staging sessions; first-login activation was covered by the previous live smoke.
 const BRANCH_A = 'a1a10000-0000-4000-8000-000000000001';
 const BRANCH_B = 'b2b20000-0000-4000-8000-000000000002';
 
