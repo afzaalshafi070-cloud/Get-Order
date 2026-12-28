@@ -300,3 +300,8 @@ Still not certified until the expanded live checks pass:
 - Formal concurrent load testing, independent penetration testing and a disaster-recovery restore drill.
 
 These remaining items must be closed or explicitly accepted as release limitations before describing the product as fully production-certified. Do not change the locked customer portal design to address them.
+
+
+## Live integration-test execution (28 December 2026)
+
+The expanded staging smoke test now includes real Realtime WebSocket delivery checks and Storage HTTP upload/download/delete ACL checks for session logos and rider photos. It uses only disposable staging sessions and Auth identities. The CI workflow's live job is deliberately opt-in: apply the fixture setup SQL on staging first, then push a commit whose message contains `[run-staging-auth]` (or dispatch the workflow with its staging smoke input). The script attempts Storage cleanup in its `finally` block; also run the fixture cleanup SQL and verify counts after each test attempt.
