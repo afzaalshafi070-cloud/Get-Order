@@ -455,3 +455,22 @@ A separate PostgreSQL 16 fixture, `tests/sql/rider_branch_isolation_contract.tes
 The current production login functions were re-read in a read-only query on 28 December. The existing rate-limited `staff_login` wrapper calls `_staff_login_unratelimited`; the latter still selects active and previous sessions restaurant-wide and creates a new session without explicitly persisting the selected branch. Its snapshot-copy exception blocks still suppress some errors. `staff_resume` still resumes the exact tab-secret session without checking whether its linked branch remains active. These are still implementation blockers.
 
 No production schema, function, policy, rider assignment, session, frontend, or Cloudflare deployment was changed in this batch.
+
+
+## Isolated staging readiness re-check (28 December 2026)
+
+A fresh read-only catalog comparison was run against production project `vawynibsdxjppcaibdvo` and isolated staging project `tycwwuzagdrfuidhbrqg`.
+
+- Production currently has 49 public base tables, 207 public functions, and 50 public RLS policies.
+- Staging currently has only 3 public tables (`admin_audit_log`, `restaurant_plans`, and `staging_admin_key`), 2 public functions, and 0 public RLS policies.
+- Production reports 40 applied migrations in its migration history; staging reports only 4 staging-specific harness/recovery migrations. The repository migration folder is not a faithful reconstruction of the live production migration history.
+- Production has application-specific tables including sessions, staff_access, restaurant_branches, branch_delivery_areas, riders, rider_area_assignments, orders, menu_items, payments, and customer/rider access records. These are not present in staging.
+- Production extension inventory includes pgcrypto, pg_trgm, pg_stat_statements, supabase_vault, uuid-ossp, and plpgsql. This inventory must be reconciled before attempting a faithful schema rebuild.
+
+### Decision
+
+Staging is **not currently a valid integration-test environment** for branch-aware login or rider isolation. The PostgreSQL contract fixtures in GitHub remain useful for testing modeled constraints, but they do not execute the live RPCs, RLS policies, Auth identity lifecycle, or Storage/Realtime boundaries.
+
+Do not apply the old `schema.sql`, copy production data, or run branch migrations against production as a workaround. The next safe engineering task is to reconstruct a versioned, reviewed schema baseline from the live catalog and repository history, then add synthetic-only fixtures and validate the resulting staging project. This requires careful treatment of Auth/Storage schemas and privileged functions; a blind dump-and-replay is not an acceptable shortcut.
+
+No production or staging schema/data/function was changed during this re-check. No Cloudflare deployment was triggered.
