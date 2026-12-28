@@ -24,7 +24,7 @@ function readInitialQuery() {
 // Counter entry: language -> Login (existing) | Register (new restaurant).
 // Register: name + PIN + phone + plan -> server returns the auto activation code and a
 // recovery code (shown once). Then we log in automatically with the activation code.
-export default function LoginGate({ onSubmit, error, loading }) {
+export default function LoginGate({ onSubmit, error, loading, branches = [], onBranchSelect, onClearBranches }) {
   const initialQuery = readInitialQuery()
   const [stage, setStage] = useState(
     initialQuery.mode ? initialQuery.mode : (hasChosenLang() ? 'choose' : 'lang')
@@ -173,7 +173,7 @@ export default function LoginGate({ onSubmit, error, loading }) {
           <h1 style={{ ...titleStyle, marginTop: 4 }}>{t('choose_register')}</h1>
 
           <label style={labelStyle}>{t('restaurant_name')} *</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Cafe Noor" style={inputStyle} autoComplete="organization" />
+          <input value={name} onChange={e => { setName(e.target.value); onClearBranches?.() }} placeholder="e.g. Cafe Noor" style={inputStyle} autoComplete="organization" />
 
           <label style={{ ...labelStyle, marginTop: 14 }}>{t('pin')} *</label>
           <input value={pin} onChange={e => setPin(e.target.value)} placeholder="4–6 digit PIN" style={inputStyle} inputMode="numeric" autoComplete="off" />
@@ -236,20 +236,42 @@ export default function LoginGate({ onSubmit, error, loading }) {
         <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Cafe Noor" style={inputStyle} autoComplete="organization" />
 
         <label style={{ ...labelStyle, marginTop: 14 }}>{t('pin')}</label>
-        <input value={pin} onChange={e => setPin(e.target.value)} placeholder="4–6 digit PIN" style={inputStyle} inputMode="numeric" autoComplete="current-password" />
+        <input value={pin} onChange={e => { setPin(e.target.value); onClearBranches?.() }} placeholder="4–6 digit PIN" style={inputStyle} inputMode="numeric" autoComplete="current-password" />
 
         <label style={{ ...labelStyle, marginTop: 14 }}>
           {t('recovery_or_activation')}
           <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> {t('optional')}</span>
         </label>
-        <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="RC-XXXXXXXXXXXX" style={inputStyle} autoComplete="off" />
+        <input value={code} onChange={e => { setCode(e.target.value.toUpperCase()); onClearBranches?.() }} placeholder="RC-XXXXXXXXXXXX" style={inputStyle} autoComplete="off" />
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{t('login_code_help')}</div>
 
         {error && <div style={{ color: 'var(--clay)', fontSize: 13, marginTop: 12, lineHeight: 1.4 }}>{error}</div>}
 
-        <button type="submit" disabled={loading} style={{ ...primaryBtn, opacity: loading ? 0.6 : 1 }}>
+        <button type="submit" disabled={loading || branches.length > 0} style={{ ...primaryBtn, opacity: loading || branches.length > 0 ? 0.6 : 1 }}>
           {loading ? t('connecting') : t('connect')}
         </button>
+
+        {branches.length > 0 && (
+          <div style={{ marginTop: 16, borderTop: '1px solid var(--line, #e7e5e4)', paddingTop: 14 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 5 }}>Choose your branch</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10 }}>Credentials verified. Select the counter branch you want to open.</div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {branches.map(branch => (
+                <button
+                  key={branch.id}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => onBranchSelect?.(branch.id)}
+                  style={{ ...primaryBtn, display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: loading ? 0.6 : 1 }}
+                >
+                  <span>{branch.branch_name}</span>
+                  {branch.is_default ? <span style={{ fontSize: 10, opacity: 0.75 }}>DEFAULT</span> : null}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={onClearBranches} style={{ ...backBtn, marginTop: 10 }}>Change login details</button>
+          </div>
+        )}
       </form>
     </div>
   )
