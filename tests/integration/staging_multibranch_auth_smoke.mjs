@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const API_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -13,6 +15,9 @@ assert.ok(SUPABASE_URL, 'SUPABASE_URL is required');
 assert.ok(API_KEY, 'SUPABASE_PUBLISHABLE_KEY is required');
 
 const createdAuthUsers = [];
+const createdStorageObjects = [];
+const realtimeChannels = [];
+const realtimeClients = [];
 const staffTabA = randomUUID();
 const staffTabB = randomUUID();
 const staffTabBShared = randomUUID();
@@ -133,6 +138,100 @@ async function insertDeal(auth, sessionId, name) {
   });
   assert.ok(result.ok, `Insert deal ${name} failed (${result.status}): ${JSON.stringify(result.payload)}`);
   return Array.isArray(result.payload) ? result.payload[0] : result.payload;
+}
+
+
+function storageObjectEndpoint(bucket, path) {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  return `object/${bucket}/${encodedPath}`;
+}
+
+async function storageRequest(auth, method, endpoint, body = undefined, contentType = 'application/json') {
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/${endpoint}`, {
+    method,
+    headers: {
+      apikey: API_KEY,
+      authorization: `Bearer ${auth.token}`,
+      ...(body instanceof Uint8Array
+        ? { 'content-type': contentType, 'x-upsert': 'false' }
+        : { 'content-type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: body instanceof Uint8Array ? body : JSON.stringify(body) }),
+  });
+  const raw = await response.text();
+  let payload;
+  try { payload = raw ? JSON.parse(raw) : null; }
+  catch { payload = raw; }
+  return { ok: response.ok, status: response.status, payload, raw };
+}
+
+async function uploadStorageFixture(auth, bucket, path, bytes) {
+  const result = await storageRequest(auth, 'POST', storageObjectEndpoint(bucket, path), bytes, 'image/png');
+  assert.ok(result.ok, `Storage upload ${bucket}/${path} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  createdStorageObjects.push({ auth, bucket, path });
+  return result;
+}
+
+async function removeStorageFixture(auth, bucket, path) {
+  const result = await storageRequest(auth, 'DELETE', `object/${bucket}`, { prefixes: [path] });
+  assert.ok(result.ok, `Storage removal ${bucket}/${path} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  return result;
+}
+
+async function assertPublicStorageObject(bucket, path, expectedBytes) {
+  const url = `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const response = await fetch(url);
+  assert.equal(response.status, 200, `Public ${bucket}/${path} should be downloadable`);
+  const actual = Buffer.from(await response.arrayBuffer());
+  assert.deepEqual(actual, expectedBytes, `Downloaded ${bucket}/${path} must match uploaded bytes`);
+}
+
+function waitForRealtimeEvent(events, predicate, label, timeoutMs = 12000) {
+  const startedAt = Date.now();
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      const event = events.find(predicate);
+      if (event) return resolve(event);
+      if (Date.now() - startedAt >= timeoutMs) {
+        return reject(new Error(`Timed out waiting for Realtime event: ${label}; received ${events.length} event(s)`));
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+async function subscribeToBranchOrders(auth, sessionId, label) {
+  const client = createClient(SUPABASE_URL, API_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  await client.realtime.setAuth(auth.token);
+  const events = [];
+  const channel = client
+    .channel(`get-order-ci-${label}-${randomUUID()}`)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'orders',
+      filter: `session_id=eq.${sessionId}`,
+    }, payload => events.push(payload));
+
+  realtimeClients.push(client);
+  realtimeChannels.push({ client, channel, events, label });
+
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    channel.subscribe((status, error) => {
+      if (status === 'SUBSCRIBED' && !settled) {
+        settled = true;
+        resolve();
+      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status) && !settled) {
+        settled = true;
+        reject(new Error(`Realtime ${label} subscription failed: ${status} ${error?.message || ''}`));
+      }
+    });
+  });
+  return { client, channel, events };
 }
 
 async function placeTestOrder(auth, session, tableId, menuItemId, customerName, fulfillment) {
@@ -312,6 +411,34 @@ try {
   assert.deepEqual(deliveryCrossA, []);
   assert.deepEqual(deliveryCrossB, []);
 
+  // Real Storage HTTP tests: staff may only change its own session folder.
+  const pngBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ZkAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const logoPath = `${loginA.session.id}/ci-logo-${randomUUID()}.png`;
+  await uploadStorageFixture(staffA, 'restaurant-logos', logoPath, pngBytes);
+
+  const crossBranchLogoUpload = await storageRequest(
+    staffB, 'POST', storageObjectEndpoint('restaurant-logos', logoPath), pngBytes, 'image/png',
+  );
+  assert.equal(crossBranchLogoUpload.ok, false, 'Branch B staff must not upload into Branch A logo folder');
+  assert.ok(crossBranchLogoUpload.status >= 400);
+
+  const crossBranchLogoDelete = await storageRequest(
+    staffB, 'DELETE', 'object/restaurant-logos', { prefixes: [logoPath] },
+  );
+  assert.equal(crossBranchLogoDelete.ok, false, 'Branch B staff must not delete Branch A logo object');
+  assert.ok(crossBranchLogoDelete.status >= 400);
+
+  await assertPublicStorageObject('restaurant-logos', logoPath, pngBytes);
+  await removeStorageFixture(staffA, 'restaurant-logos', logoPath);
+  const logoIndex = createdStorageObjects.findIndex(x => x.bucket === 'restaurant-logos' && x.path === logoPath);
+  if (logoIndex >= 0) createdStorageObjects.splice(logoIndex, 1);
+  const removedLogo = await fetch(`${SUPABASE_URL}/storage/v1/object/public/restaurant-logos/${logoPath}`);
+  assert.equal(removedLogo.ok, false, 'Removed logo fixture must no longer be publicly downloadable');
+  console.log('STAGING_STORAGE_LOGO_ACL_PASS');
+
   const customerA = await signInAnonymously('customer-branch-a');
   const customerB = await signInAnonymously('customer-branch-b');
   const orderA = await placeTestOrder(customerA, loginA.session, 'T1', menuA.id, 'CI Customer A', null);
@@ -350,6 +477,27 @@ try {
   assert.deepEqual(ordersB.map(x => x.id), [orderB.id]);
   assert.deepEqual(ordersCrossA, [], 'Branch A staff must not read Branch B orders');
   assert.deepEqual(ordersCrossB, [], 'Branch B staff must not read Branch A orders');
+
+  // Verify actual Postgres Changes WebSocket delivery is isolated by session/branch.
+  const realtimeA = await subscribeToBranchOrders(staffA, loginA.session.id, 'branch-a');
+  const realtimeB = await subscribeToBranchOrders(staffB, loginB.session.id, 'branch-b');
+
+  const realtimeOrderA = await placeTestOrder(
+    customerA, loginA.session, 'T-REALTIME-A', menuA.id, 'CI Realtime A', null,
+  );
+  await waitForRealtimeEvent(realtimeA.events, event => event.new?.id === realtimeOrderA.id, 'Branch A order');
+  await new Promise(resolve => setTimeout(resolve, 900));
+  assert.equal(realtimeB.events.some(event => event.new?.id === realtimeOrderA.id), false,
+    'Branch B staff must not receive Branch A Realtime order events');
+
+  const realtimeOrderB = await placeTestOrder(
+    customerB, loginB.session, 'T-REALTIME-B', menuB.id, 'CI Realtime B', 'takeaway',
+  );
+  await waitForRealtimeEvent(realtimeB.events, event => event.new?.id === realtimeOrderB.id, 'Branch B order');
+  await new Promise(resolve => setTimeout(resolve, 900));
+  assert.equal(realtimeA.events.some(event => event.new?.id === realtimeOrderB.id), false,
+    'Branch A staff must not receive Branch B Realtime order events');
+  console.log('STAGING_REALTIME_BRANCH_ISOLATION_PASS');
 
   // Rider creation, assignments and listings are branch scoped.
   await rpcFails(staffA, 'staff_create_rider', {
@@ -429,6 +577,13 @@ try {
 
   // Rider portal uses a distinct, real Supabase-issued anonymous identity.
   const riderAuth = await signInAnonymously('rider-branch-a');
+  const riderPhotoPath = `${riderA.rider_id}/ci-rider-${randomUUID()}.png`;
+  const staffRiderPhotoUpload = await storageRequest(
+    staffA, 'POST', storageObjectEndpoint('rider-photos', riderPhotoPath), pngBytes, 'image/png',
+  );
+  assert.equal(staffRiderPhotoUpload.ok, false, 'Restaurant staff must not upload into rider-private photo folder');
+  assert.ok(staffRiderPhotoUpload.status >= 400);
+
   const riderLogin = await rpcOk(riderAuth, 'rider_portal_login', {
     p_restaurant_id: RESTAURANT_ID,
     p_link_token: riderA.link_token,
@@ -452,6 +607,20 @@ try {
     p_email: null,
   });
   assert.equal(profile.primary_area, areaAName);
+
+  await uploadStorageFixture(riderAuth, 'rider-photos', riderPhotoPath, pngBytes);
+  await assertPublicStorageObject('rider-photos', riderPhotoPath, pngBytes);
+  const wrongRiderDelete = await storageRequest(
+    staffA, 'DELETE', 'object/rider-photos', { prefixes: [riderPhotoPath] },
+  );
+  assert.equal(wrongRiderDelete.ok, false, 'Restaurant staff must not delete rider-owned photo object');
+  assert.ok(wrongRiderDelete.status >= 400);
+  await removeStorageFixture(riderAuth, 'rider-photos', riderPhotoPath);
+  const riderPhotoIndex = createdStorageObjects.findIndex(x => x.bucket === 'rider-photos' && x.path === riderPhotoPath);
+  if (riderPhotoIndex >= 0) createdStorageObjects.splice(riderPhotoIndex, 1);
+  const removedRiderPhoto = await fetch(`${SUPABASE_URL}/storage/v1/object/public/rider-photos/${riderPhotoPath}`);
+  assert.equal(removedRiderPhoto.ok, false, 'Removed rider photo fixture must no longer be publicly downloadable');
+  console.log('STAGING_STORAGE_RIDER_ACL_PASS');
 
   const riderOrders = await rpcOk(riderAuth, 'rider_portal_list_orders', { p_portal_token: portalToken });
   assert.deepEqual(riderOrders, [], 'New synthetic rider should have no delivery orders');
@@ -511,6 +680,9 @@ try {
       'direct Data API RLS isolation for menu, deals, delivery areas and orders',
       'customer order submission routes through each branch QR secret and session',
       'customer Data API reads remain isolated to the QR-selected branch',
+      'Realtime order events reach only staff assigned to the matching branch session',
+      'restaurant logo Storage upload/read/delete and cross-branch staff denial',
+      'rider photo Storage upload/read/delete and non-rider staff denial',
       'cross-branch rider visibility and assignment denial',
       'rider profile cannot change staff-approved primary area',
       'rider login, resume and branch identity isolation',
@@ -522,4 +694,20 @@ try {
   console.error('STAGING_MULTIBRANCH_AUTH_SMOKE_FAILED', error?.stack || error);
   console.log('STAGING_AUTH_USER_IDS_FOR_CLEANUP', JSON.stringify(createdAuthUsers));
   process.exitCode = 1;
+} finally {
+  for (const item of [...createdStorageObjects].reverse()) {
+    try {
+      await removeStorageFixture(item.auth, item.bucket, item.path);
+      console.log(`STAGING_STORAGE_CLEANED ${item.bucket}/${item.path}`);
+    } catch (cleanupError) {
+      console.error(`STAGING_STORAGE_CLEANUP_FAILED ${item.bucket}/${item.path}`, cleanupError?.message || cleanupError);
+    }
+  }
+  for (const item of realtimeChannels) {
+    try { await item.client.removeChannel(item.channel); }
+    catch (cleanupError) { console.warn('Realtime channel cleanup failed:', cleanupError?.message || cleanupError); }
+  }
+  for (const client of realtimeClients) {
+    try { await client.removeAllChannels(); } catch {}
+  }
 }

@@ -1,6 +1,6 @@
 # Multi-branch implementation: safe execution plan
 
-Status: foundation audit and contract test preparation. No production changes.
+Status: staging implementation and automated integration validation complete; production rollout remains gated. No production schema, data, Auth configuration or Cloudflare production deployment has been changed.
 
 ## Confirmed application path
 - The Counter Dashboard currently calls `staff_login` with restaurant name, PIN, activation code, tab secret, silent flag and device token. It sends no branch identifier.
@@ -269,3 +269,34 @@ The stricter live staging run [#52241016985](https://github.com/afzaalshafi070-c
 The final staging cleanup again returned zero for fixture restaurant, plan, activation code, branches, sessions, staff access, customer orders, order payments, customer access, menu items, deals, delivery areas, riders, synthetic Auth users and rate-limit counters. The staging-only private rate-limit helper and branch-switch guard remain installed with browser-role access denied.
 
 **Production remains untouched and rollout is still gated.** The production database currently has the legacy in-place `staff_set_current_branch` RPC and the `main` UI calls it. Focused containment PR #45 disables that UI control and supplies a server-side guard migration. Do not roll out the branch UI from this PR alone: merge/deploy the hotfix containment first, then review and release branch-aware login from this PR to restore safe branch selection.
+
+
+## Current verified state (28 December 2026)
+
+The branch-aware implementation is installed and verified in the isolated Get Order Staging project. Earlier planning notes above are retained as implementation history, not as the current feature status.
+
+Verified in GitHub Actions run #218:
+- Branch pre-login discovery after valid PIN, separate active sessions and branch/tab-specific resume.
+- Cross-branch staff identity and logout isolation.
+- Direct Data API RLS isolation for menu items, deals, delivery areas and orders.
+- Real customer QR bootstrap plus dine-in and takeaway order placement into the selected session.
+- Customer reads restricted to the QR-selected branch.
+- Rider visibility, creation, assignment, portal login/resume/duty and staff-approved primary area.
+- Dispatch fails closed when one Auth identity owns multiple active branch sessions.
+- Persistent five-attempt PIN lockout.
+- Admin Recovery Code rotation regression.
+- Payment/delivery and branch-ownership contract tests.
+
+Verified separately in hotfix PR #45 / run #217:
+- A live session cannot change its branch ID in place. Same-branch selection is idempotent; cross-branch selection is rejected without moving the original QR/session.
+
+Cloudflare Preview currently inherits production Supabase environment variables. Do not place live orders or change business data from a branch Preview. Live integration tests must target the isolated staging Supabase endpoint directly.
+
+Still not certified until the expanded live checks pass:
+- Physical-device Realtime delivery and branch fan-out isolation.
+- Storage upload/download/delete ACL behaviour using actual Storage HTTP requests.
+- Real thermal printer hardware.
+- Full buyer-owned device acceptance.
+- Formal concurrent load testing, independent penetration testing and a disaster-recovery restore drill.
+
+These remaining items must be closed or explicitly accepted as release limitations before describing the product as fully production-certified. Do not change the locked customer portal design to address them.
