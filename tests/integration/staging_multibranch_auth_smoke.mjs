@@ -192,7 +192,7 @@ async function assertPublicStorageObject(bucket, path, expectedBytes) {
   assert.deepEqual(actual, expectedBytes, `Downloaded ${bucket}/${path} must match uploaded bytes`);
 }
 
-function waitForRealtimeEvent(events, predicate, label, timeoutMs = 12000) {
+function waitForRealtimeEvent(events, predicate, label, timeoutMs = 20000) {
   const startedAt = Date.now();
   return new Promise((resolve, reject) => {
     const check = () => {
@@ -498,6 +498,10 @@ try {
   // Verify actual Postgres Changes WebSocket delivery is isolated by session/branch.
   const realtimeA = await subscribeToBranchOrders(staffA, loginA.session.id, 'branch-a');
   const realtimeB = await subscribeToBranchOrders(staffB, loginB.session.id, 'branch-b');
+
+  // Supabase Realtime may initialize a cold tenant's WAL replication slot
+  // just after a WebSocket channel is acknowledged. Let the stream become ready.
+  await new Promise(resolve => setTimeout(resolve, 5000));
 
   const realtimeOrderA = await placeTestOrder(
     customerA, loginA.session, 'T-REALTIME-A', menuA.id, 'CI Realtime A', null,
