@@ -159,7 +159,7 @@ BEGIN
   PERFORM public.dispatch_waiting_deliveries_for_branch(ps.restaurant_id,r.branch_id,50);
   RETURN jsonb_build_object('ok',true,'order_id',o.id);
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.rider_portal_set_duty(p_portal_token text, p_duty_status text)
@@ -224,7 +224,7 @@ BEGIN
   SELECT duty_status INTO v_active_status FROM public.riders WHERE id=r.id;
   RETURN jsonb_build_object('ok',true,'duty_status',v_active_status);
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.rider_portal_verify_delivery_pin(p_portal_token text, p_order_id uuid, p_pin text)
@@ -292,7 +292,7 @@ BEGIN
   PERFORM public.dispatch_waiting_deliveries_for_branch(ps.restaurant_id,r.branch_id,50);
   RETURN jsonb_build_object('ok',true,'order_id',o.id,'message','Delivery Successfully Verified');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.staff_set_rider_duty(p_session_id uuid, p_tab_secret text, p_rider_id uuid, p_duty_status text)
@@ -326,5 +326,5 @@ BEGIN
 
   RETURN ok;
 END;
-$function$
+$function$;
 
