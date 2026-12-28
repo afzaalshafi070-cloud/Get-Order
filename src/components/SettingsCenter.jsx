@@ -50,7 +50,7 @@ function parseTheme(theme) {
 }
 
 
-function BranchRequestForm({ session, onBranchSwitch }) {
+function BranchRequestForm({ session }) {
   const [branchName, setBranchName] = useState('')
   const [address, setAddress] = useState('')
   const [area, setArea] = useState('')
@@ -104,7 +104,7 @@ function BranchRequestForm({ session, onBranchSwitch }) {
       {branches.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45, margin: '0 0 8px' }}>
-            Doosri branch par jane ke liye current session se safe logout hoga. Unpaid/open orders ya pending customer requests hon to pehle unhein complete karein. Existing QR/session ko doosri branch mein move nahi kiya jayega.
+            Branch switching temporarily disabled hai kyun ke is waqt login screen branch select nahi karti. Naya branch-aware login release hone ke baad yeh option safe tareeqe se wapas aayega. Existing QR/session ko doosri branch mein move na karein.
           </p>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Active branches</div>
           {branches.map(b => (
@@ -114,12 +114,7 @@ function BranchRequestForm({ session, onBranchSwitch }) {
                 {b.id === session.branch_id ? (
                   <span style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 9px', fontSize: 10, fontWeight: 800, color: 'var(--text-muted)' }}>CURRENT</span>
                 ) : (
-                  <button type="button" onClick={async () => {
-                    try {
-                      const result = await onBranchSwitch?.(b)
-                      if (result?.ok === false) setMsg(result.message || 'Branch switch nahi hua')
-                    } catch (e) { setMsg(e?.message || 'Branch switch nahi hua') }
-                  }} style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800 }}>Switch via login</button>
+                  <button type="button" disabled title="Available after branch-aware login is released" style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800, opacity: 0.55, cursor: 'not-allowed' }}>Switch unavailable</button>
                 )}
               </div>
             </div>
@@ -157,7 +152,6 @@ export default function SettingsCenter({
   onPlanRefresh,
   onCloseShift,
   onLogout,
-  onBranchSwitch,
   onUpgrade,
 }) {
   const { t, lang } = useT()
@@ -440,7 +434,7 @@ export default function SettingsCenter({
             <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 0, lineHeight: 1.5 }}>
               {t('set_branches_text')}
             </p>
-            <BranchRequestForm session={session} onBranchSwitch={onBranchSwitch} />
+            <BranchRequestForm session={session} />
           </Section>
         ) : (
           <UpgradeGate featureKey="multi_branch" onUpgrade={() => { setSection('subscription'); onUpgrade?.() }} />
