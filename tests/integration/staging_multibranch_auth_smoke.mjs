@@ -61,8 +61,15 @@ async function rpcOk(auth, name, body) {
 
 async function rpcFails(auth, name, body, expectedMessage) {
   const result = await rpc(auth, name, body);
-  assert.equal(result.ok, false, `${name} should have failed, got ${JSON.stringify(result.payload)}`);
   const message = JSON.stringify(result.payload);
+
+  // Failed PINs return structured JSON so the rate-limit counter can commit.
+  if (result.ok && result.payload?.ok === false) {
+    assert.ok(message.includes(expectedMessage), `${name} expected ${expectedMessage}, got ${message}`);
+    return result.payload;
+  }
+
+  assert.equal(result.ok, false, `${name} should have failed, got ${JSON.stringify(result.payload)}`);
   assert.ok(message.includes(expectedMessage), `${name} expected ${expectedMessage}, got ${message}`);
   return result.payload;
 }
@@ -247,7 +254,7 @@ try {
       p_tab_secret: randomUUID(),
       p_silent: false,
       p_device_token: randomUUID(),
-      p_branch_id: null,
+      p_branch_id: BRANCH_A,
     }, 'INVALID_PIN');
   }
   await rpcFails(rateLimitAuth, 'staff_login_branch', {
@@ -257,7 +264,7 @@ try {
     p_tab_secret: randomUUID(),
     p_silent: false,
     p_device_token: randomUUID(),
-    p_branch_id: null,
+    p_branch_id: BRANCH_A,
   }, 'STAFF_LOGIN_TEMPORARILY_BLOCKED');
 
   console.log('STAGING_MULTIBRANCH_AUTH_SMOKE_PASS', JSON.stringify({
