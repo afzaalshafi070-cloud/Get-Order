@@ -926,7 +926,7 @@ CREATE INDEX IF NOT EXISTS idx_sub_pay_req_pending ON public.subscription_paymen
 CREATE INDEX IF NOT EXISTS idx_sub_pay_req_restaurant ON public.subscription_payment_requests USING btree (restaurant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sub_pay_req_status ON public.subscription_payment_requests USING btree (status) WHERE (status = 'pending'::text);
 
--- 5. Production function definitions (except staging recovery harness overrides).
+-- 5. Production function definitions. PL/pgSQL bodies are installed before SQL wrappers.
 CREATE OR REPLACE FUNCTION public._admin_log(p_action text, p_restaurant_id text, p_result text, p_meta jsonb)
  RETURNS void
  LANGUAGE plpgsql
@@ -1019,23 +1019,6 @@ begin
   end if;
   return s;
 end $function$;
-CREATE OR REPLACE FUNCTION public._payment_audit(p_order_id uuid, p_restaurant_id text, p_event text, p_from text, p_to text, p_actor_type text, p_actor uuid, p_amount numeric, p_method text, p_reason text)
- RETURNS void
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-  insert into payment_events(order_id,restaurant_id,event_type,from_status,to_status,actor_type,actor_user_id,amount,method_code,reason)
-  values(p_order_id,p_restaurant_id,p_event,p_from,p_to,p_actor_type,p_actor,p_amount,p_method,p_reason);
-$function$;
-CREATE OR REPLACE FUNCTION public._payment_customer_order_ids()
- RETURNS SETOF uuid
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-  select o.id from orders o where o.customer_user_id=auth.uid();
-$function$;
 CREATE OR REPLACE FUNCTION public._payment_load_customer_order(p_session_id uuid, p_order_id uuid)
  RETURNS orders
  LANGUAGE plpgsql
@@ -1048,22 +1031,6 @@ begin
   if not found then raise exception 'ORDER_NOT_FOUND'; end if;
   return o;
 end $function$;
-CREATE OR REPLACE FUNCTION public._payment_staff_restaurant_ids()
- RETURNS SETOF text
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-  select s.restaurant_id from staff_access sa join sessions s on s.id=sa.session_id where sa.user_id=auth.uid();
-$function$;
-CREATE OR REPLACE FUNCTION public._pin_key()
- RETURNS text
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'vault', 'pg_temp'
-AS $function$
-  select d.decrypted_secret from vault.decrypted_secrets d where d.name='delivery_pin_key' limit 1;
-$function$;
 CREATE OR REPLACE FUNCTION public._pin_view(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3136,22 +3103,6 @@ AS $function$
                                                                                                                                                               return true;
                                                                                                                                                               end;
                                                                                                                                                               $function$;
-CREATE OR REPLACE FUNCTION public.customer_active_promo(p_session_id uuid)
- RETURNS jsonb
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select coalesce(
-    (select jsonb_build_object(
-        'text', nullif(trim(coalesce(s.active_promo_text,'')),''),
-        'image_url', nullif(trim(coalesce(s.active_promo_image_url,'')),''),
-        'updated_at', s.active_promo_updated_at
-      )
-     from sessions s where s.id = p_session_id),
-    jsonb_build_object('text', null, 'image_url', null)
-  );
-$function$;
 CREATE OR REPLACE FUNCTION public.customer_begin_online_payment(p_session_id uuid, p_table_id text, p_order_id uuid, p_method_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3438,20 +3389,6 @@ begin
     'rejection_reason',op.rejection_reason,'verified_at',op.verified_at,'claim_count',op.claim_count,
     'has_delivery_pin',exists(select 1 from order_delivery_pins p where p.order_id=o.id and p.used_at is null and p.invalidated_at is null and p.expires_at>now()));
 end $function$;
-CREATE OR REPLACE FUNCTION public.customer_get_room(p_restaurant_id text, p_qr_secret text)
- RETURNS TABLE(id uuid, restaurant_id text, restaurant_name text, logo_url text, theme jsonb, tax_percent numeric, tax_label text)
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select s.id, s.restaurant_id, s.restaurant_name, s.logo_url,
-         s.theme, s.tax_percent, s.tax_label
-    from public.sessions s
-   where s.restaurant_id = p_restaurant_id
-     and s.qr_secret = p_qr_secret
-     and s.is_active = true
-   limit 1;
-$function$;
 CREATE OR REPLACE FUNCTION public.customer_list_payment_methods(p_session_id uuid, p_table_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3467,18 +3404,6 @@ begin
     into result from restaurant_payment_methods m where m.restaurant_id=s.restaurant_id and m.is_enabled;
   return result;
 end $function$;
-CREATE OR REPLACE FUNCTION public.customer_list_restaurant_reviews(p_restaurant_id text)
- RETURNS TABLE(average_rating numeric, review_count bigint, id uuid, display_name text, stars integer, review_text text, created_at timestamp with time zone)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
- select coalesce((select round(avg(r.stars)::numeric,1) from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'),0),
- (select count(*) from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'),
- r.id,r.display_name,r.stars,r.review_text,r.created_at
- from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'
- order by r.created_at desc limit 8;
-$function$;
 CREATE OR REPLACE FUNCTION public.customer_lookup_orders(p_session_id uuid, p_table_id text, p_order_ids uuid[], p_customer_token text)
  RETURNS SETOF orders
  LANGUAGE plpgsql
@@ -4450,17 +4375,6 @@ begin
   where mi.session_id = p_session_id
   order by mi.category, mi.name;
 end $function$;
-CREATE OR REPLACE FUNCTION public.get_platform_branding()
- RETURNS jsonb
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-  select jsonb_build_object(
-    'logo_data',
-    coalesce((select value from public.app_settings where key = 'platform_logo_data' limit 1), '')
-  );
-$function$;
 CREATE OR REPLACE FUNCTION public.get_subscription_price_info()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4499,98 +4413,6 @@ begin
     )
   );
 end;
-$function$;
-CREATE OR REPLACE FUNCTION public.is_actor_for_order(p_order_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from orders o
-    where o.id = p_order_id
-      and (
-        o.customer_user_id = auth.uid()
-        or is_actor_for_session(o.session_id)
-      )
-  );
-$function$;
-CREATE OR REPLACE FUNCTION public.is_actor_for_session(p_session_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from sessions s
-    where s.id = p_session_id
-      and s.is_active = true
-      and (
-        exists (select 1 from staff_access sa where sa.session_id = s.id and sa.user_id = auth.uid())
-        or exists (select 1 from rider_access ra where ra.session_id = s.id and ra.user_id = auth.uid())
-        or exists (select 1 from riders r where r.restaurant_id = s.restaurant_id and r.auth_user_id = auth.uid())
-        or exists (select 1 from rider_portal_sessions ps where ps.restaurant_id = s.restaurant_id and ps.auth_user_id = auth.uid())
-      )
-  );
-$function$;
-CREATE OR REPLACE FUNCTION public.is_customer_for_table(p_session_id uuid, p_table_id text)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from customer_access ca
-    join sessions s on s.id = ca.session_id
-    where ca.session_id = p_session_id
-      and ca.table_id = p_table_id
-      and ca.user_id = auth.uid()
-      and s.is_active = true
-  );
-$function$;
-CREATE OR REPLACE FUNCTION public.is_rider_for_session(p_session_id uuid, p_area text DEFAULT NULL::text)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from rider_access ra
-    join sessions s on s.id = ra.session_id
-    where ra.session_id = p_session_id
-      and ra.user_id = auth.uid()
-      and s.is_active = true
-      and (p_area is null or ra.area_name = '__all__' or ra.area_name = p_area)
-  );
-$function$;
-CREATE OR REPLACE FUNCTION public.is_staff_for_session(p_session_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from staff_access sa
-    join sessions s on s.id = sa.session_id
-    where sa.session_id = p_session_id
-      and sa.user_id = auth.uid()
-      and s.is_active = true
-      and sa.last_seen_at > now() - interval '60 seconds'
-  );
-$function$;
-CREATE OR REPLACE FUNCTION public.is_staff_user_for_session(p_session_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (
-    select 1 from staff_access sa
-    join sessions s on s.id = sa.session_id
-    where sa.session_id = p_session_id
-      and sa.user_id = auth.uid()
-      and s.is_active = true
-  );
 $function$;
 CREATE OR REPLACE FUNCTION public.list_active_payment_accounts()
  RETURNS jsonb
@@ -4657,19 +4479,6 @@ begin
   if not found then return jsonb_build_object('ok', true, 'rider_user_id', null); end if;
   return jsonb_build_object('ok', true, 'rider_user_id', v_row.user_id, 'available_since', v_row.available_since);
 end;
-$function$;
-CREATE OR REPLACE FUNCTION public.normalize_phone(p text)
- RETURNS text
- LANGUAGE sql
- IMMUTABLE
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select case
-    when d like '00%' then substr(d, 3)
-    when d like '0%'  then '92' || substr(d, 2)
-    else d
-  end
-  from (select regexp_replace(coalesce(p,''), '[^0-9]', '', 'g') as d) x;
 $function$;
 CREATE OR REPLACE FUNCTION public.orders_apply_stock()
  RETURNS trigger
@@ -4968,14 +4777,6 @@ begin
   return new;
 end;
 $function$;
-CREATE OR REPLACE FUNCTION public.rate_limit_blocked(p_key text)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select exists (select 1 from rate_limit_counters where bucket_key = p_key and blocked_until > now());
-$function$;
 CREATE OR REPLACE FUNCTION public.rate_limit_client_ip()
  RETURNS text
  LANGUAGE plpgsql
@@ -5199,12 +5000,6 @@ begin
   update rider_assignment_history set status='ACCEPTED',accepted_at=now() where order_id=o.id and rider_id=ps.rider_id and status='ASSIGNED';
   return jsonb_build_object('ok',true,'order_id',o.id,'assignment_status','ACCEPTED');
 end $function$;
-CREATE OR REPLACE FUNCTION public.rider_avg_rating(p_rating_sum integer, p_rating_count integer)
- RETURNS numeric
- LANGUAGE sql
- IMMUTABLE
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$ select case when coalesce(p_rating_count,0)<=0 then null else round(p_rating_sum::numeric/p_rating_count::numeric,2) end $function$;
 CREATE OR REPLACE FUNCTION public.rider_bootstrap(p_restaurant_id text, p_rider_secret text, p_area_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5220,20 +5015,6 @@ begin
   insert into rider_access(session_id,user_id,area_name) values(v_session.id,v_uid,v_area) on conflict(session_id,user_id,area_name) do nothing;
   return jsonb_build_object('id',v_session.id,'restaurant_name',v_session.restaurant_name,'logo_url',v_session.logo_url,'theme',v_session.theme,'area_name',v_area);
 end;
-$function$;
-CREATE OR REPLACE FUNCTION public.rider_brand_session(p_restaurant_id text)
- RETURNS sessions
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select s from sessions s
-  where s.restaurant_id = p_restaurant_id and s.is_active = true
-  order by
-    (case when s.theme is not null and s.theme <> '{}'::jsonb then 0 else 1 end),
-    (case when coalesce(s.logo_url, '') <> '' then 0 else 1 end),
-    s.created_at desc nulls last
-  limit 1
 $function$;
 CREATE OR REPLACE FUNCTION public.rider_claim_order(p_order_id uuid, p_session_id uuid, p_area_name text)
  RETURNS jsonb
@@ -6092,29 +5873,6 @@ begin
     'full_name', v_rider.full_name
   );
 end;
-$function$;
-CREATE OR REPLACE FUNCTION public.rider_validate_invite(p_invite_token text, p_restaurant_id text)
- RETURNS TABLE(rider_id uuid, full_name text, phone text, primary_area text)
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-  select 
-    coalesce(ri.rider_id_assigned, ri.used_by_rider_id) as rider_id,
-    r.full_name,
-    r.phone,
-    r.primary_area
-  from rider_invitations ri
-  left join riders r on (
-    r.id = ri.rider_id_assigned 
-    or r.id = ri.used_by_rider_id
-  )
-  where ri.invite_token = p_invite_token
-    and ri.restaurant_id = p_restaurant_id
-    and ri.is_revoked = false
-    and (ri.expires_at is null or ri.expires_at > now())
-    and r.id is not null
-  limit 1;
 $function$;
 CREATE OR REPLACE FUNCTION public.self_register_restaurant(p_name text, p_pin text, p_phone text, p_plan text DEFAULT 'trial'::text, p_city text DEFAULT NULL::text, p_device_token text DEFAULT ''::text, p_plan_tier text DEFAULT 'growth'::text)
  RETURNS jsonb
@@ -7710,6 +7468,248 @@ BEGIN
 
 END;
 
+$function$;
+CREATE OR REPLACE FUNCTION public._payment_audit(p_order_id uuid, p_restaurant_id text, p_event text, p_from text, p_to text, p_actor_type text, p_actor uuid, p_amount numeric, p_method text, p_reason text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  insert into payment_events(order_id,restaurant_id,event_type,from_status,to_status,actor_type,actor_user_id,amount,method_code,reason)
+  values(p_order_id,p_restaurant_id,p_event,p_from,p_to,p_actor_type,p_actor,p_amount,p_method,p_reason);
+$function$;
+CREATE OR REPLACE FUNCTION public._payment_customer_order_ids()
+ RETURNS SETOF uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select o.id from orders o where o.customer_user_id=auth.uid();
+$function$;
+CREATE OR REPLACE FUNCTION public._payment_staff_restaurant_ids()
+ RETURNS SETOF text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select s.restaurant_id from staff_access sa join sessions s on s.id=sa.session_id where sa.user_id=auth.uid();
+$function$;
+CREATE OR REPLACE FUNCTION public._pin_key()
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'vault', 'pg_temp'
+AS $function$
+  select d.decrypted_secret from vault.decrypted_secrets d where d.name='delivery_pin_key' limit 1;
+$function$;
+CREATE OR REPLACE FUNCTION public.customer_active_promo(p_session_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select coalesce(
+    (select jsonb_build_object(
+        'text', nullif(trim(coalesce(s.active_promo_text,'')),''),
+        'image_url', nullif(trim(coalesce(s.active_promo_image_url,'')),''),
+        'updated_at', s.active_promo_updated_at
+      )
+     from sessions s where s.id = p_session_id),
+    jsonb_build_object('text', null, 'image_url', null)
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.customer_get_room(p_restaurant_id text, p_qr_secret text)
+ RETURNS TABLE(id uuid, restaurant_id text, restaurant_name text, logo_url text, theme jsonb, tax_percent numeric, tax_label text)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select s.id, s.restaurant_id, s.restaurant_name, s.logo_url,
+         s.theme, s.tax_percent, s.tax_label
+    from public.sessions s
+   where s.restaurant_id = p_restaurant_id
+     and s.qr_secret = p_qr_secret
+     and s.is_active = true
+   limit 1;
+$function$;
+CREATE OR REPLACE FUNCTION public.customer_list_restaurant_reviews(p_restaurant_id text)
+ RETURNS TABLE(average_rating numeric, review_count bigint, id uuid, display_name text, stars integer, review_text text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+ select coalesce((select round(avg(r.stars)::numeric,1) from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'),0),
+ (select count(*) from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'),
+ r.id,r.display_name,r.stars,r.review_text,r.created_at
+ from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'
+ order by r.created_at desc limit 8;
+$function$;
+CREATE OR REPLACE FUNCTION public.get_platform_branding()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select jsonb_build_object(
+    'logo_data',
+    coalesce((select value from public.app_settings where key = 'platform_logo_data' limit 1), '')
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_actor_for_session(p_session_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from sessions s
+    where s.id = p_session_id
+      and s.is_active = true
+      and (
+        exists (select 1 from staff_access sa where sa.session_id = s.id and sa.user_id = auth.uid())
+        or exists (select 1 from rider_access ra where ra.session_id = s.id and ra.user_id = auth.uid())
+        or exists (select 1 from riders r where r.restaurant_id = s.restaurant_id and r.auth_user_id = auth.uid())
+        or exists (select 1 from rider_portal_sessions ps where ps.restaurant_id = s.restaurant_id and ps.auth_user_id = auth.uid())
+      )
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_actor_for_order(p_order_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from orders o
+    where o.id = p_order_id
+      and (
+        o.customer_user_id = auth.uid()
+        or is_actor_for_session(o.session_id)
+      )
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_customer_for_table(p_session_id uuid, p_table_id text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from customer_access ca
+    join sessions s on s.id = ca.session_id
+    where ca.session_id = p_session_id
+      and ca.table_id = p_table_id
+      and ca.user_id = auth.uid()
+      and s.is_active = true
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_rider_for_session(p_session_id uuid, p_area text DEFAULT NULL::text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from rider_access ra
+    join sessions s on s.id = ra.session_id
+    where ra.session_id = p_session_id
+      and ra.user_id = auth.uid()
+      and s.is_active = true
+      and (p_area is null or ra.area_name = '__all__' or ra.area_name = p_area)
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_staff_for_session(p_session_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from staff_access sa
+    join sessions s on s.id = sa.session_id
+    where sa.session_id = p_session_id
+      and sa.user_id = auth.uid()
+      and s.is_active = true
+      and sa.last_seen_at > now() - interval '60 seconds'
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.is_staff_user_for_session(p_session_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (
+    select 1 from staff_access sa
+    join sessions s on s.id = sa.session_id
+    where sa.session_id = p_session_id
+      and sa.user_id = auth.uid()
+      and s.is_active = true
+  );
+$function$;
+CREATE OR REPLACE FUNCTION public.normalize_phone(p text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select case
+    when d like '00%' then substr(d, 3)
+    when d like '0%'  then '92' || substr(d, 2)
+    else d
+  end
+  from (select regexp_replace(coalesce(p,''), '[^0-9]', '', 'g') as d) x;
+$function$;
+CREATE OR REPLACE FUNCTION public.rate_limit_blocked(p_key text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select exists (select 1 from rate_limit_counters where bucket_key = p_key and blocked_until > now());
+$function$;
+CREATE OR REPLACE FUNCTION public.rider_avg_rating(p_rating_sum integer, p_rating_count integer)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$ select case when coalesce(p_rating_count,0)<=0 then null else round(p_rating_sum::numeric/p_rating_count::numeric,2) end $function$;
+CREATE OR REPLACE FUNCTION public.rider_brand_session(p_restaurant_id text)
+ RETURNS sessions
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select s from sessions s
+  where s.restaurant_id = p_restaurant_id and s.is_active = true
+  order by
+    (case when s.theme is not null and s.theme <> '{}'::jsonb then 0 else 1 end),
+    (case when coalesce(s.logo_url, '') <> '' then 0 else 1 end),
+    s.created_at desc nulls last
+  limit 1
+$function$;
+CREATE OR REPLACE FUNCTION public.rider_validate_invite(p_invite_token text, p_restaurant_id text)
+ RETURNS TABLE(rider_id uuid, full_name text, phone text, primary_area text)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+  select 
+    coalesce(ri.rider_id_assigned, ri.used_by_rider_id) as rider_id,
+    r.full_name,
+    r.phone,
+    r.primary_area
+  from rider_invitations ri
+  left join riders r on (
+    r.id = ri.rider_id_assigned 
+    or r.id = ri.used_by_rider_id
+  )
+  where ri.invite_token = p_invite_token
+    and ri.restaurant_id = p_restaurant_id
+    and ri.is_revoked = false
+    and (ri.expires_at is null or ri.expires_at > now())
+    and r.id is not null
+  limit 1;
 $function$;
 
 -- 6. Public RLS policies.
