@@ -306,6 +306,8 @@ declare
   v_access staff_access%rowtype;
   v_session sessions%rowtype;
   v_plan jsonb;
+  v_branch_count integer;
+  v_branch_id uuid;
 begin
   if v_uid is null or length(trim(coalesce(p_tab_secret,'')))<16 then return jsonb_build_object('ok',false); end if;
   select * into v_access from staff_access where user_id=v_uid and tab_secret=p_tab_secret limit 1;
