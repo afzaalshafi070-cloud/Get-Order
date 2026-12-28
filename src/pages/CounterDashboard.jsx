@@ -214,7 +214,7 @@ export default function CounterDashboard() {
       }
 
       const tabSecret = confirmingBranch ? pendingLogin.tabSecret : getOrCreateTabSecret()
-      const deviceToken = getOrCreateDeviceToken()
+      const deviceToken = confirmingBranch ? pendingLogin.deviceToken : getOrCreateDeviceToken()
 
       const { data, error } = await supabase.rpc('staff_login_branch', {
         p_restaurant_name: loginName,
