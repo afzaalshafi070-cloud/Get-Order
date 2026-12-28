@@ -419,18 +419,21 @@ try {
   const logoPath = `${loginA.session.id}/ci-logo-${randomUUID()}.png`;
   await uploadStorageFixture(staffA, 'restaurant-logos', logoPath, pngBytes);
 
-  const crossBranchLogoUpload = await storageRequest(
-    staffB, 'POST', storageObjectEndpoint('restaurant-logos', logoPath), pngBytes, 'image/png',
+  const crossBranchLogoPath = `${loginA.session.id}/ci-foreign-${randomUUID()}.png`;
+  await storageRequest(
+    staffB, 'POST', storageObjectEndpoint('restaurant-logos', crossBranchLogoPath),
+    Buffer.from('branch-b-must-not-create-this-file'), 'image/png',
   );
-  assert.equal(crossBranchLogoUpload.ok, false, 'Branch B staff must not upload into Branch A logo folder');
-  assert.ok(crossBranchLogoUpload.status >= 400);
+  const foreignLogoPublic = await fetch(`${SUPABASE_URL}/storage/v1/object/public/restaurant-logos/${crossBranchLogoPath}`);
+  if (foreignLogoPublic.ok) {
+    createdStorageObjects.push({ auth: staffA, bucket: 'restaurant-logos', path: crossBranchLogoPath });
+  }
+  assert.equal(foreignLogoPublic.ok, false,
+    'Branch B must not create a public logo object inside Branch A session folder');
 
-  const crossBranchLogoDelete = await storageRequest(
-    staffB, 'DELETE', 'object/restaurant-logos', { prefixes: [logoPath] },
-  );
-  assert.equal(crossBranchLogoDelete.ok, false, 'Branch B staff must not delete Branch A logo object');
-  assert.ok(crossBranchLogoDelete.status >= 400);
-
+  // A Storage DELETE may return HTTP 200 with an empty result when RLS filters the row.
+  // Verify the actual object remains readable after an unauthorized delete attempt.
+  await storageRequest(staffB, 'DELETE', 'object/restaurant-logos', { prefixes: [logoPath] });
   await assertPublicStorageObject('restaurant-logos', logoPath, pngBytes);
   await removeStorageFixture(staffA, 'restaurant-logos', logoPath);
   const logoIndex = createdStorageObjects.findIndex(x => x.bucket === 'restaurant-logos' && x.path === logoPath);
@@ -610,11 +613,9 @@ try {
 
   await uploadStorageFixture(riderAuth, 'rider-photos', riderPhotoPath, pngBytes);
   await assertPublicStorageObject('rider-photos', riderPhotoPath, pngBytes);
-  const wrongRiderDelete = await storageRequest(
-    staffA, 'DELETE', 'object/rider-photos', { prefixes: [riderPhotoPath] },
-  );
-  assert.equal(wrongRiderDelete.ok, false, 'Restaurant staff must not delete rider-owned photo object');
-  assert.ok(wrongRiderDelete.status >= 400);
+  // As above, confirm effective file access rather than relying on HTTP status alone.
+  await storageRequest(staffA, 'DELETE', 'object/rider-photos', { prefixes: [riderPhotoPath] });
+  await assertPublicStorageObject('rider-photos', riderPhotoPath, pngBytes);
   await removeStorageFixture(riderAuth, 'rider-photos', riderPhotoPath);
   const riderPhotoIndex = createdStorageObjects.findIndex(x => x.bucket === 'rider-photos' && x.path === riderPhotoPath);
   if (riderPhotoIndex >= 0) createdStorageObjects.splice(riderPhotoIndex, 1);
