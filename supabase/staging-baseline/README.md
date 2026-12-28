@@ -20,3 +20,9 @@ A schema-only snapshot of production project `vawynibsdxjppcaibdvo`, generated o
 
 ## Safety
 This is an initial catalog-generated core snapshot. Run it only in staging after reviewing the remaining ACL/Storage/Realtime restoration files and verify object counts after application.
+
+## Current restore status
+
+The core public schema, ACLs, Storage bucket metadata/policies, Realtime application publication membership, and pre-existing `restaurant_plans` nullability/default alignment have been applied to isolated staging. See `STAGING_RESTORE_STATUS.md` for object-count verification and the one remaining Auth dashboard setting required before real anonymous-auth integration tests.
+
+**Do not run these staging SQL files against production.** They contain database DDL/ACL policy definitions intended only for the staging project.
