@@ -550,18 +550,33 @@ export default function CounterDashboard() {
   // ============================================================
   // LOGOUT
   // ============================================================
-  const logout = async () => {
+  const logout = async ({ requireServerConfirmation = false } = {}) => {
+    let serverConfirmed = !session?.id
     if (session?.id) {
       try {
-        await supabase.rpc('staff_logout', { p_session_id: session.id, p_tab_secret: getOrCreateTabSecret() })
-      } catch {}
+        const { data, error } = await supabase.rpc('staff_logout', {
+          p_session_id: session.id,
+          p_tab_secret: getOrCreateTabSecret(),
+        })
+        if (error) throw error
+        serverConfirmed = data === true
+      } catch (logoutError) {
+        console.warn('Staff logout was not confirmed by the server:', logoutError)
+      }
     }
+
+    // A branch switch must never proceed if the old session still has staff access.
+    if (requireServerConfirmation && !serverConfirmed) {
+      return { ok: false, message: 'Server ne current session logout confirm nahi ki. Isi branch mein logged in rahein aur dobara try karein.' }
+    }
+
     clearAnonymousAuth()
     try {
       await supabase.auth.signOut({ scope: 'local' })
     } catch {}
     setLoginError(null)
     setSession(null)
+    return { ok: true, serverConfirmed }
   }
 
   const switchBranchFromSettings = async (branch) => {
@@ -593,7 +608,10 @@ export default function CounterDashboard() {
     )
     if (!confirmed) return { ok: false, message: 'Branch switch cancel kar diya.' }
 
-    await logout()
+    const loggedOut = await logout({ requireServerConfirmation: true })
+    if (!loggedOut?.ok) {
+      return { ok: false, message: loggedOut?.message || 'Server logout confirm nahi hui. Current branch session active rakhi gayi hai.' }
+    }
     return { ok: true }
   }
 

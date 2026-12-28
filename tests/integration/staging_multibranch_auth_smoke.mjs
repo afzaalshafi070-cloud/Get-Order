@@ -269,6 +269,16 @@ try {
   assert.equal((await rpcOk(staffA, 'staff_resume', { p_tab_secret: staffTabB })).ok, false);
   assert.equal((await rpcOk(staffB, 'staff_resume', { p_tab_secret: staffTabA })).ok, false);
 
+  // A branch A identity must not be able to log out the separate branch B tab.
+  const foreignLogout = await rpcOk(staffA, 'staff_logout', {
+    p_session_id: loginB.session.id,
+    p_tab_secret: staffTabB,
+  });
+  assert.equal(foreignLogout, false, 'Cross-branch staff logout must be rejected');
+  const branchBStillActive = await rpcOk(staffB, 'staff_resume', { p_tab_secret: staffTabB });
+  assert.equal(branchBStillActive.session?.id, loginB.session.id,
+    'An unauthorized branch logout must leave the branch B session attached to its owner');
+
   // Exercise exposed tables directly, not only the branch-aware RPC wrappers.
   const menuA = await insertMenuItem(staffA, loginA.session.id, 'CI Branch A Item', 110);
   const menuB = await insertMenuItem(staffB, loginB.session.id, 'CI Branch B Item', 220);
@@ -473,6 +483,7 @@ try {
       'concurrent branch sessions with separate tab identities and tab secrets',
       'branch-specific staff resume',
       'branch-specific delivery-area lists',
+      'cross-branch logout cannot detach another tab identity',
       'direct Data API RLS isolation for menu, deals, delivery areas and orders',
       'customer order submission routes through each branch QR secret and session',
       'cross-branch rider visibility and assignment denial',
