@@ -71,7 +71,7 @@ BEGIN
       (rider_id,restaurant_id,branch_id,area_name)
     VALUES
       ('33333333-3333-4333-8333-333333333333','__go_branch_fixture_r1_20261228__',
-       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Central');
+       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','A different test area');
   EXCEPTION WHEN foreign_key_violation THEN
     rejected := true;
   END;
