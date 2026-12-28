@@ -18,7 +18,7 @@ const staffTabB = randomUUID();
 const deviceToken = randomUUID();
 
 async function signInAnonymously(label) {
-  const response = await fetch(\`\${SUPABASE_URL}/auth/v1/signup\`, {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
     headers: {
       apikey: API_KEY,
@@ -28,20 +28,20 @@ async function signInAnonymously(label) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.access_token || !payload.user?.id) {
-    throw new Error(\`Anonymous sign-in failed (\${response.status}): \${JSON.stringify(payload)}\`);
+    throw new Error(`Anonymous sign-in failed (${response.status}): ${JSON.stringify(payload)}`);
   }
   assert.equal(payload.user.is_anonymous, true, 'Auth must issue an anonymous user');
   createdAuthUsers.push(payload.user.id);
-  console.log(\`STAGING_AUTH_USER_CREATED \${label} \${payload.user.id}\`);
+  console.log(`STAGING_AUTH_USER_CREATED ${label} ${payload.user.id}`);
   return { token: payload.access_token, userId: payload.user.id };
 }
 
 async function rpc(auth, name, body) {
-  const response = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/\${name}\`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: API_KEY,
-      authorization: \`Bearer \${auth.token}\`,
+      authorization: `Bearer ${auth.token}`,
       'content-type': 'application/json',
     },
     body: JSON.stringify(body),
@@ -55,24 +55,24 @@ async function rpc(auth, name, body) {
 
 async function rpcOk(auth, name, body) {
   const result = await rpc(auth, name, body);
-  assert.ok(result.ok, \`\${name} failed (\${result.status}): \${JSON.stringify(result.payload)}\`);
+  assert.ok(result.ok, `${name} failed (${result.status}): ${JSON.stringify(result.payload)}`);
   return result.payload;
 }
 
 async function rpcFails(auth, name, body, expectedMessage) {
   const result = await rpc(auth, name, body);
-  assert.equal(result.ok, false, \`\${name} should have failed, got \${JSON.stringify(result.payload)}\`);
+  assert.equal(result.ok, false, `${name} should have failed, got ${JSON.stringify(result.payload)}`);
   const message = JSON.stringify(result.payload);
-  assert.ok(message.includes(expectedMessage), \`\${name} expected \${expectedMessage}, got \${message}\`);
+  assert.ok(message.includes(expectedMessage), `${name} expected ${expectedMessage}, got ${message}`);
   return result.payload;
 }
 
 async function insertDeliveryArea(auth, sessionId, name) {
-  const response = await fetch(\`\${SUPABASE_URL}/rest/v1/delivery_areas\`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/delivery_areas`, {
     method: 'POST',
     headers: {
       apikey: API_KEY,
-      authorization: \`Bearer \${auth.token}\`,
+      authorization: `Bearer ${auth.token}`,
       'content-type': 'application/json',
       prefer: 'return=representation',
     },
@@ -87,7 +87,7 @@ async function insertDeliveryArea(auth, sessionId, name) {
   let payload;
   try { payload = text ? JSON.parse(text) : null; }
   catch { payload = text; }
-  assert.ok(response.ok, \`Insert delivery area \${name} failed (\${response.status}): \${JSON.stringify(payload)}\`);
+  assert.ok(response.ok, `Insert delivery area ${name} failed (${response.status}): ${JSON.stringify(payload)}`);
   return payload;
 }
 
