@@ -66,3 +66,56 @@ Staging's higher unused-index count is expected because its application tables a
 ## Safety boundary
 
 This restore was applied only to staging. No production database/schema/RLS/function/grant/Auth setting changed. The baseline SQL files are reconstruction artifacts and must never be run against production.
+
+
+## Multi-branch staging foundation added (28 December 2026)
+
+The following staging-only migrations have since been applied:
+
+6. `staging_branch_ownership_foundation_20261228`
+7. `staging_branch_scoped_rider_rpcs_20261228`
+8. `staging_branch_scoped_rider_lifecycle_20261228`
+9. `staging_explicit_branch_dispatch_context_20261228`
+10. `staging_branch_aware_staff_login_20261228`
+11. `staging_login_found_state_and_resume_legacy_guard_20261228`
+
+### Database ownership and routing
+
+- Added nullable `riders.branch_id` and `rider_area_assignments.branch_id` for legacy compatibility.
+- Added composite branch+restaurant ownership constraints to sessions, branch delivery areas, riders and rider assignments.
+- All five new branch ownership foreign keys are validated.
+- Rider/area uniqueness now includes the branch; one rider cannot be attached to an area belonging to another branch.
+- Staff rider list/create/assignment/area-update/deactivate/link/duty RPCs are branch-scoped.
+- Existing unassigned legacy riders are visible as an assignment-required pool; the first branch staff transaction can attach one, and later branches cannot move it.
+- Rider self-profile changes ignore `p_primary_area`; only staff can change approved routing areas.
+- Rider login/resume, order listing, accept/status transitions, delivery PIN verification, completion and rating check the rider branch against the order session branch.
+- The dispatch picker uses exact restaurant + branch + configured area and has no restaurant-wide/unassigned fallback.
+- Checkout continues to use its existing session-owned `delivery_areas`; it was not switched to a different table.
+- Automatic dispatch now takes an explicit branch when known. If an authenticated identity has active sessions in multiple branches and no explicit branch context, dispatch returns `branch_selection_required` instead of guessing based on the last active tab.
+
+### Branch-aware counter login
+
+- Added `staff_login_branch(..., p_branch_id)` as a separate RPC while retaining the legacy `staff_login` signature.
+- The new RPC repeats the existing per-user/per-IP PIN rate-limit wrapper and calls a private branch-aware login implementation.
+- For a multi-branch restaurant, branch IDs/names are returned only after a valid PIN and any required new-device Recovery Code check.
+- Final login revalidates the branch belongs to the restaurant and is active.
+- Active-session lookup, previous-shift lookup and new-session INSERT are branch-scoped; new sessions persist the selected `branch_id`.
+- A first shift in a newly-created non-default branch is seeded only from the explicit active default branch. A brand-new multi-branch restaurant must initialize its default branch first.
+- Snapshot-copy failures are no longer silently swallowed in the branch-aware login path; the transaction should fail instead of reporting an incomplete new shift as successful.
+- `staff_resume` rejects inactive/mismatched branches. A legacy branchless session is mapped automatically only when exactly one active branch exists; otherwise resume fails closed.
+- The Counter Dashboard now requests branch options through `staff_login_branch` and keeps the same anonymous identity, device token and tab secret for the final branch selection.
+- Rider Foundation UI now uses branch-configured dropdowns and a staff-only legacy rider assignment control. Rider profile UI shows approved primary area read-only.
+
+### Staging SQL test evidence
+
+The following SQL tests use the actual staging schema and roll back synthetic data:
+- `tests/sql/staging_branch_ownership_integration.test.sql`: concurrent branch sessions, same-branch unique session protection and cross-branch/cross-restaurant FK rejection. PASS.
+- `tests/sql/staging_branch_dispatch_integration.test.sql`: actual branch picker, configured area matching, no fallback and branch-local no-area dispatch. PASS.
+- The temporary Auth-claim spoofing SQL harness was removed. Do not set `request.jwt.claim.sub` or `request.jwt.claims` manually to impersonate a user.
+- `supabase/staging-baseline/14_verify_multibranch_staging.sql` is the consolidated read-only verifier for object counts and static RPC contracts.
+
+### Remaining real Auth integration gate
+
+The staff and rider RPCs depend on actual `auth.uid()`. Staging anonymous sign-ins are not enabled yet; the production Auth setting has not been changed. The required staging-only dashboard action is documented in `AUTH_SETUP_REQUIRED.md` and `tests/integration/BRANCH_AUTH_INTEGRATION_REQUIRED.md`.
+
+Until a real synthetic Auth token is used, the authenticated branch-login/rider RPC path is **not** certified. No production function, RLS policy, grant, database data, Auth configuration or live application source has been changed by these staging migrations.
