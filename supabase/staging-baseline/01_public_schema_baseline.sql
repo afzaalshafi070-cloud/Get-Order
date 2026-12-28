@@ -937,7 +937,7 @@ begin
   insert into admin_audit_log(action_type, restaurant_id, result, metadata)
   values (p_action, p_restaurant_id, coalesce(p_result,'ok'), coalesce(p_meta, '{}'::jsonb));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._consume_registration_rate_limit(p_rate_key text, p_limit integer, p_window interval)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -963,7 +963,7 @@ begin
 
   return v_count <= greatest(coalesce(p_limit, 1), 1);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._generate_delivery_pin()
  RETURNS text
  LANGUAGE plpgsql
@@ -1027,7 +1027,7 @@ CREATE OR REPLACE FUNCTION public._payment_audit(p_order_id uuid, p_restaurant_i
 AS $function$
   insert into payment_events(order_id,restaurant_id,event_type,from_status,to_status,actor_type,actor_user_id,amount,method_code,reason)
   values(p_order_id,p_restaurant_id,p_event,p_from,p_to,p_actor_type,p_actor,p_amount,p_method,p_reason);
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._payment_customer_order_ids()
  RETURNS SETOF uuid
  LANGUAGE sql
@@ -1035,7 +1035,7 @@ CREATE OR REPLACE FUNCTION public._payment_customer_order_ids()
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   select o.id from orders o where o.customer_user_id=auth.uid();
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._payment_load_customer_order(p_session_id uuid, p_order_id uuid)
  RETURNS orders
  LANGUAGE plpgsql
@@ -1055,7 +1055,7 @@ CREATE OR REPLACE FUNCTION public._payment_staff_restaurant_ids()
  SET search_path TO 'public', 'pg_temp'
 AS $function$
   select s.restaurant_id from staff_access sa join sessions s on s.id=sa.session_id where sa.user_id=auth.uid();
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._pin_key()
  RETURNS text
  LANGUAGE sql
@@ -1063,7 +1063,7 @@ CREATE OR REPLACE FUNCTION public._pin_key()
  SET search_path TO 'public', 'vault', 'pg_temp'
 AS $function$
   select d.decrypted_secret from vault.decrypted_secrets d where d.name='delivery_pin_key' limit 1;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._pin_view(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1260,7 +1260,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_ALREADY_ACTIVE';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public._sync_plan_statuses()
  RETURNS void
  LANGUAGE plpgsql
@@ -1298,7 +1298,7 @@ begin
     updated_at = now()
   where plan_status not in ('complimentary','archived');
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.activate_restaurant(p_activation_code text, p_restaurant_name text, p_initial_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1425,7 +1425,7 @@ begin
     'activation_code', v_code.code
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_archive_restaurant(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1441,7 +1441,7 @@ begin
   insert into admin_audit_log(action_type,restaurant_id,result,details) values('archive_restaurant',v_id,'success','{}'::jsonb);
   return jsonb_build_object('ok',true,'restaurant_id',v_id,'archived',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_change_key(p_admin_key text, p_old_key text, p_new_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1455,7 +1455,7 @@ begin
   update app_settings set value=trim(p_new_key),updated_at=now() where key='admin_key';
   return jsonb_build_object('ok',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_create_codes(p_admin_key text, p_codes text[])
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1474,7 +1474,7 @@ begin
   end loop;
   return jsonb_build_object('ok',true,'inserted',n);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_create_restaurant(p_admin_key text, p_restaurant_name text, p_pin text, p_plan_status text DEFAULT 'trial'::text, p_days integer DEFAULT 30, p_billing_cycle text DEFAULT 'month'::text, p_notes text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1522,7 +1522,7 @@ begin
     'plan', (select to_jsonb(p) from restaurant_plans p where restaurant_id = v_id)
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_create_restaurant(p_admin_key text, p_restaurant_name text, p_pin text, p_plan_status text DEFAULT 'trial'::text, p_days integer DEFAULT 30, p_billing_cycle text DEFAULT 'month'::text, p_notes text DEFAULT NULL::text, p_activation_code text DEFAULT ''::text, p_contact_name text DEFAULT NULL::text, p_contact_phone text DEFAULT NULL::text, p_contact_email text DEFAULT NULL::text, p_address text DEFAULT NULL::text, p_city text DEFAULT NULL::text, p_plan_tier text DEFAULT 'growth'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1610,7 +1610,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_EXISTS';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_dashboard_stats(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1637,7 +1637,7 @@ begin
   ) into r;
   return r;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_delete_audit(p_admin_key text, p_ids uuid[] DEFAULT NULL::uuid[], p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_all boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1671,7 +1671,7 @@ begin
 
   return jsonb_build_object('ok', true, 'deleted', v_count);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_delete_code(p_admin_key text, p_code text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1683,7 +1683,7 @@ begin
   delete from activation_codes where upper(trim(code))=upper(trim(p_code)) and is_used=false and restaurant_id is null;
   return jsonb_build_object('ok',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_delete_payment_account(p_admin_key text, p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1695,7 +1695,7 @@ begin
   delete from payment_accounts where id = p_id;
   return jsonb_build_object('ok', true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_delete_restaurant(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1721,7 +1721,7 @@ begin
   values('delete_restaurant', v_id, 'success', '{}'::jsonb);
   return jsonb_build_object('ok', true, 'restaurant_id', v_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_find_restaurant(p_admin_key text, p_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1759,7 +1759,7 @@ begin
     'activation_code', v_code
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_generate_activation_code(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1784,7 +1784,7 @@ begin
   end loop;
   return jsonb_build_object('ok',true,'code',v_row.code,'id',v_row.id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_generate_activation_code(p_admin_key text, p_initial_pin text)
  RETURNS text
  LANGUAGE plpgsql
@@ -1835,7 +1835,7 @@ BEGIN
 
   RETURN v_code;
 END;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_get_restaurants(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1873,7 +1873,7 @@ begin
     '[]'::jsonb
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_get_settings(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1886,7 +1886,7 @@ begin
   select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into r from app_settings where key<>'admin_key';
   return r;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_issue_activation_code(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1921,7 +1921,7 @@ begin
 
   return jsonb_build_object('ok', true, 'restaurant_id', v_id, 'code', v_code);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_audit(p_admin_key text, p_limit integer DEFAULT 150)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1940,7 +1940,7 @@ begin
     ) a
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_branch_requests(p_admin_key text, p_status text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1985,7 +1985,7 @@ begin
     where b.restaurant_id = v_id
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_codes(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2004,7 +2004,7 @@ begin
     from activation_codes c
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_payment_accounts(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2015,7 +2015,7 @@ begin
   perform _admin_assert(p_admin_key);
   return (select coalesce(jsonb_agg(to_jsonb(p) order by sort_order, created_at), '[]'::jsonb) from payment_accounts p);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_payment_requests(p_admin_key text, p_status text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2047,7 +2047,7 @@ begin
     where p_status is null or r.status = p_status
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_payments(p_admin_key text, p_restaurant_id text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2060,7 +2060,7 @@ begin
           from payment_records p
           where p_restaurant_id is null or p.restaurant_id=lower(trim(p_restaurant_id)));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_list_restaurant_reviews(p_admin_key text, p_status text DEFAULT 'pending'::text)
  RETURNS TABLE(id uuid, restaurant_id text, restaurant_name text, order_id uuid, display_name text, stars integer, review_text text, status text, created_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -2143,7 +2143,7 @@ begin
     ) t
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_moderate_restaurant_review(p_admin_key text, p_review_id uuid, p_action text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2180,7 +2180,7 @@ begin
   insert into admin_audit_log(action_type,restaurant_id,result,details) values('permanent_delete_restaurant',v_id,'success','{}'::jsonb);
   return jsonb_build_object('ok',true,'restaurant_id',v_id,'deleted',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_record_payment(p_admin_key text, p_restaurant_id text, p_amount numeric, p_method text DEFAULT NULL::text, p_reference text DEFAULT NULL::text, p_admin_note text DEFAULT NULL::text, p_days integer DEFAULT 30, p_billing_cycle text DEFAULT 'month'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2200,7 +2200,7 @@ begin
   insert into admin_audit_log(action_type,restaurant_id,result,details) values('record_payment',v_id,'success',jsonb_build_object('amount',p_amount,'days',v_days,'cycle',v_cycle));
   return to_jsonb(v_payment);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_reset_pin(p_admin_key text, p_restaurant_id text, p_new_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2246,7 +2246,7 @@ begin
 
   return jsonb_build_object('ok', true, 'restaurant_id', v_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_reset_restaurant_pin(p_admin_key text, p_restaurant_id text, p_new_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2306,7 +2306,7 @@ begin
     'pin_changed_at', v_now
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_restore_restaurant(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2335,7 +2335,7 @@ begin
   insert into admin_audit_log(action_type,restaurant_id,result,details) values('restore_restaurant',v_id,'success','{}'::jsonb);
   return jsonb_build_object('ok',true,'restaurant_id',v_id,'archived',false);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_reveal_restaurant_pin(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2372,7 +2372,7 @@ begin
     'pin', v_pin
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_review_branch_request(p_admin_key text, p_request_id uuid, p_action text, p_admin_note text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2504,7 +2504,7 @@ begin
 
   return jsonb_build_object('ok', true, 'status', 'approved', 'request', to_jsonb(v_req), 'payment', to_jsonb(v_payment));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_revoke_code(p_admin_key text, p_code text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2516,7 +2516,7 @@ begin
   update activation_codes set is_revoked=true where upper(trim(code))=upper(trim(p_code)) and is_used=false;
   return jsonb_build_object('ok',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_sales_report(p_admin_key text, p_restaurant_ids text[] DEFAULT NULL::text[], p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2537,7 +2537,7 @@ begin
     ) t
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_update_plan(p_admin_key text, p_restaurant_id text, p_action text, p_days integer DEFAULT 30, p_notes text DEFAULT NULL::text, p_billing_cycle text DEFAULT NULL::text, p_plan_tier text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2607,7 +2607,7 @@ begin
   values('plan_' || p_action, v_id, 'success', jsonb_build_object('days', v_days, 'cycle', v_cycle, 'tier', v_tier));
   return (select to_jsonb(p) - 'initial_pin_hash' from restaurant_plans p where restaurant_id = v_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_update_settings(p_admin_key text, p_settings jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2624,7 +2624,7 @@ begin
   end loop;
   return (select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) from app_settings where key<>'admin_key');
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_upsert_branch(p_admin_key text, p_restaurant_id text, p_branch_id uuid DEFAULT NULL::uuid, p_branch_name text DEFAULT NULL::text, p_area text DEFAULT NULL::text, p_address text DEFAULT NULL::text, p_phone text DEFAULT NULL::text, p_is_default boolean DEFAULT false, p_is_active boolean DEFAULT true)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2676,7 +2676,7 @@ begin
 
   return to_jsonb(v_row);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_upsert_payment_account(p_admin_key text, p_id uuid, p_label text, p_bank_name text, p_account_title text, p_account_number text, p_iban text, p_country text, p_is_active boolean, p_sort_order integer)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2689,7 +2689,7 @@ begin
     p_iban, p_country, p_is_active, p_sort_order, 'bank', null, null
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_upsert_payment_account(p_admin_key text, p_id uuid DEFAULT NULL::uuid, p_label text DEFAULT NULL::text, p_bank_name text DEFAULT NULL::text, p_account_title text DEFAULT NULL::text, p_account_number text DEFAULT NULL::text, p_iban text DEFAULT NULL::text, p_country text DEFAULT 'PK'::text, p_is_active boolean DEFAULT true, p_sort_order integer DEFAULT 0, p_method_type text DEFAULT 'bank'::text, p_qr_url text DEFAULT NULL::text, p_instructions text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2736,7 +2736,7 @@ begin
   end if;
   return (select to_jsonb(p) from payment_accounts p where id = v_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_upsert_restaurant(p_admin_key text, p_restaurant_name text, p_plan_status text DEFAULT 'trial'::text, p_days integer DEFAULT 30, p_notes text DEFAULT NULL::text, p_billing_cycle text DEFAULT 'month'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2765,7 +2765,7 @@ begin
   perform _admin_log('RESTAURANT_UPSERT', v_id, 'ok', jsonb_build_object('status', v_status));
   return (select to_jsonb(p) from restaurant_plans p where restaurant_id = v_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.admin_verify_key(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2812,7 +2812,7 @@ begin
 
   return jsonb_build_object('ok', true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.assert_staff_for_session(p_session_id uuid, p_tab_secret text DEFAULT NULL::text)
  RETURNS sessions
  LANGUAGE plpgsql
@@ -2851,7 +2851,7 @@ begin
 
   return v_session;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.assign_order_to_rider(p_order_id uuid, p_rider_id uuid, p_offer_timeout_seconds integer DEFAULT 15)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2864,7 +2864,7 @@ begin
   end if;
   return assign_order_to_rider_impl(p_order_id, p_rider_id, p_offer_timeout_seconds);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.assign_order_to_rider_impl(p_order_id uuid, p_rider_id uuid, p_offer_timeout_seconds integer DEFAULT 15)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2908,7 +2908,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.brand_delivery_areas(p_restaurant_id text, p_brand_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2977,7 +2977,7 @@ begin
   end if;
   return query select * from calculate_net_profit_impl(p_menu_item_id, p_selling_price);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.calculate_net_profit_impl(p_menu_item_id uuid, p_selling_price numeric DEFAULT NULL::numeric)
  RETURNS TABLE(cogs numeric, overhead_share numeric, selling_price numeric, net_profit numeric, margin_percent numeric)
  LANGUAGE plpgsql
@@ -3017,7 +3017,7 @@ begin
       else 0
     end;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.calculate_overhead_per_plate(p_session_id uuid)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -3030,7 +3030,7 @@ begin
   end if;
   return calculate_overhead_per_plate_impl(p_session_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.calculate_overhead_per_plate_impl(p_session_id uuid)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -3054,7 +3054,7 @@ begin
 
   return round(v_total, 2);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.calculate_recipe_cogs(p_menu_item_id uuid)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -3069,7 +3069,7 @@ begin
   end if;
   return calculate_recipe_cogs_impl(p_menu_item_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.calculate_recipe_cogs_impl(p_menu_item_id uuid)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -3088,7 +3088,7 @@ begin
 
   return round(v_cogs, 2);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.check_alert_rate_limit()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3099,7 +3099,7 @@ begin
   perform private.enforce_table_rate_limit(new.session_id, new.table_id, 'alert', 5, 60);
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.check_order_rate_limit()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3110,7 +3110,7 @@ begin
   perform private.enforce_table_rate_limit(new.session_id, new.table_id, 'order', 3, 60);
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.consume_activation_code(p_code text, p_restaurant_id text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -3151,7 +3151,7 @@ AS $function$
      from sessions s where s.id = p_session_id),
     jsonb_build_object('text', null, 'image_url', null)
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_begin_online_payment(p_session_id uuid, p_table_id text, p_order_id uuid, p_method_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3202,7 +3202,7 @@ begin
   );
   return jsonb_build_object('ok',true,'status','PAYMENT_PENDING');
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_bind_order_token(p_session_id uuid, p_table_id text, p_order_id uuid, p_customer_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3226,7 +3226,7 @@ begin
 
   return jsonb_build_object('ok', found);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_bootstrap(p_restaurant_id text, p_qr_secret text, p_table_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3266,7 +3266,7 @@ begin
     'plan',v_plan
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_create_alert(p_restaurant_id text, p_qr_secret text, p_table_id text, p_type text)
  RETURNS alerts
  LANGUAGE plpgsql
@@ -3300,7 +3300,7 @@ begin
 
   return v_alert;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_get_delivery_areas(p_restaurant_id text, p_qr_secret text)
  RETURNS TABLE(id uuid, name text, charge numeric)
  LANGUAGE plpgsql
@@ -3327,7 +3327,7 @@ begin
    where d.session_id = v_session_id
    order by d.name;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_get_delivery_pin(p_session_id uuid, p_table_id text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3368,7 +3368,7 @@ begin
    where m.session_id = v_session_id
    order by m.sort_order, m.name;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_get_order_bill_status(p_session_id uuid, p_table_id text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3392,7 +3392,7 @@ begin
   return jsonb_build_object('ok', true, 'requested', v_requested,
     'created_at', case when v_requested then a.created_at else null end);
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_get_orders(p_restaurant_id text, p_qr_secret text, p_table_id text)
  RETURNS SETOF orders
  LANGUAGE plpgsql
@@ -3421,7 +3421,7 @@ begin
    order by o.created_at desc
    limit 20;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_get_payment_status(p_session_id uuid, p_table_id text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3451,7 +3451,7 @@ AS $function$
      and s.qr_secret = p_qr_secret
      and s.is_active = true
    limit 1;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_list_payment_methods(p_session_id uuid, p_table_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3478,7 +3478,7 @@ AS $function$
  r.id,r.display_name,r.stars,r.review_text,r.created_at
  from public.restaurant_reviews r where r.restaurant_id=p_restaurant_id and r.status='approved'
  order by r.created_at desc limit 8;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_lookup_orders(p_session_id uuid, p_table_id text, p_order_ids uuid[], p_customer_token text)
  RETURNS SETOF orders
  LANGUAGE plpgsql
@@ -3511,7 +3511,7 @@ begin
   order by o.created_at desc
   limit 10;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_loyalty_status(p_session_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3586,7 +3586,7 @@ begin
     'theme', v_session.theme
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_mark_served(p_order_id uuid)
  RETURNS orders
  LANGUAGE plpgsql
@@ -3610,7 +3610,7 @@ begin
 
   return v_row;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_order_rider_public(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3763,7 +3763,7 @@ begin
 
   return v_order;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_raise_alert(p_session_id uuid, p_table_id text, p_type text)
  RETURNS alerts
  LANGUAGE plpgsql
@@ -3780,7 +3780,7 @@ begin
   insert into alerts(session_id,table_id,type) values(p_session_id,trim(p_table_id),p_type) returning * into v_row;
   return v_row;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_rate_order(p_order_id uuid, p_rating integer)
  RETURNS orders
  LANGUAGE plpgsql
@@ -3794,7 +3794,7 @@ begin
   if not found then raise exception 'Order not found'; end if;
   return v_row;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_rate_order(p_restaurant_id text, p_qr_secret text, p_table_id text, p_order_id uuid, p_rating integer)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -3825,7 +3825,7 @@ begin
 
   return found;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_rate_rider(p_order_id uuid, p_stars integer)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3869,7 +3869,7 @@ begin
 
   return jsonb_build_object('ok', true, 'stars', v_stars);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_request_order_bill(p_session_id uuid, p_table_id text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3906,7 +3906,7 @@ begin
   values (s.id, trim(p_table_id), 'bill', o.id) returning * into a;
   return jsonb_build_object('ok', true, 'requested', true, 'created_at', a.created_at);
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_submit_payment_claim(p_session_id uuid, p_table_id text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3950,7 +3950,7 @@ begin
   );
   return jsonb_build_object('ok',true,'status','PAYMENT_CLAIMED');
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.customer_submit_restaurant_review(p_restaurant_id text, p_qr_secret text, p_table_id text, p_order_id uuid, p_stars integer, p_review_text text DEFAULT ''::text, p_display_name text DEFAULT 'Customer'::text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -4022,7 +4022,7 @@ EXCEPTION
   WHEN unique_violation THEN
     RAISE EXCEPTION 'This order has already been reviewed';
 END;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.deduct_stock_for_order(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4035,7 +4035,7 @@ begin
   end if;
   return deduct_stock_for_order_impl(p_order_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.deduct_stock_for_order_impl(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4116,7 +4116,7 @@ begin
 
   return jsonb_build_object('ok', true, 'items', v_results);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.detect_waste(p_session_id uuid, p_from timestamp with time zone DEFAULT (CURRENT_DATE - '1 day'::interval), p_to timestamp with time zone DEFAULT now())
  RETURNS TABLE(raw_material_id uuid, material_name text, unit text, theoretical_usage numeric, actual_usage numeric, difference numeric, difference_value numeric, status text)
  LANGUAGE plpgsql
@@ -4184,7 +4184,7 @@ begin
     and (coalesce(t.theo_qty, 0) > 0 or coalesce(a.act_qty, 0) > 0)
   order by (coalesce(a.act_qty, 0) - coalesce(t.theo_qty, 0)) * rm.avg_cost_per_unit desc;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.dispatch_delivery_order(p_order_id uuid, p_offer_timeout_seconds integer DEFAULT 15)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4197,7 +4197,7 @@ begin
   end if;
   return dispatch_delivery_order_impl(p_order_id, p_offer_timeout_seconds);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.dispatch_delivery_order_impl(p_order_id uuid, p_offer_timeout_seconds integer DEFAULT 15)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4232,7 +4232,7 @@ begin
   end if;
   return dispatch_waiting_deliveries_impl(p_restaurant_id, p_limit);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.dispatch_waiting_deliveries_impl(p_restaurant_id text, p_limit integer DEFAULT 25)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4340,7 +4340,7 @@ begin
   where restaurant_id = p.restaurant_id;
   raise exception 'PLAN_SOLD_OUT';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.get_all_restaurant_plans(p_admin_key text)
  RETURNS TABLE(id uuid, restaurant_id text, plan_type text, status text, due_date timestamp with time zone, grace_until timestamp with time zone, created_at timestamp with time zone, updated_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -4377,7 +4377,7 @@ BEGIN
 
 END;
 
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.get_low_stock_alerts(p_session_id uuid)
  RETURNS TABLE(raw_material_id uuid, name text, unit text, current_stock numeric, min_stock_alert numeric, avg_cost_per_unit numeric)
  LANGUAGE plpgsql
@@ -4404,7 +4404,7 @@ begin
     and rm.current_stock <= rm.min_stock_alert
   order by (rm.current_stock / nullif(rm.min_stock_alert, 0));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.get_menu_profit_overview(p_session_id uuid)
  RETURNS TABLE(menu_item_id uuid, name text, category text, selling_price numeric, cogs numeric, overhead_share numeric, net_profit numeric, margin_percent numeric, has_recipe boolean, profit_status text)
  LANGUAGE plpgsql
@@ -4460,7 +4460,7 @@ AS $function$
     'logo_data',
     coalesce((select value from public.app_settings where key = 'platform_logo_data' limit 1), '')
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.get_subscription_price_info()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4499,7 +4499,7 @@ begin
     )
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_actor_for_order(p_order_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -4514,7 +4514,7 @@ AS $function$
         or is_actor_for_session(o.session_id)
       )
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_actor_for_session(p_session_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -4532,7 +4532,7 @@ AS $function$
         or exists (select 1 from rider_portal_sessions ps where ps.restaurant_id = s.restaurant_id and ps.auth_user_id = auth.uid())
       )
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_customer_for_table(p_session_id uuid, p_table_id text)
  RETURNS boolean
  LANGUAGE sql
@@ -4547,7 +4547,7 @@ AS $function$
       and ca.user_id = auth.uid()
       and s.is_active = true
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_rider_for_session(p_session_id uuid, p_area text DEFAULT NULL::text)
  RETURNS boolean
  LANGUAGE sql
@@ -4562,7 +4562,7 @@ AS $function$
       and s.is_active = true
       and (p_area is null or ra.area_name = '__all__' or ra.area_name = p_area)
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_staff_for_session(p_session_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -4577,7 +4577,7 @@ AS $function$
       and s.is_active = true
       and sa.last_seen_at > now() - interval '60 seconds'
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.is_staff_user_for_session(p_session_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -4591,7 +4591,7 @@ AS $function$
       and sa.user_id = auth.uid()
       and s.is_active = true
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.list_active_payment_accounts()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4608,7 +4608,7 @@ begin
     where is_active = true
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.list_my_subscription_payments(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4627,7 +4627,7 @@ begin
     where r.restaurant_id=v_session.restaurant_id
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.next_fifo_rider_for_order(p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4657,7 +4657,7 @@ begin
   if not found then return jsonb_build_object('ok', true, 'rider_user_id', null); end if;
   return jsonb_build_object('ok', true, 'rider_user_id', v_row.user_id, 'available_since', v_row.available_since);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.normalize_phone(p text)
  RETURNS text
  LANGUAGE sql
@@ -4670,7 +4670,7 @@ AS $function$
     else d
   end
   from (select regexp_replace(coalesce(p,''), '[^0-9]', '', 'g') as d) x;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.orders_apply_stock()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4715,7 +4715,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.pick_fair_rider(p_restaurant_id text, p_area_name text DEFAULT NULL::text, p_allow_fallback_any_area boolean DEFAULT true)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -4881,7 +4881,7 @@ begin
 
   return v_order;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.private_decrypt_restaurant_pin(p_encrypted_pin text)
  RETURNS text
  LANGUAGE plpgsql
@@ -4905,7 +4905,7 @@ begin
     v_key
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.private_encrypt_restaurant_pin(p_pin text)
  RETURNS text
  LANGUAGE plpgsql
@@ -4933,7 +4933,7 @@ begin
     'base64'
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.protect_order_system_fields()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4948,7 +4948,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.protect_session_security_fields()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4967,7 +4967,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rate_limit_blocked(p_key text)
  RETURNS boolean
  LANGUAGE sql
@@ -4975,7 +4975,7 @@ CREATE OR REPLACE FUNCTION public.rate_limit_blocked(p_key text)
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
   select exists (select 1 from rate_limit_counters where bucket_key = p_key and blocked_until > now());
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rate_limit_client_ip()
  RETURNS text
  LANGUAGE plpgsql
@@ -4991,7 +4991,7 @@ begin
 exception when others then
   return 'unknown';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rate_limit_record_failure(p_key text, p_max integer, p_window_seconds integer, p_block_seconds integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -5013,7 +5013,7 @@ begin
       blocked_until = case when r.failures >= p_max then now() + make_interval(secs => p_block_seconds) else blocked_until end
   where bucket_key = p_key;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.record_purchase(p_session_id uuid, p_raw_material_id uuid, p_quantity numeric, p_unit_cost numeric, p_notes text DEFAULT NULL::text)
  RETURNS raw_materials
  LANGUAGE plpgsql
@@ -5071,7 +5071,7 @@ begin
 
   return v_rm;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.record_stock_adjustment(p_session_id uuid, p_raw_material_id uuid, p_quantity numeric, p_type text DEFAULT 'adjustment'::text, p_notes text DEFAULT NULL::text)
  RETURNS raw_materials
  LANGUAGE plpgsql
@@ -5113,7 +5113,7 @@ begin
 
   return v_rm;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.restaurant_change_pin(p_restaurant_id text, p_old_pin text, p_new_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5170,7 +5170,7 @@ begin
     'restaurant_id', v_session.restaurant_id
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.restaurant_management_touch_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5181,7 +5181,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_accept_order(p_portal_token text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5220,7 +5220,7 @@ begin
   insert into rider_access(session_id,user_id,area_name) values(v_session.id,v_uid,v_area) on conflict(session_id,user_id,area_name) do nothing;
   return jsonb_build_object('id',v_session.id,'restaurant_name',v_session.restaurant_name,'logo_url',v_session.logo_url,'theme',v_session.theme,'area_name',v_area);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_brand_session(p_restaurant_id text)
  RETURNS sessions
  LANGUAGE sql
@@ -5234,7 +5234,7 @@ AS $function$
     (case when coalesce(s.logo_url, '') <> '' then 0 else 1 end),
     s.created_at desc nulls last
   limit 1
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_claim_order(p_order_id uuid, p_session_id uuid, p_area_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5269,7 +5269,7 @@ begin
 
   return jsonb_build_object('ok', true, 'order_id', v_order.id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_complete_registration(p_invite_token text, p_restaurant_id text, p_pin text)
  RETURNS TABLE(rider_id uuid, rider_secret text, full_name text, phone text, primary_area text)
  LANGUAGE plpgsql
@@ -5331,7 +5331,7 @@ begin
 exception when others then
   raise exception 'Registration failed: %', sqlerrm;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_login_pin(p_restaurant_id text, p_phone text, p_pin text, p_device_label text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5405,7 +5405,7 @@ begin
     'device_token', v_token
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_mark_delivered(p_order_id uuid, p_rider_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5430,7 +5430,7 @@ begin
 
   return rider_mark_delivered_impl(p_order_id, p_rider_id);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_mark_delivered_impl(p_order_id uuid, p_rider_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5469,7 +5469,7 @@ begin
 
   return jsonb_build_object('ok', true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_list_orders(p_portal_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5529,7 +5529,7 @@ begin
 
   return rows;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_login(p_restaurant_id text, p_link_token text, p_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5553,7 +5553,7 @@ exception when others then
   end if;
   raise;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_login_impl(p_restaurant_id text, p_link_token text, p_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5738,7 +5738,7 @@ begin
 
   return jsonb_build_object('ok', true, 'duty_status', r.duty_status);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_set_order_status(p_portal_token text, p_order_id uuid, p_status text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5803,7 +5803,7 @@ begin
 
   return jsonb_build_object('ok', true, 'order_id', o.id, 'assignment_status', v_status);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_update_profile(p_portal_token text, p_full_name text, p_phone text, p_whatsapp text, p_photo_url text, p_bike_number text, p_primary_area text, p_email text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5918,7 +5918,7 @@ begin
 
   return jsonb_build_object('ok',true,'order_id',o.id,'message','Delivery Successfully Verified');
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_public_brand(p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6001,7 +6001,7 @@ begin
     'full_name', v_row.full_name
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_set_availability(p_session_id uuid, p_area_name text, p_available boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -6014,7 +6014,7 @@ begin
   end if;
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_set_duty_status(p_rider_id uuid, p_duty_status text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -6038,7 +6038,7 @@ begin
   update orders set rider_lat=p_lat,rider_lng=p_lng where id=p_order_id and fulfillment='delivery' and status in ('pending','cooking') and is_rider_for_session(session_id,area_name) returning * into v_row;
   return v_row;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_update_photo(p_rider_id uuid, p_device_token text, p_photo_url text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6064,7 +6064,7 @@ begin
 
   return jsonb_build_object('ok', true, 'photo_url', v_rider.photo_url);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_validate_device(p_rider_id uuid, p_device_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6092,7 +6092,7 @@ begin
     'full_name', v_rider.full_name
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.rider_validate_invite(p_invite_token text, p_restaurant_id text)
  RETURNS TABLE(rider_id uuid, full_name text, phone text, primary_area text)
  LANGUAGE sql
@@ -6115,7 +6115,7 @@ AS $function$
     and (ri.expires_at is null or ri.expires_at > now())
     and r.id is not null
   limit 1;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.self_register_restaurant(p_name text, p_pin text, p_phone text, p_plan text DEFAULT 'trial'::text, p_city text DEFAULT NULL::text, p_device_token text DEFAULT ''::text, p_plan_tier text DEFAULT 'growth'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6213,7 +6213,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_EXISTS';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.set_restaurant_plan_secure(p_admin_key text, p_restaurant_id text, p_plan_type text, p_days integer)
  RETURNS json
  LANGUAGE plpgsql
@@ -6403,7 +6403,7 @@ BEGIN
 
 END;
 
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.set_session_default_branch()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -6439,7 +6439,7 @@ begin
   update sessions set pin_hash=crypt(trim(p_new_pin),gen_salt('bf',10)) where restaurant_id=v_session.restaurant_id;
   return jsonb_build_object('ok',true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_close_shift(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6569,7 +6569,7 @@ BEGIN
   );
 
 END;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_create_rider_invite(p_session_id uuid, p_tab_secret text, p_note text DEFAULT NULL::text, p_expires_hours integer DEFAULT 168)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6601,7 +6601,7 @@ begin
     'note', v_inv.note
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_deactivate_rider(p_session_id uuid, p_tab_secret text, p_rider_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -6675,7 +6675,7 @@ begin
   update sessions set last_seen_at=now() where id=p_session_id and is_active=true;
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_issue_delivery_pin(p_session_id uuid, p_tab_secret text, p_order_id uuid, p_regenerate boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6731,7 +6731,7 @@ begin
 exception when others then
   return query select false::boolean, 'Link failed: ' || sqlerrm;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_list_branches(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6807,7 +6807,7 @@ begin
 
   return v_rows;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_list_riders(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6881,7 +6881,7 @@ begin
   delete from public.rate_limit_counters where bucket_key = v_uid_bucket;
   return v_result;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_login_impl(p_restaurant_name text, p_pin text, p_activation_code text DEFAULT ''::text, p_tab_secret text DEFAULT ''::text, p_silent boolean DEFAULT false, p_device_token text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7021,7 +7021,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_ALREADY_ACTIVE';
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_logout(p_session_id uuid, p_tab_secret text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -7035,7 +7035,7 @@ begin
     and tab_secret = p_tab_secret;
   return found;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_loyalty_config(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7056,7 +7056,7 @@ begin
   if not found then raise exception 'NOT_AUTHORIZED'; end if;
   return coalesce(v_session.theme->'loyalty', '{}'::jsonb);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_mark_order_paid(p_session_id uuid, p_tab_secret text, p_order_id uuid, p_payment_method text DEFAULT 'CASH'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7155,7 +7155,7 @@ begin
 
   return jsonb_build_object('ok', true, 'order_id', o.id, 'status', 'PAID', 'method', 'CASH');
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_regenerate_rider_link(p_session_id uuid, p_tab_secret text, p_rider_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7213,7 +7213,7 @@ begin
   select * into v_session from sessions where id=v_session.id;
   return jsonb_build_object('ok',true,'session',to_jsonb(v_session)-'pin_hash','plan',v_plan,'payment_accounts',coalesce(list_active_payment_accounts(),'[]'::jsonb));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_review_payment(p_session_id uuid, p_tab_secret text, p_order_id uuid, p_decision text, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7287,7 +7287,7 @@ begin
   );
   return jsonb_build_object('ok',true,'order_id',o.id,'status','REJECTED');
 end
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_revoke_invite(p_session_id uuid, p_tab_secret text, p_invite_token text)
  RETURNS TABLE(success boolean, message text)
  LANGUAGE plpgsql
@@ -7304,7 +7304,7 @@ begin
 exception when others then
   return query select false::boolean, 'Delete failed: ' || sqlerrm;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_revoke_rider_invite(p_session_id uuid, p_tab_secret text, p_invite_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -7322,7 +7322,7 @@ begin
     and used_at is null;
   return found;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_set_current_branch(p_session_id uuid, p_tab_secret text, p_branch_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7405,7 +7405,7 @@ begin
 
   return jsonb_build_object('id', v_id, 'logo_url', v_logo, 'theme', v_theme);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.staff_upsert_payment_method(p_session_id uuid, p_tab_secret text, p_id uuid, p_method_code text, p_display_name text, p_account_title text, p_account_number text, p_qr_url text, p_instructions text, p_is_enabled boolean DEFAULT true, p_sort_order integer DEFAULT 0)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7518,7 +7518,7 @@ begin
 
   return jsonb_build_object('ok', true, 'status', 'pending', 'request', to_jsonb(v_req));
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.touch_overheads_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7528,7 +7528,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.touch_raw_materials_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7538,7 +7538,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.touch_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7548,7 +7548,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.trg_order_status_deduct_stock()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7566,7 +7566,7 @@ begin
   end if;
   return NEW;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.verify_admin_key(p_admin_key text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -7710,7 +7710,7 @@ BEGIN
 
 END;
 
-$function$
+$function$;
 
 -- 6. Public RLS policies.
 CREATE POLICY "activation_codes_deny_all" ON public."activation_codes" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
