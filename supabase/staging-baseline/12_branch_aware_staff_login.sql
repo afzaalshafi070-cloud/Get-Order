@@ -63,6 +63,14 @@ begin
   IF v_branch_count=0 AND EXISTS (
     SELECT 1 FROM public.sessions WHERE restaurant_id=v_restaurant_id
   ) THEN
+    -- Verify the legacy PIN before making any branch/backfill change.
+    IF NOT EXISTS (
+      SELECT 1 FROM public.sessions s
+      WHERE s.restaurant_id=v_restaurant_id AND s.pin_hash IS NOT NULL
+        AND extensions.crypt(p_pin,s.pin_hash)=s.pin_hash
+    ) THEN
+      RAISE EXCEPTION 'INVALID_PIN';
+    END IF;
     -- Legacy restaurant with shifts but no branch rows: create one deterministic branch.
     INSERT INTO public.restaurant_branches(restaurant_id,branch_name,is_active,is_default)
     VALUES(v_restaurant_id,'Main Branch',true,true)
@@ -117,7 +125,16 @@ begin
 
   IF v_branch_id IS NULL AND v_branch_count>0 THEN RAISE EXCEPTION 'INVALID_PIN'; END IF;
 
-  IF v_branch_id IS NOT NULL AND v_branch_count=1 THEN
+  IF v_branch_id IS NOT NULL AND v_branch_count=1
+     AND EXISTS (SELECT 1 FROM public.sessions WHERE restaurant_id=v_restaurant_id AND branch_id IS NULL) THEN
+    -- A wrong PIN must not backfill legacy sessions merely by calling login.
+    IF NOT EXISTS (
+      SELECT 1 FROM public.sessions s
+      WHERE s.restaurant_id=v_restaurant_id AND s.branch_id IS NULL
+        AND s.pin_hash IS NOT NULL AND extensions.crypt(p_pin,s.pin_hash)=s.pin_hash
+    ) THEN
+      RAISE EXCEPTION 'INVALID_PIN';
+    END IF;
     UPDATE public.sessions SET branch_id=v_branch_id
     WHERE restaurant_id=v_restaurant_id AND branch_id IS NULL;
   END IF;
