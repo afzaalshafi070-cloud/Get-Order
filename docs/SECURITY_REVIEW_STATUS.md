@@ -436,3 +436,22 @@ This is a read-only review. No production DDL, function, grant, RLS, Auth, front
 - GitHub Actions run 52152170227 completed with all jobs successful: branch foundation contract, payment SQL regression, and release checks.
 - This confirms the test fixtures and existing regression checks pass. It does not close the live two-tenant isolation drill or validate production RPC/RLS behavior.
 - Cloudflare Pages preview for the branch was successful. No production deployment or production database mutation was performed.
+
+
+## Rider branch-isolation contract extension (28 December 2026)
+
+A separate PostgreSQL 16 fixture, `tests/sql/rider_branch_isolation_contract.test.sql`, has been added to the work branch and wired into its own CI job. The fixture now checks:
+
+- Staff can assign a rider only when rider and staff session belong to the same active branch.
+- The requested delivery area must be configured for that exact staff session/branch.
+- Composite ownership prevents a rider-area assignment from claiming a different restaurant/branch tuple.
+- Cross-restaurant branch IDs cannot be attached to a rider.
+- Dispatch selects only active, on-duty riders assigned to the order's exact branch and area.
+- Dispatch does not fall back to a restaurant-wide or unassigned rider.
+- Rider self-profile area input cannot alter the staff-approved primary routing area.
+
+**Important test boundary:** this is a PostgreSQL contract fixture with isolated stand-in tables and functions. It validates the intended invariants and test harness, not the deployed Supabase RPC bodies, RLS policies, Auth identity, or Realtime behavior. The production rider functions remain unchanged. Do not treat this as proof that live rider routing is already branch-isolated.
+
+The current production login functions were re-read in a read-only query on 28 December. The existing rate-limited `staff_login` wrapper calls `_staff_login_unratelimited`; the latter still selects active and previous sessions restaurant-wide and creates a new session without explicitly persisting the selected branch. Its snapshot-copy exception blocks still suppress some errors. `staff_resume` still resumes the exact tab-secret session without checking whether its linked branch remains active. These are still implementation blockers.
+
+No production schema, function, policy, rider assignment, session, frontend, or Cloudflare deployment was changed in this batch.
