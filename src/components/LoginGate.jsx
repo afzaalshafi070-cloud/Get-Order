@@ -269,7 +269,7 @@ export default function LoginGate({ onSubmit, error, loading, branches = [], onB
                 </button>
               ))}
             </div>
-            <button type="button" onClick={onClearBranches} style={{ ...backBtn, marginTop: 10 }}>Change login details</button>
+            <button type="button" onClick={onClearBranches} style={{ marginTop: 10, border: 'none', background: 'transparent', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer' }}>Change login details</button>
           </div>
         )}
       </form>
