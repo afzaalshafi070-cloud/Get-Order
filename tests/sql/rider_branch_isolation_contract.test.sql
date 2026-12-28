@@ -28,7 +28,8 @@ create table riders(
   active boolean not null default true,
   on_duty boolean not null default true,
   primary_area text,
-  foreign key(branch_id, restaurant_id) references branches(id, restaurant_id)
+  foreign key(branch_id, restaurant_id) references branches(id, restaurant_id),
+  unique(id, restaurant_id, branch_id)
 );
 create table rider_area_assignments(
   rider_id uuid not null references riders(id),
@@ -36,7 +37,9 @@ create table rider_area_assignments(
   branch_id uuid not null,
   area_name text not null,
   primary key(rider_id, branch_id, area_name),
-  foreign key(branch_id, restaurant_id) references branches(id, restaurant_id)
+  foreign key(branch_id, restaurant_id) references branches(id, restaurant_id),
+  foreign key(rider_id, restaurant_id, branch_id)
+    references riders(id, restaurant_id, branch_id)
 );
 create table delivery_orders(
   id uuid primary key,
