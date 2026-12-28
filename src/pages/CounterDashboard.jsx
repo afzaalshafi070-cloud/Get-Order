@@ -92,6 +92,8 @@ export default function CounterDashboard() {
   const [paymentAccounts, setPaymentAccounts] = useState([])
   const [showPayPopup, setShowPayPopup] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
+  const [loginBranches, setLoginBranches] = useState([])
+  const [pendingLogin, setPendingLogin] = useState(null)
   const [showEOD, setShowEOD] = useState(false)
   const [tab, setTab] = useState('orders')
   const [resuming, setResuming] = useState(true)
@@ -178,17 +180,24 @@ export default function CounterDashboard() {
   // 4. No previous session:
   //    - Activation code required
   // ============================================================
-  const login = async (name, pin, activationCode = '') => {
+  const login = async (name, pin, activationCode = '', branchId = null) => {
+    const confirmingBranch = Boolean(branchId && pendingLogin)
+    const loginName = confirmingBranch ? pendingLogin.name : name
+    const loginPin = confirmingBranch ? pendingLogin.pin : pin
+    const loginCode = confirmingBranch ? pendingLogin.activationCode : activationCode
     setLoginLoading(true)
     setLoginError(null)
     try {
-      // Wipe any leftover identity from the previous shift (critical after Close Shift)
-      try {
-        await supabase.auth.signOut({ scope: 'local' })
-      } catch (e) {
-        console.warn('Pre-login signOut:', e)
+      // Branch selection keeps the same anonymous identity and tab secret used
+      // for the rate-limited PIN preflight. A fresh login still gets a clean identity.
+      if (!confirmingBranch) {
+        try {
+          await supabase.auth.signOut({ scope: 'local' })
+        } catch (e) {
+          console.warn('Pre-login signOut:', e)
+        }
+        clearAnonymousAuth()
       }
-      clearAnonymousAuth()
 
       // Fresh anonymous session – ensureAnonymousAuth now waits until
       // the client actually has a usable session (fixes post-close-shift race)
@@ -204,20 +213,30 @@ export default function CounterDashboard() {
         if (!retry?.session?.user) throw new Error('Authentication required')
       }
 
-      const tabSecret = getOrCreateTabSecret()
+      const tabSecret = confirmingBranch ? pendingLogin.tabSecret : getOrCreateTabSecret()
+      const deviceToken = getOrCreateDeviceToken()
 
-      const { data, error } = await supabase.rpc('staff_login', {
-        p_restaurant_name: name,
-        p_pin: pin,
-        p_activation_code: activationCode,
+      const { data, error } = await supabase.rpc('staff_login_branch', {
+        p_restaurant_name: loginName,
+        p_pin: loginPin,
+        p_activation_code: loginCode,
         p_tab_secret: tabSecret,
         p_silent: false,
-        p_device_token: getOrCreateDeviceToken(),
+        p_device_token: deviceToken,
+        p_branch_id: branchId,
       })
       if (error) throw error
+      if (data?.branch_selection_required && Array.isArray(data.branches) && data.branches.length > 1) {
+        setPendingLogin({ name: loginName, pin: loginPin, activationCode: loginCode, tabSecret, deviceToken })
+        setLoginBranches(data.branches)
+        return
+      }
       if (!data?.ok || !data.session) {
         throw new Error(data?.code || 'LOGIN_FAILED')
       }
+
+      setLoginBranches([])
+      setPendingLogin(null)
 
       const created = data.session
 
@@ -256,7 +275,11 @@ export default function CounterDashboard() {
     } catch (err) {
       console.error('Staff login failed:', err)
       const msg = err?.message || err?.error_description || String(err) || ''
-      if (msg.includes('RESTAURANT_ALREADY_ACTIVE')) {
+      if (msg.includes('INVALID_PIN') || msg.includes('INVALID_BRANCH')) {
+        setLoginBranches([])
+        setPendingLogin(null)
+        setLoginError(t('err_wrong_pin'))
+      } else if (msg.includes('RESTAURANT_ALREADY_ACTIVE')) {
         setLoginError(t('err_active_elsewhere'))
       } else if (msg.includes('RATE_LIMIT')) {
         setLoginError('Bahut zyada galat PIN. 10 minute baad dobara koshish karein.')
@@ -685,6 +708,9 @@ export default function CounterDashboard() {
         onSubmit={login}
         error={loginError}
         loading={loginLoading}
+        branches={loginBranches}
+        onBranchSelect={(branchId) => pendingLogin && login(pendingLogin.name, pendingLogin.pin, pendingLogin.activationCode, branchId)}
+        onClearBranches={() => { setLoginBranches([]); setPendingLogin(null) }}
       />
     )
   }
