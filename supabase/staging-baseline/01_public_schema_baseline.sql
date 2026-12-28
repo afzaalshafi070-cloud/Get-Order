@@ -976,7 +976,7 @@ begin
     n := get_byte(b,0)::bigint*16777216 + get_byte(b,1)::bigint*65536 + get_byte(b,2)::bigint*256 + get_byte(b,3);
     if n < lim then return lpad((n % 100000)::text, 5, '0'); end if;
   end loop;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._issue_delivery_pin(p_order_id uuid, p_restaurant_id text, p_actor uuid)
  RETURNS text
  LANGUAGE plpgsql
@@ -992,7 +992,7 @@ begin
          pgp_sym_encrypt(v_pin,_pin_key(),'cipher-algo=aes256'),now()+interval '2 hours',p_actor);
   perform _payment_audit(p_order_id,p_restaurant_id,'DELIVERY_PIN_ISSUED',null,null,'staff',p_actor,null,null,null);
   return v_pin;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._orders_set_delivery_verification()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1003,7 +1003,7 @@ begin
     new.delivery_verification_required := true;
   end if;
   return new;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._payment_assert_customer(p_session_id uuid, p_table_id text)
  RETURNS sessions
  LANGUAGE plpgsql
@@ -1018,7 +1018,7 @@ begin
     raise exception 'Customer session expired';
   end if;
   return s;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._payment_audit(p_order_id uuid, p_restaurant_id text, p_event text, p_from text, p_to text, p_actor_type text, p_actor uuid, p_amount numeric, p_method text, p_reason text)
  RETURNS void
  LANGUAGE sql
@@ -1047,7 +1047,7 @@ begin
   select * into o from orders where id=p_order_id and session_id=p_session_id and customer_user_id=auth.uid();
   if not found then raise exception 'ORDER_NOT_FOUND'; end if;
   return o;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._payment_staff_restaurant_ids()
  RETURNS SETOF text
  LANGUAGE sql
@@ -1092,7 +1092,7 @@ begin
   return jsonb_build_object('pin_status',v_status,'delivery_pin',v_pin,
     'expires_at',pr.expires_at,'attempts_used',pr.attempts,'max_attempts',pr.max_attempts,
     'used_at',(select max(used_at) from order_delivery_pins where order_id=p_order_id));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public._staff_login_unratelimited(p_restaurant_name text, p_pin text, p_activation_code text DEFAULT ''::text, p_tab_secret text DEFAULT ''::text, p_silent boolean DEFAULT false, p_device_token text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1969,7 +1969,7 @@ begin
     where nullif(trim(coalesce(p_status, '')), '') is null
        or q.status = trim(p_status)
   );
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.admin_list_branches(p_admin_key text, p_restaurant_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2075,7 +2075,7 @@ begin
  left join lateral (select ss.restaurant_name from public.sessions ss where ss.restaurant_id=r.restaurant_id order by ss.created_at desc limit 1) s on true
  where p_status is null or p_status='' or r.status=p_status
  order by r.created_at desc limit 250;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.admin_list_restaurants(p_admin_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2155,7 +2155,7 @@ begin
  if p_action not in ('approve','reject') then raise exception 'Invalid action'; end if;
  update public.restaurant_reviews set status=case when p_action='approve' then 'approved' else 'rejected' end,reviewed_at=now(),reviewed_by='admin' where id=p_review_id;
  return found;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.admin_permanent_delete_restaurant(p_admin_key text, p_restaurant_id text, p_confirm_id text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2412,7 +2412,7 @@ begin
   end if;
 
   raise exception 'INVALID_BRANCH_ACTION';
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.admin_review_payment_request(p_admin_key text, p_request_id uuid, p_action text, p_admin_note text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2886,7 +2886,7 @@ begin
   update riders set duty_status='ASSIGNED',last_assigned_at=now(),last_seen_at=now(),updated_at=now() where id=r.id;
   insert into rider_assignment_history(order_id,rider_id,restaurant_id,session_id,area_name,status,assigned_at,offer_expires_at) values(o.id,r.id,r.restaurant_id,o.session_id,o.area_name,'ASSIGNED',now(),ex);
   return jsonb_build_object('ok',true,'order_id',o.id,'rider_id',r.id,'offer_expires_at',ex);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.award_loyalty_on_served()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2920,7 +2920,7 @@ begin
   return (select coalesce(jsonb_agg(jsonb_build_object('area_name',x.area_name,'charge',x.charge) order by x.area_name),'[]'::jsonb) from (
     select da.name area_name,min(da.charge) charge from delivery_areas da join sessions s on s.id=da.session_id where s.restaurant_id=trim(p_restaurant_id) and s.is_active=true group by da.name
   ) x);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.brand_delivery_brand(p_restaurant_id text, p_brand_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2948,7 +2948,7 @@ begin
     'logo_url', s.logo_url,
     'theme', coalesce(s.theme, '{}'::jsonb)
   );
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.brand_delivery_resolve(p_restaurant_id text, p_brand_secret text, p_area_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2962,7 +2962,7 @@ begin
   if not found then return jsonb_build_object('ok',false,'code','AREA_NOT_COVERED'); end if;
   select * into a from delivery_areas where session_id=s.id and lower(trim(name))=lower(trim(p_area_name)) order by charge asc limit 1;
   return jsonb_build_object('ok',true,'restaurant_id',s.restaurant_id,'restaurant_name',s.restaurant_name,'qr_secret',s.qr_secret,'theme',s.theme,'logo_url',s.logo_url,'delivery_charge',a.charge,'area_name',a.name,'branch_id',s.branch_id,'branch_name',coalesce((select branch_name from restaurant_branches where id=s.branch_id),'Main Branch'));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.calculate_net_profit(p_menu_item_id uuid, p_selling_price numeric DEFAULT NULL::numeric)
  RETURNS TABLE(cogs numeric, overhead_share numeric, selling_price numeric, net_profit numeric, margin_percent numeric)
  LANGUAGE plpgsql
@@ -3135,7 +3135,7 @@ AS $function$
 
                                                                                                                                                               return true;
                                                                                                                                                               end;
-                                                                                                                                                              $function$
+                                                                                                                                                              $function$;
 CREATE OR REPLACE FUNCTION public.customer_active_promo(p_session_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -3340,7 +3340,7 @@ begin
   o := _payment_load_customer_order(p_session_id,p_order_id);
   if o.fulfillment is distinct from 'delivery' then raise exception 'NOT_DELIVERY_ORDER'; end if;
   return jsonb_build_object('ok',true,'order_id',o.id) || _pin_view(o.id);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.customer_get_menu(p_restaurant_id text, p_qr_secret text)
  RETURNS TABLE(id uuid, category text, name text, price numeric, photo_url text, badge text, is_available boolean, sort_order integer)
  LANGUAGE plpgsql
@@ -3437,7 +3437,7 @@ begin
   return jsonb_build_object('ok',true,'status',op.status,'payment_method_id',op.payment_method_id,'method_name',op.method_name,'amount',op.amount,
     'rejection_reason',op.rejection_reason,'verified_at',op.verified_at,'claim_count',op.claim_count,
     'has_delivery_pin',exists(select 1 from order_delivery_pins p where p.order_id=o.id and p.used_at is null and p.invalidated_at is null and p.expires_at>now()));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.customer_get_room(p_restaurant_id text, p_qr_secret text)
  RETURNS TABLE(id uuid, restaurant_id text, restaurant_name text, logo_url text, theme jsonb, tax_percent numeric, tax_label text)
  LANGUAGE sql
@@ -3466,7 +3466,7 @@ begin
     order by m.sort_order,m.created_at),'[]'::jsonb)
     into result from restaurant_payment_methods m where m.restaurant_id=s.restaurant_id and m.is_enabled;
   return result;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.customer_list_restaurant_reviews(p_restaurant_id text)
  RETURNS TABLE(average_rating numeric, review_count bigint, id uuid, display_name text, stars integer, review_text text, created_at timestamp with time zone)
  LANGUAGE sql
@@ -3624,7 +3624,7 @@ begin
   select * into r from riders where id=o.assigned_rider_id and is_active=true;
   if not found then return null; end if;
   return jsonb_build_object('name',r.full_name,'phone',r.phone,'whatsapp',r.whatsapp,'photo_url',r.photo_url,'bike_number',r.bike_number,'avg_rating',rider_avg_rating(r.rating_sum,r.rating_count),'rating_count',r.rating_count,'lat',o.rider_lat,'lng',o.rider_lng);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.customer_place_order(p_restaurant_id text, p_qr_secret text, p_table_id text, p_items jsonb, p_note text DEFAULT ''::text, p_fulfillment text DEFAULT NULL::text, p_customer_name text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text, p_customer_address text DEFAULT NULL::text, p_area_name text DEFAULT NULL::text)
  RETURNS orders
  LANGUAGE plpgsql
@@ -4214,7 +4214,7 @@ begin
   rider:=pick_fair_rider(restaurant,o.area_name,true);
   if rider is null then return jsonb_build_object('ok',false,'reason','no_available_rider'); end if;
   return assign_order_to_rider(o.id,rider,p_offer_timeout_seconds);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.dispatch_waiting_deliveries(p_restaurant_id text, p_limit integer DEFAULT 25)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4245,7 +4245,7 @@ begin
     x:=dispatch_delivery_order(rec.id,15); result:=result||jsonb_build_array(x); n:=n+1;
   end loop;
   return jsonb_build_object('ok',true,'processed',n,'results',result);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.ensure_restaurant_plan_access(p_restaurant_id text, p_restaurant_name text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4449,7 +4449,7 @@ begin
   ) c on true
   where mi.session_id = p_session_id
   order by mi.category, mi.name;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.get_platform_branding()
  RETURNS jsonb
  LANGUAGE sql
@@ -4743,7 +4743,7 @@ begin
   for update skip locked
   limit 1;
   return id;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.place_customer_order(p_session_id uuid, p_table_id text, p_items jsonb, p_note text DEFAULT ''::text, p_fulfillment text DEFAULT NULL::text, p_customer_name text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text, p_customer_address text DEFAULT NULL::text, p_area_name text DEFAULT NULL::text)
  RETURNS orders
  LANGUAGE plpgsql
@@ -4828,7 +4828,7 @@ begin
     select * into o from orders where id = o.id;
   end if;
   return o;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.place_customer_order_with_location(p_session_id uuid, p_table_id text, p_items jsonb, p_note text DEFAULT ''::text, p_fulfillment text DEFAULT NULL::text, p_customer_name text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text, p_customer_address text DEFAULT NULL::text, p_area_name text DEFAULT NULL::text, p_customer_lat double precision DEFAULT NULL::double precision, p_customer_lng double precision DEFAULT NULL::double precision)
  RETURNS orders
  LANGUAGE plpgsql
@@ -5198,13 +5198,13 @@ begin
   update riders set duty_status='ACCEPTED',last_accepted_at=now(),last_seen_at=now(),updated_at=now() where id=ps.rider_id;
   update rider_assignment_history set status='ACCEPTED',accepted_at=now() where order_id=o.id and rider_id=ps.rider_id and status='ASSIGNED';
   return jsonb_build_object('ok',true,'order_id',o.id,'assignment_status','ACCEPTED');
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_avg_rating(p_rating_sum integer, p_rating_count integer)
  RETURNS numeric
  LANGUAGE sql
  IMMUTABLE
  SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$ select case when coalesce(p_rating_count,0)<=0 then null else round(p_rating_sum::numeric/p_rating_count::numeric,2) end $function$
+AS $function$ select case when coalesce(p_rating_count,0)<=0 then null else round(p_rating_sum::numeric/p_rating_count::numeric,2) end $function$;
 CREATE OR REPLACE FUNCTION public.rider_bootstrap(p_restaurant_id text, p_rider_secret text, p_area_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5573,7 +5573,7 @@ begin
   insert into rider_portal_sessions(rider_id,restaurant_id,auth_user_id,token_hash) values(r.id,r.restaurant_id,uid,thash);
   select * into s from sessions where restaurant_id=r.restaurant_id and is_active=true order by created_at desc limit 1;
   return jsonb_build_object('ok',true,'portal_token',tok,'rider_id',r.id,'full_name',r.full_name,'phone',r.phone,'email',r.email,'whatsapp',r.whatsapp,'photo_url',r.photo_url,'bike_number',r.bike_number,'primary_area',r.primary_area,'duty_status',r.duty_status,'avg_rating',rider_avg_rating(r.rating_sum,r.rating_count),'rating_count',r.rating_count,'deliveries_completed_count',r.deliveries_completed_count,'restaurant_id',r.restaurant_id,'restaurant_name',coalesce(s.restaurant_name,r.restaurant_id),'logo_url',s.logo_url,'theme',coalesce(s.theme,'{}'::jsonb));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_logout(p_portal_token text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -5581,7 +5581,7 @@ CREATE OR REPLACE FUNCTION public.rider_portal_logout(p_portal_token text)
  SET search_path TO 'public', 'extensions', 'vault', 'pg_temp'
 AS $function$
 declare thash text:=encode(digest(trim(p_portal_token),'sha256'),'hex');
-begin update rider_portal_sessions set revoked_at=now() where token_hash=thash and auth_user_id=auth.uid() and revoked_at is null; return found; end $function$
+begin update rider_portal_sessions set revoked_at=now() where token_hash=thash and auth_user_id=auth.uid() and revoked_at is null; return found; end $function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_mark_delivered(p_portal_token text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5603,7 +5603,7 @@ begin
   update rider_portal_sessions set last_seen_at=now() where id=ps.id;
   perform dispatch_waiting_deliveries(ps.restaurant_id,50);
   return jsonb_build_object('ok',true,'order_id',o.id);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_resume(p_restaurant_id text, p_link_token text, p_portal_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5622,7 +5622,7 @@ begin
   update rider_portal_sessions set last_seen_at=now() where id=ps.id;
   select * into s from rider_brand_session(r.restaurant_id);
   return jsonb_build_object('ok',true,'rider_id',r.id,'full_name',r.full_name,'phone',r.phone,'email',r.email,'whatsapp',r.whatsapp,'photo_url',r.photo_url,'bike_number',r.bike_number,'primary_area',r.primary_area,'duty_status',r.duty_status,'avg_rating',rider_avg_rating(r.rating_sum,r.rating_count),'rating_count',r.rating_count,'deliveries_completed_count',r.deliveries_completed_count,'restaurant_id',r.restaurant_id,'restaurant_name',coalesce(s.restaurant_name,r.restaurant_id),'logo_url',s.logo_url,'theme',coalesce(s.theme,'{}'::jsonb));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_set_duty(p_portal_token text, p_duty_status text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5821,7 +5821,7 @@ begin
   update rider_portal_sessions set last_seen_at=now() where id=ps.id;
   select * into s from sessions where restaurant_id=r.restaurant_id and is_active=true order by created_at desc limit 1;
   return jsonb_build_object('ok',true,'rider_id',r.id,'full_name',r.full_name,'phone',r.phone,'email',r.email,'whatsapp',r.whatsapp,'photo_url',r.photo_url,'bike_number',r.bike_number,'primary_area',r.primary_area,'duty_status',r.duty_status,'avg_rating',rider_avg_rating(r.rating_sum,r.rating_count),'rating_count',r.rating_count,'deliveries_completed_count',r.deliveries_completed_count,'restaurant_id',r.restaurant_id,'restaurant_name',coalesce(s.restaurant_name,r.restaurant_id),'logo_url',s.logo_url,'theme',coalesce(s.theme,'{}'::jsonb));
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_portal_verify_delivery_pin(p_portal_token text, p_order_id uuid, p_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5938,7 +5938,7 @@ begin
     'logo_url', s.logo_url,
     'theme', coalesce(s.theme, '{}'::jsonb)
   );
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_register_with_invite(p_invite_token text, p_full_name text, p_phone text, p_pin text, p_photo_url text DEFAULT NULL::text, p_email text DEFAULT NULL::text, p_whatsapp text DEFAULT NULL::text, p_primary_area text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6025,7 +6025,7 @@ begin
   if p_duty_status not in('OFF_DUTY','AVAILABLE') then raise exception 'INVALID_DUTY_STATUS'; end if;
   update riders set duty_status=p_duty_status,last_available_at=case when p_duty_status='AVAILABLE' then now() else last_available_at end,last_seen_at=now(),updated_at=now() where id=p_rider_id and is_active=true and duty_status in('OFF_DUTY','AVAILABLE');
   return found;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.rider_update_location(p_order_id uuid, p_lat double precision, p_lng double precision)
  RETURNS orders
  LANGUAGE plpgsql
@@ -6418,7 +6418,7 @@ begin
     end if;
   end if;
   return new;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_change_pin(p_session_id uuid, p_tab_secret text, p_current_pin text, p_new_pin text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6456,7 +6456,7 @@ begin
   update sessions set is_active=false,closed_at=now(),last_seen_at=now() where id=p_session_id;
   delete from staff_access where session_id=p_session_id;
   return jsonb_build_object('ok',true,'session_id',p_session_id);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_create_rider(p_session_id uuid, p_tab_secret text, p_full_name text, p_phone text, p_pin text, p_photo_url text DEFAULT NULL::text, p_email text DEFAULT NULL::text, p_whatsapp text DEFAULT NULL::text, p_primary_area text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6615,7 +6615,7 @@ begin
   update rider_portal_links set is_revoked=true,revoked_at=now() where rider_id=p_rider_id and is_revoked=false;
   update rider_portal_sessions set revoked_at=now() where rider_id=p_rider_id and revoked_at is null;
   return found;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_delete_payment_method(p_session_id uuid, p_tab_secret text, p_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6628,7 +6628,7 @@ begin
   delete from restaurant_payment_methods where id=p_id and restaurant_id=s.restaurant_id;
   if not found then raise exception 'PAYMENT_METHOD_NOT_FOUND'; end if;
   return jsonb_build_object('ok',true);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_delete_rider_link(p_session_id uuid, p_tab_secret text, p_rider_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -6645,7 +6645,7 @@ begin
   end if;
   update rider_portal_sessions set revoked_at=now() where rider_id=p_rider_id and restaurant_id=s.restaurant_id and revoked_at is null;
   return true;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_get_delivery_pin(p_session_id uuid, p_tab_secret text, p_order_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6662,7 +6662,7 @@ begin
   if o.fulfillment is distinct from 'delivery' then raise exception 'NOT_DELIVERY_ORDER'; end if;
   return jsonb_build_object('ok',true,'order_id',o.id,'delivery_verification',
     case when o.assignment_status='DELIVERED' then 'DELIVERED' else 'PENDING' end) || _pin_view(o.id);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_heartbeat(p_session_id uuid, p_tab_secret text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -6701,7 +6701,7 @@ begin
   end if;
   v_pin := _issue_delivery_pin(o.id,s.restaurant_id,uid);
   return jsonb_build_object('ok',true,'order_id',o.id,'delivery_pin',v_pin,'expires_in_minutes',120);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_link_invite_to_rider(p_session_id uuid, p_tab_secret text, p_invite_token text, p_rider_id uuid)
  RETURNS TABLE(success boolean, message text)
  LANGUAGE plpgsql
@@ -6745,7 +6745,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'branch_name',x.branch_name,'area',x.area,'address',x.address,'phone',x.phone,'is_default',x.is_default,'is_active',x.is_active) order by x.is_default desc,x.branch_name),'[]'::jsonb)
   into b from restaurant_branches x where x.restaurant_id=s.restaurant_id and x.is_active=true;
   return b;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_list_payment_claims(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6763,7 +6763,7 @@ begin
     from order_payments op join orders o on o.id=op.order_id
     where op.restaurant_id=s.restaurant_id and op.updated_at > now()-interval '24 hours';
   return result;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_list_payment_methods(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6778,7 +6778,7 @@ begin
     'is_enabled',m.is_enabled,'sort_order',m.sort_order) order by m.sort_order,m.created_at),'[]'::jsonb)
     into result from restaurant_payment_methods m where m.restaurant_id=s.restaurant_id;
   return result;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_list_rider_invites(p_session_id uuid, p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6826,7 +6826,7 @@ begin
   from riders r left join lateral(select * from rider_portal_links x where x.rider_id=r.id and x.is_revoked=false order by x.created_at desc limit 1) l on true
   where r.restaurant_id=s.restaurant_id and r.is_active=true;
   return rows;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_login(p_restaurant_name text, p_pin text, p_activation_code text DEFAULT ''::text, p_tab_secret text DEFAULT ''::text, p_silent boolean DEFAULT false, p_device_token text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7171,7 +7171,7 @@ begin
   update rider_portal_sessions set revoked_at=now() where rider_id=r.id and revoked_at is null;
   insert into rider_portal_links(restaurant_id,rider_id) values(s.restaurant_id,r.id) returning * into l;
   return jsonb_build_object('ok',true,'link_token',l.link_token);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_request_branch(p_session_id uuid, p_tab_secret text, p_branch_name text, p_address text DEFAULT ''::text, p_area text DEFAULT ''::text, p_phone text DEFAULT ''::text, p_notes text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7189,7 +7189,7 @@ begin
   values(s.restaurant_id,s.id,trim(p_branch_name),nullif(trim(p_address),''),nullif(trim(p_area),''),nullif(trim(p_phone),''),nullif(trim(p_notes),''))
   returning id into v_req_id;
   return jsonb_build_object('ok',true,'request_id',v_req_id);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_resume(p_tab_secret text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7338,7 +7338,7 @@ begin
   if active_count>0 then raise exception 'BRANCH_SWITCH_BLOCKED_ACTIVE_ORDERS'; end if;
   update sessions set branch_id=b.id where id=s.id;
   return jsonb_build_object('ok',true,'branch_id',b.id,'branch_name',b.branch_name);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_set_rider_duty(p_session_id uuid, p_tab_secret text, p_rider_id uuid, p_duty_status text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -7353,7 +7353,7 @@ begin
   ok:=found;
   if ok and p_duty_status='AVAILABLE' then perform dispatch_waiting_deliveries(s.restaurant_id,25); end if;
   return ok;
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.staff_update_branding(p_session_id uuid, p_tab_secret text, p_logo_url text, p_theme jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7433,7 +7433,7 @@ begin
     if not found then raise exception 'PAYMENT_METHOD_NOT_FOUND'; end if;
   end if;
   return jsonb_build_object('ok',true,'id',m.id,'is_enabled',m.is_enabled);
-end $function$
+end $function$;
 CREATE OR REPLACE FUNCTION public.submit_subscription_payment(p_session_id uuid, p_tab_secret text, p_amount numeric, p_method text DEFAULT NULL::text, p_transaction_id text DEFAULT NULL::text, p_payment_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_proof_url text DEFAULT NULL::text, p_billing_cycle text DEFAULT NULL::text, p_payment_account_id uuid DEFAULT NULL::uuid, p_confirmed boolean DEFAULT false, p_plan_tier text DEFAULT 'growth'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
