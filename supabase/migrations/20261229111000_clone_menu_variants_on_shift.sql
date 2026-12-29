@@ -14,6 +14,7 @@ declare
   v_branch_id uuid := p_branch_id;
   v_default_branch_id uuid;
   v_branch_count integer := 0;
+  v_from_default_branch boolean := false;
   v_branches jsonb;
   v_has_old boolean := false;
   v_active sessions%rowtype;
@@ -181,6 +182,7 @@ begin
       WHERE restaurant_id=v_restaurant_id AND branch_id=v_default_branch_id
       ORDER BY created_at DESC LIMIT 1;
       v_has_old := FOUND;
+      v_from_default_branch := v_has_old;
     END IF;
   END IF;
 
@@ -207,8 +209,14 @@ begin
       shift_started_at, last_seen_at, logo_url, theme, tax_percent, tax_label, branch_id
     ) values(
       v_restaurant_id, v_plan.restaurant_name, v_old.pin_hash,
-      coalesce(nullif(trim(v_old.qr_secret), ''), encode(gen_random_bytes(16), 'hex')),
-      coalesce(nullif(trim(v_old.rider_secret), ''), encode(gen_random_bytes(24), 'hex')),
+      CASE
+        WHEN v_from_default_branch THEN encode(gen_random_bytes(16), 'hex')
+        ELSE coalesce(nullif(trim(v_old.qr_secret), ''), encode(gen_random_bytes(16), 'hex'))
+      END,
+      CASE
+        WHEN v_from_default_branch THEN encode(gen_random_bytes(24), 'hex')
+        ELSE coalesce(nullif(trim(v_old.rider_secret), ''), encode(gen_random_bytes(24), 'hex'))
+      END,
       true, v_now, v_now, v_old.logo_url, coalesce(v_old.theme, '{}'::jsonb),
       coalesce(v_old.tax_percent, 0), coalesce(nullif(v_old.tax_label, ''), 'Tax'), v_branch_id
     ) returning * into v_new;
