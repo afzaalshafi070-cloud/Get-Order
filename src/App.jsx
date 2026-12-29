@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { supabase, supabaseConfig } from './supabaseClient.js'
 import LandingPage from './pages/LandingPage.jsx'
 import CustomerPortal from './pages/CustomerPortal.jsx'
 import CounterDashboard from './pages/CounterDashboard.jsx'
@@ -9,6 +11,18 @@ import NotFound from './pages/NotFound.jsx'
 import OfflineBanner from './components/OfflineBanner.jsx'
 
 export default function App() {
+  useEffect(() => {
+    if (!supabaseConfig.isConfigured) return
+    let active = true
+    supabase.rpc('get_platform_branding').then(({ data, error }) => {
+      if (!active || error) return
+      const logo = typeof data?.logo_data === 'string' ? data.logo_data : ''
+      const icon = document.querySelector('link[rel~="icon"]')
+      if (icon) icon.href = logo || '/favicon.svg'
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+
   return (
     <>
     <OfflineBanner />
