@@ -68,8 +68,8 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
   const saveVariants = async () => {
     if (!variantEditorItem) return
     const cleaned = variantDrafts.map(v => ({ name: String(v.name || '').trim(), description: String(v.description || '').trim(), price: v.price, recipe_multiplier: v.recipe_multiplier, is_available: v.is_available !== false }))
-    if (cleaned.some(v => !v.name || v.price === '' || !Number.isFinite(Number(v.price)) || Number(v.price) < 0)) {
-      setVariantError('Har size ka naam aur valid price zaroori hai.'); return
+    if (cleaned.some(v => !v.name || v.name.length > 40 || v.description.length > 120 || v.price === '' || !Number.isFinite(Number(v.price)) || Number(v.price) < 0)) {
+      setVariantError('Har size ka naam (40 characters tak), description (120 tak) aur valid price zaroori hai.'); return
     }
     if (cleaned.some(v => !Number.isFinite(Number(v.recipe_multiplier)) || Number(v.recipe_multiplier) <= 0 || Number(v.recipe_multiplier) > 20)) {
       setVariantError('Recipe multiplier 0 se zyada aur 20 ya kam hona chahiye.'); return
@@ -541,9 +541,9 @@ function VariantEditorModal({ item, variants, setVariants, saving, error, onSave
         <div style={{ display: 'grid', gap: 9 }}>
           {variants.map((v, index) => (
             <div key={index} style={{ padding: 10, border: '1px solid var(--line)', borderRadius: 10, display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
-              <input aria-label="Size name" value={v.name} onChange={e => update(index, { name: e.target.value })} placeholder="e.g. Small" style={field} />
+              <input aria-label="Size name" value={v.name} onChange={e => update(index, { name: e.target.value })} placeholder="e.g. Small" maxLength={40} style={field} />
               <input aria-label="Price" type="number" min="0" step="0.01" value={v.price} onChange={e => update(index, { price: e.target.value })} placeholder="Price" style={field} />
-              <input aria-label="Size description" value={v.description} onChange={e => update(index, { description: e.target.value })} placeholder="Description / inches (optional)" style={{ ...field, gridColumn: '1 / -1' }} />
+              <input aria-label="Size description" value={v.description} onChange={e => update(index, { description: e.target.value })} placeholder="Description / inches (optional)" maxLength={120} style={{ ...field, gridColumn: '1 / -1' }} />
               <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                 Recipe multiplier
                 <input aria-label="Recipe multiplier" type="number" min="0.01" max="20" step="0.01" value={v.recipe_multiplier} onChange={e => update(index, { recipe_multiplier: e.target.value })} style={{ ...field, width: 105 }} />
