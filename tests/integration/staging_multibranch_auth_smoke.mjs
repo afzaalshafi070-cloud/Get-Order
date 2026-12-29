@@ -274,6 +274,8 @@ async function placeTestOrder(auth, session, tableId, menuItemId, customerName, 
 }
 
 try {
+  // Uses a dedicated staging-only restaurant/branch fixture, never production data.
+  console.log('STAGING_FIXTURE', JSON.stringify({ restaurant_id: RESTAURANT_ID, branch_a: BRANCH_A, branch_b: BRANCH_B }));
   // Each real browser tab must have its own anonymous Auth identity and tab secret.
   const staffA = await signInAnonymously('staff-branch-a');
   console.log('STAGING_LOGIN_LOOKUP_MODE', JSON.stringify({ restaurant_name: RESTAURANT_NAME, restaurant_id: RESTAURANT_ID }));
