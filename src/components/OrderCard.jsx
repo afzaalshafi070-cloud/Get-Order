@@ -155,7 +155,7 @@ export default function OrderCard({
       <div style={{ fontSize: 13, lineHeight: 1.5, flex: 1 }}>
         {order.items.map((it, idx) => (
           <div key={idx}>
-            {it.qty} × {it.name}{it.variant_name ? ` · ${it.variant_name}` : ''}{it.variant_name ? ' · ' + it.variant_name : ''}
+            {it.qty} × {it.name}{it.variant_name ? ` · ${it.variant_name}` : ''}
           </div>
         ))}
       </div>
