@@ -170,9 +170,10 @@ export default function CartModal({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {items.map(item => {
-            const name = itemName(item, lang)
+            const baseName = itemName(item, lang)
+            const name = item.variant_name ? baseName + ' · ' + item.variant_name : baseName
             return (
-              <div key={item.id} style={{
+              <div key={item.cartKey || item.id} style={{
                 display: 'flex', alignItems: 'center', gap: 10, background: 'var(--paper)',
                 border: '1px solid var(--line)', borderRadius: 12, padding: 10
               }}>
