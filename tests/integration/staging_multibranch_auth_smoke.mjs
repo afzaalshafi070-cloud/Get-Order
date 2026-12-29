@@ -29,7 +29,7 @@ async function signInAnonymously(label) {
   const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
     headers: { apikey: API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ data: { purpose: 'get-order-staging-ci', label } }),
+    body: JSON.stringify({ data: { purpose: 'get-order-staging-ci', fixture_id: RESTAURANT_ID, label } }),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.access_token || !payload.user?.id) {
@@ -100,6 +100,18 @@ async function selectSessionRows(auth, table, columns, sessionId) {
   const result = await restRequest(auth, 'GET', `${table}?${params.toString()}`);
   assert.ok(result.ok, `Read ${table} failed (${result.status}): ${JSON.stringify(result.payload)}`);
   assert.ok(Array.isArray(result.payload), `Read ${table} should return an array`);
+  return result.payload;
+}
+
+async function selectMenuItemVariantRows(auth, sessionId, menuItemId) {
+  const params = new URLSearchParams({
+    select: 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available',
+    session_id: `eq.${sessionId}`,
+    menu_item_id: `eq.${menuItemId}`,
+  });
+  const result = await restRequest(auth, 'GET', `menu_item_variants?${params.toString()}`);
+  assert.ok(result.ok, `Read variants for menu item ${menuItemId} failed (${result.status}): ${JSON.stringify(result.payload)}`);
+  assert.ok(Array.isArray(result.payload), 'Menu item variants should return an array');
   return result.payload;
 }
 
@@ -328,9 +340,7 @@ try {
       { name: 'Large', description: '14 inch', price: 320, recipe_multiplier: 2, is_available: true },
     ],
   });
-  const pizzaVariantsA = await selectSessionRows(
-    staffA, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginA.session.id,
-  );
+  const pizzaVariantsA = await selectMenuItemVariantRows(staffA, loginA.session.id, pizzaA.id);
   assert.equal(pizzaVariantsA.length, 2);
 
   const staffB = await signInAnonymously('staff-branch-b');
@@ -376,9 +386,7 @@ try {
   const pizzaB = pizzaCloneRowsB.payload[0];
   assert.notEqual(pizzaB.id, pizzaA.id, 'The branch menu item IDs must be independent');
 
-  const pizzaVariantsBInitial = await selectSessionRows(
-    staffB, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginB.session.id,
-  );
+  const pizzaVariantsBInitial = await selectMenuItemVariantRows(staffB, loginB.session.id, pizzaB.id);
   assert.equal(pizzaVariantsBInitial.length, 2, 'New branch shift must clone all size options');
   assert.ok(pizzaVariantsBInitial.every(v => v.menu_item_id === pizzaB.id));
   assert.ok(pizzaVariantsBInitial.every(v => v.session_id === loginB.session.id));
@@ -394,9 +402,7 @@ try {
       { name: 'Large', description: '14 inch', price: 320, recipe_multiplier: 2, is_available: true },
     ],
   });
-  const pizzaVariantsB = await selectSessionRows(
-    staffB, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginB.session.id,
-  );
+  const pizzaVariantsB = await selectMenuItemVariantRows(staffB, loginB.session.id, pizzaB.id);
   const smallVariantA = pizzaVariantsA.find(v => v.name === 'Small');
   const largeVariantA = pizzaVariantsA.find(v => v.name === 'Large');
   const smallVariantB = pizzaVariantsB.find(v => v.name === 'Small');
@@ -568,8 +574,8 @@ try {
   const customerDealsB = await selectSessionRows(customerB, 'deals', 'id,session_id,name', loginB.session.id);
   const customerMenuAcrossA = await selectSessionRows(customerA, 'menu_items', 'id,session_id,name', loginB.session.id);
   const customerMenuAcrossB = await selectSessionRows(customerB, 'menu_items', 'id,session_id,name', loginA.session.id);
-  const customerVariantsA = await selectSessionRows(customerA, 'menu_item_variants', 'id,session_id,menu_item_id,name,price', loginA.session.id);
-  const customerVariantsB = await selectSessionRows(customerB, 'menu_item_variants', 'id,session_id,menu_item_id,name,price', loginB.session.id);
+  const customerVariantsA = await selectMenuItemVariantRows(customerA, loginA.session.id, pizzaA.id);
+  const customerVariantsB = await selectMenuItemVariantRows(customerB, loginB.session.id, pizzaB.id);
   const customerVariantsAcrossA = await selectSessionRows(customerA, 'menu_item_variants', 'id,session_id,name', loginB.session.id);
   const customerVariantsAcrossB = await selectSessionRows(customerB, 'menu_item_variants', 'id,session_id,name', loginA.session.id);
   assert.equal(customerVariantsA.length, 2);
