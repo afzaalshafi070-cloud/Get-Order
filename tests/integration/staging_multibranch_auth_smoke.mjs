@@ -358,6 +358,10 @@ try {
   });
   assert.equal(loginB.session?.branch_id, BRANCH_B);
   assert.notEqual(loginA.session.id, loginB.session.id);
+  assert.notEqual(loginA.session.qr_secret, loginB.session.qr_secret,
+    'A new outlet must get its own QR secret, not inherit the default branch QR');
+  assert.notEqual(loginA.session.rider_secret, loginB.session.rider_secret,
+    'A new outlet must get its own rider secret, not inherit the default branch secret');
 
   const pizzaCloneRowsB = await restRequest(
     staffB, 'GET',
@@ -535,10 +539,11 @@ try {
   assert.equal(Number(orderA.items?.[0]?.price), 320, 'Order line uses authoritative database price, not forged browser price 1');
   assert.equal(Number(orderA.items?.[0]?.cost_multiplier), 2);
 
-  await rpcOk(customerB, 'customer_bootstrap', {
+  const customerBootstrapB = await rpcOk(customerB, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID, p_qr_secret: loginB.session.qr_secret, p_table_id: 'takeaway',
   });
-  console.log('STAGING_BRANCH_B_CUSTOMER_BOOTSTRAPPED');
+  assert.equal(customerBootstrapB.id, loginB.session.id,
+    'Branch B QR must resolve to Branch B session, never Branch A');
 
   await rpcFails(customerB, 'place_customer_order_with_location', {
     p_session_id: loginB.session.id, p_table_id: 'takeaway',
