@@ -9,3 +9,6 @@ This branch consolidates the already-tested multi-branch foundation with secure 
 - Customer portal visual layout remains locked.
 
 Release remains gated on the ordered hotfix and branch rollout migrations. No production database or Cloudflare deployment is changed by this branch.
+
+
+Staging verification fixture is reset through `tests/integration/staging_multibranch_fixture_cleanup.sql` and `tests/integration/staging_multibranch_fixture_setup.sql` before the opt-in Auth smoke run.
