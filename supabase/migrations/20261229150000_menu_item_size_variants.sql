@@ -409,7 +409,7 @@ begin
     select * into o from orders where id = o.id;
   end if;
   return o;
-end $function$
+end $function$;
 
 
 CREATE OR REPLACE FUNCTION public.deduct_stock_for_order_impl(p_order_id uuid)
@@ -493,5 +493,5 @@ begin
 
   return jsonb_build_object('ok', true, 'items', v_results);
 end;
-$function$
+$function$;
 
