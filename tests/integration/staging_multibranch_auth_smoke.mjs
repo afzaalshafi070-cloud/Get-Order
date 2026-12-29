@@ -5,12 +5,12 @@ import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const API_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
-const RESTAURANT_ID = 'get-order-mb-ci-20261228';
-const RESTAURANT_NAME = 'Get Order Multi Branch CI Test';
+const RESTAURANT_ID = 'get-order-mb-ci-20261229';
+const RESTAURANT_NAME = 'Get Order Multi Branch CI Test 29 Dec';
 const PIN = '246810';
 const ACTIVATION_CODE = ''; // This expanded smoke uses two pre-seeded staging sessions; first-login activation was covered by the previous live smoke.
-const BRANCH_A = 'a1a10000-0000-4000-8000-000000000001';
-const BRANCH_B = 'b2b20000-0000-4000-8000-000000000002';
+const BRANCH_A = 'a1a10000-0000-4000-8000-000000000101';
+const BRANCH_B = 'b2b20000-0000-4000-8000-000000000102';
 
 assert.ok(SUPABASE_URL, 'SUPABASE_URL is required');
 assert.ok(API_KEY, 'SUPABASE_PUBLISHABLE_KEY is required');
