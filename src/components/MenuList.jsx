@@ -34,6 +34,7 @@ const imageVariants = {
 export default function MenuList({ items, deals = [], mood = null, cart, onAdd, onRemove }) {
   const { t } = useT()
   const [activeCategory, setActiveCategory] = useState('All')
+  const [selectedItem, setSelectedItem] = useState(null)
 
   const categories = useMemo(() => {
     const cats = [...new Set((items || []).map(i => i.category))]
@@ -181,22 +182,38 @@ export default function MenuList({ items, deals = [], mood = null, cart, onAdd, 
               key={item.id}
               item={item}
               index={idx}
-              qty={cart[item.id]?.qty || 0}
+              qty={item.variants?.length
+                ? item.variants.reduce((sum, variant) => sum + (cart[item.id + ':' + variant.id]?.qty || 0), 0)
+                : (cart[item.id]?.qty || 0)}
               onAdd={() => onAdd(item)}
               onRemove={() => onRemove(item)}
+              onChoose={() => setSelectedItem(item)}
             />
           ))}
         </div>
+      )}
+      {selectedItem && (
+        <VariantPicker item={selectedItem} onClose={() => setSelectedItem(null)}
+          onSelect={variant => {
+            onAdd({ ...selectedItem, cartKey: selectedItem.id + ':' + variant.id,
+              variant_id: variant.id, variant_name: variant.name,
+              variant_description: variant.description || '',
+              cost_multiplier: Number(variant.recipe_multiplier) || 1, price: Number(variant.price) })
+            setSelectedItem(null)
+          }} />
       )}
     </div>
   )
 }
 
-function MenuCard({ item, qty, index, onAdd, onRemove }) {
+function MenuCard({ item, qty, index, onAdd, onRemove, onChoose }) {
   const { lang } = useT()
   const name = itemName(item, lang)
   const soldOut = item.stock_quantity != null && Number(item.stock_quantity) <= 0
-  const available = item.is_available !== false && !soldOut
+  const hasVariants = Array.isArray(item.variants) && item.variants.length > 0
+  const availableVariants = hasVariants ? item.variants.filter(v => v.is_available !== false) : []
+  const lowestVariantPrice = availableVariants.length ? Math.min(...availableVariants.map(v => Number(v.price) || 0)) : null
+  const available = item.is_available !== false && !soldOut && (!hasVariants || availableVariants.length > 0)
   const ring = qty > 0
 
   return (
@@ -212,13 +229,13 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
       aria-disabled={!available}
       onClick={(event) => {
         if (!available || event.target.closest('button')) return
-        onAdd()
+        hasVariants ? onChoose() : onAdd()
       }}
       onKeyDown={(event) => {
         if (!available || event.target.closest('button')) return
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
-          onAdd()
+          hasVariants ? onChoose() : onAdd()
         }
       }}
       style={{
@@ -263,10 +280,12 @@ function MenuCard({ item, qty, index, onAdd, onRemove }) {
           )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 4 }}>
             <span style={{ fontFamily: 'var(--mono)', fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap' }}>
-              PKR {Number(item.price).toFixed(0)}
+              {hasVariants ? 'From PKR ' + Number(lowestVariantPrice).toFixed(0) : 'PKR ' + Number(item.price).toFixed(0)}
             </span>
             {available && (
-              <Stepper qty={qty} label={name} onAdd={onAdd} onRemove={onRemove} />
+              hasVariants
+                ? <button type="button" onClick={event => { event.stopPropagation(); onChoose() }} style={{ minHeight: 34, border: '1px solid var(--brand-primary)', borderRadius: 9, padding: '0 10px', background: 'var(--surface)', color: 'var(--brand-primary)', fontWeight: 800, fontSize: 11 }}>Choose size</button>
+                : <Stepper qty={qty} label={name} onAdd={onAdd} onRemove={onRemove} />
             )}
           </div>
         </div>
@@ -369,6 +388,31 @@ function Stepper({ qty, label, onAdd, onRemove }) {
           )}
         </AnimatePresence>
       </motion.button>
+    </div>
+  )
+}
+
+function VariantPicker({ item, onClose, onSelect }) {
+  const { lang } = useT()
+  const name = itemName(item, lang)
+  const variants = (item.variants || []).filter(v => v.is_available !== false)
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Choose size" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }} style={{ position: 'fixed', inset: 0, zIndex: 45, background: 'rgba(0,0,0,.55)', display: 'grid', placeItems: 'center', padding: 18 }}>
+      <motion.div initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} style={{ width: 'min(100%, 430px)', maxHeight: '80vh', overflowY: 'auto', background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 16, padding: 16, boxShadow: '0 18px 50px rgba(0,0,0,.25)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div><div style={{ fontSize: 11, color: 'var(--text-muted)' }}>SELECT OPTION</div><h3 style={{ margin: '3px 0 0', fontSize: 18 }}>{name}</h3></div>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ border: 0, background: 'var(--paper-dim)', color: 'var(--ink)', borderRadius: 999, width: 34, height: 34 }}>✕</button>
+        </div>
+        <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+          {variants.map(variant => (
+            <button key={variant.id} type="button" onClick={() => onSelect(variant)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'start', border: '1px solid var(--line)', borderRadius: 11, padding: 12, background: 'var(--paper)', color: 'var(--ink)', cursor: 'pointer' }}>
+              <span><strong style={{ display: 'block', fontSize: 14 }}>{variant.name}</strong>{variant.description && <small style={{ display: 'block', color: 'var(--text-muted)', marginTop: 3 }}>{variant.description}</small>}</span>
+              <strong style={{ fontFamily: 'var(--mono)', whiteSpace: 'nowrap' }}>PKR {Number(variant.price).toFixed(0)}</strong>
+            </button>
+          ))}
+          {!variants.length && <div style={{ padding: 12, color: 'var(--text-muted)', fontSize: 13 }}>Abhi koi size available nahi hai.</div>}
+        </div>
+      </motion.div>
     </div>
   )
 }
