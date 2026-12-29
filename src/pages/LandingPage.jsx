@@ -190,8 +190,6 @@ export default function LandingPage() {
     }).catch(() => {})
     return () => {
       active = false
-      const icon = document.querySelector('link[rel~="icon"]')
-      if (icon) icon.href = '/favicon.svg'
     }
   }, [])
 
