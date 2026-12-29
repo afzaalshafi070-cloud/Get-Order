@@ -29,7 +29,7 @@ function KitchenOrder({ order, onAccept, onServe, now }) {
         {(order.items || []).map((item, index) => (
           <div key={index} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 16, lineHeight: 1.35 }}>
             <strong style={{ minWidth: 34, fontSize: 18 }}>{item.qty}×</strong>
-            <span style={{ fontWeight: 650 }}>{item.name}</span>
+            <span style={{ fontWeight: 650 }}>{item.name}{item.variant_name ? ' · ' + item.variant_name : ''}</span>
           </div>
         ))}
       </div>
