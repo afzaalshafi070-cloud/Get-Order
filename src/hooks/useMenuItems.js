@@ -37,6 +37,9 @@ export function useMenuItems(sessionId) {
       .on('postgres_changes',
         { event: '*', schema: 'public', table: 'menu_items', filter: `session_id=eq.${sessionId}` },
         () => load())
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'menu_item_variants', filter: `session_id=eq.${sessionId}` },
+        () => load())
       .subscribe((status) => { if (status === 'SUBSCRIBED') load() })
 
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
