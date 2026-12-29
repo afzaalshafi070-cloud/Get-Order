@@ -225,7 +225,9 @@ function MenuCard({ item, qty, index, onAdd, onRemove, onChoose }) {
       whileHover={available ? 'hover' : undefined}
       role="button"
       tabIndex={available ? 0 : -1}
-      aria-label={available ? `${name}, PKR ${Number(item.price).toFixed(0)}. Add to cart` : `${name}, unavailable`}
+      aria-label={available
+        ? (hasVariants ? `${name}, from PKR ${Number(lowestVariantPrice).toFixed(0)}. Choose an option` : `${name}, PKR ${Number(item.price).toFixed(0)}. Add to cart`)
+        : `${name}, unavailable`}
       aria-disabled={!available}
       onClick={(event) => {
         if (!available || event.target.closest('button')) return
@@ -280,7 +282,9 @@ function MenuCard({ item, qty, index, onAdd, onRemove, onChoose }) {
           )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 4 }}>
             <span style={{ fontFamily: 'var(--mono)', fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap' }}>
-              {hasVariants ? 'From PKR ' + Number(lowestVariantPrice).toFixed(0) : 'PKR ' + Number(item.price).toFixed(0)}
+              {hasVariants
+                ? (lowestVariantPrice == null ? 'Sold out' : 'From PKR ' + Number(lowestVariantPrice).toFixed(0))
+                : 'PKR ' + Number(item.price).toFixed(0)}
             </span>
             {available && (
               hasVariants
