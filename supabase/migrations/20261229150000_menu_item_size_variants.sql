@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.menu_item_variants (
   session_id uuid NOT NULL REFERENCES public.sessions(id) ON DELETE CASCADE,
   menu_item_id uuid NOT NULL,
   catalog_key uuid NOT NULL,
-  name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 60),
+  name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 40),
   description text,
   price numeric(10,2) NOT NULL CHECK (price >= 0),
   recipe_multiplier numeric(8,3) NOT NULL DEFAULT 1
@@ -148,10 +148,10 @@ BEGIN
     END;
     v_available := coalesce((v_variant->>'is_available')::boolean,true);
 
-    IF length(v_name) < 1 OR length(v_name) > 60
+    IF length(v_name) < 1 OR length(v_name) > 40
        OR v_price < 0
        OR v_multiplier <= 0 OR v_multiplier > 20
-       OR (v_description IS NOT NULL AND length(v_description)>160) THEN
+       OR (v_description IS NOT NULL AND length(v_description)>120) THEN
       RAISE EXCEPTION 'Invalid menu option details';
     END IF;
 
