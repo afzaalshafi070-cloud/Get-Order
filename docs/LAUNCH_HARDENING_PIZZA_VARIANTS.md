@@ -12,3 +12,5 @@ Release remains gated on the ordered hotfix and branch rollout migrations. No pr
 
 
 Staging verification fixture is reset through `tests/integration/staging_multibranch_fixture_cleanup.sql` and `tests/integration/staging_multibranch_fixture_setup.sql` before the opt-in Auth smoke run.
+
+The branch first-shift and later-shift menu-option copy regression is covered by the real staging Auth smoke.
