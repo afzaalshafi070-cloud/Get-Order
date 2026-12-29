@@ -46,29 +46,76 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
   const [saving, setSaving] = useState(false)
   const [dealSaving, setDealSaving] = useState(false)
   const [section, setSection] = useState('menu') // menu | deals
+  const [variantEditorItem, setVariantEditorItem] = useState(null)
+  const [variantDrafts, setVariantDrafts] = useState([])
+  const [variantSaving, setVariantSaving] = useState(false)
+  const [variantError, setVariantError] = useState('')
 
   const categories = [...new Set(items.map(i => i.category))]
+
+  const openVariantEditor = item => {
+    setVariantEditorItem(item)
+    setVariantError('')
+    setVariantDrafts(item.variants?.length
+      ? item.variants.map(v => ({ name: v.name || '', description: v.description || '', price: String(v.price ?? ''), recipe_multiplier: String(v.recipe_multiplier ?? 1), is_available: v.is_available !== false }))
+      : [
+          { name: 'Small', description: '', price: '', recipe_multiplier: '1', is_available: true },
+          { name: 'Medium', description: '', price: '', recipe_multiplier: '1', is_available: true },
+          { name: 'Large', description: '', price: '', recipe_multiplier: '1', is_available: true },
+        ])
+  }
+
+  const saveVariants = async () => {
+    if (!variantEditorItem) return
+    const cleaned = variantDrafts.map(v => ({ name: String(v.name || '').trim(), description: String(v.description || '').trim(), price: v.price, recipe_multiplier: v.recipe_multiplier, is_available: v.is_available !== false }))
+    if (cleaned.some(v => !v.name || v.price === '' || !Number.isFinite(Number(v.price)) || Number(v.price) < 0)) {
+      setVariantError('Har size ka naam aur valid price zaroori hai.'); return
+    }
+    if (cleaned.some(v => !Number.isFinite(Number(v.recipe_multiplier)) || Number(v.recipe_multiplier) <= 0 || Number(v.recipe_multiplier) > 20)) {
+      setVariantError('Recipe multiplier 0 se zyada aur 20 ya kam hona chahiye.'); return
+    }
+    if (new Set(cleaned.map(v => v.name.toLowerCase())).size !== cleaned.length) {
+      setVariantError('Size ke naam repeat nahi ho sakte.'); return
+    }
+    setVariantSaving(true); setVariantError('')
+    const { error } = await supabase.rpc('staff_replace_menu_item_variants', {
+      p_session_id: sessionId, p_menu_item_id: variantEditorItem.id,
+      p_variants: cleaned.map(v => ({ ...v, price: Number(v.price), recipe_multiplier: Number(v.recipe_multiplier) })),
+    })
+    setVariantSaving(false)
+    if (error) { console.error(error); setVariantError('Sizes save nahi huay. Database update ya staff permission check karein.'); return }
+    await refresh(); setVariantEditorItem(null)
+  }
+
+  const removeVariants = async () => {
+    if (!variantEditorItem) return
+    setVariantSaving(true); setVariantError('')
+    const { error } = await supabase.rpc('staff_replace_menu_item_variants', { p_session_id: sessionId, p_menu_item_id: variantEditorItem.id, p_variants: [] })
+    setVariantSaving(false)
+    if (error) { setVariantError('Single-price mode restore nahi ho saka.'); return }
+    await refresh(); setVariantEditorItem(null)
+  }
 
   const addItem = async (e) => {
     e.preventDefault()
     if (atItemLimit) return
     if (!draft.name.trim() || !draft.category.trim() || draft.price === '') return
     setSaving(true)
-    await supabase.from('menu_items').insert({
-      session_id: sessionId,
-      category: draft.category.trim(),
-      name: draft.name.trim(),
-      price: Number(draft.price),
-      sort_order: items.length,
+    const { error } = await supabase.from('menu_items').insert({
+      session_id: sessionId, category: draft.category.trim(), name: draft.name.trim(),
+      price: Number(draft.price), sort_order: items.length,
     })
     setSaving(false)
+    if (error) { console.error(error); alert('Menu item save nahi hua. Dobara koshish karein.'); return }
     setDraft(d => ({ name: '', category: d.category, price: '' }))
     refresh()
   }
 
   const updateItem = async (id, patch) => {
-    await supabase.from('menu_items').update(patch).eq('id', id)
-    refresh()
+    const { error } = await supabase.from('menu_items').update(patch).eq('id', id)
+    if (error) { console.error(error); alert('Menu item update nahi hua. Changes dobara check karein.'); return false }
+    await refresh()
+    return true
   }
 
   // Saves one translated name. Empty value removes that language.
@@ -83,7 +130,8 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
   }
 
   const deleteItem = async (id) => {
-    await supabase.from('menu_items').delete().eq('id', id)
+    const { error } = await supabase.from('menu_items').delete().eq('id', id)
+    if (error) { console.error(error); alert('Menu item delete nahi hua.'); return }
     refresh()
   }
 
@@ -129,12 +177,15 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
   }
 
   const updateDeal = async (id, patch) => {
-    await supabase.from('deals').update(patch).eq('id', id)
-    refreshDeals()
+    const { error } = await supabase.from('deals').update(patch).eq('id', id)
+    if (error) { console.error(error); alert('Deal update nahi hui.'); return false }
+    await refreshDeals()
+    return true
   }
 
   const deleteDeal = async (id) => {
-    await supabase.from('deals').delete().eq('id', id)
+    const { error } = await supabase.from('deals').delete().eq('id', id)
+    if (error) { console.error(error); alert('Deal delete nahi hui.'); return }
     refreshDeals()
   }
 
@@ -376,6 +427,11 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
                       style={{ ...inputStyle, width: 150 }}
                     />
 
+                    <button type="button" onClick={() => openVariantEditor(item)}
+                      style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontWeight: 700, background: 'var(--surface-elevated, #fff)', color: 'var(--ink)', cursor: 'pointer' }}>
+                      {item.variants?.length ? 'Sizes (' + item.variants.length + ')' : 'Add sizes'}
+                    </button>
+
                     {canTranslate ? (
                       <button
                         type="button"
@@ -457,6 +513,52 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
           ))}
         </>
       )}
+
+      {variantEditorItem && (
+        <VariantEditorModal item={variantEditorItem} variants={variantDrafts} setVariants={setVariantDrafts}
+          saving={variantSaving} error={variantError} onSave={saveVariants} onRemoveAll={removeVariants}
+          onClose={() => { if (!variantSaving) setVariantEditorItem(null) }} />
+      )}
+    </div>
+  )
+}
+
+function VariantEditorModal({ item, variants, setVariants, saving, error, onSave, onRemoveAll, onClose }) {
+  const field = { border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', fontSize: 13, minWidth: 0, width: '100%', boxSizing: 'border-box', background: 'var(--paper)', color: 'var(--ink)' }
+  const update = (index, patch) => setVariants(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row))
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Menu item sizes" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose() }} style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+      <div style={{ width: 'min(100%, 560px)', maxHeight: '85vh', overflowY: 'auto', background: 'var(--surface-elevated, #fff)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 16, padding: 18, boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div><div style={{ fontSize: 11, color: 'var(--text-muted)' }}>SIZE OPTIONS</div><h3 style={{ margin: '3px 0 0', fontSize: 19 }}>{item.name}</h3></div>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Close" style={{ border: 0, background: 'var(--paper-dim)', borderRadius: 999, width: 34, height: 34 }}>✕</button>
+        </div>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>Small, Medium, Large ya apne custom options add karein. Har size ki price server par verify hogi. Recipe multiplier current recipe ke muqable mein ingredients ki quantity batata hai.</p>
+        <div style={{ display: 'grid', gap: 9 }}>
+          {variants.map((v, index) => (
+            <div key={index} style={{ padding: 10, border: '1px solid var(--line)', borderRadius: 10, display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
+              <input aria-label="Size name" value={v.name} onChange={e => update(index, { name: e.target.value })} placeholder="e.g. Small" style={field} />
+              <input aria-label="Price" type="number" min="0" step="0.01" value={v.price} onChange={e => update(index, { price: e.target.value })} placeholder="Price" style={field} />
+              <input aria-label="Size description" value={v.description} onChange={e => update(index, { description: e.target.value })} placeholder="Description / inches (optional)" style={{ ...field, gridColumn: '1 / -1' }} />
+              <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
+                Recipe multiplier
+                <input aria-label="Recipe multiplier" type="number" min="0.01" max="20" step="0.01" value={v.recipe_multiplier} onChange={e => update(index, { recipe_multiplier: e.target.value })} style={{ ...field, width: 105 }} />
+                <span style={{ color: 'var(--text-muted)' }}>e.g. 1.00, 1.50</span>
+              </label>
+              <label style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
+                <input type="checkbox" checked={v.is_available !== false} onChange={e => update(index, { is_available: e.target.checked })} /> Available to customers
+              </label>
+              <button type="button" onClick={() => setVariants(rows => rows.filter((_, i) => i !== index))} style={{ gridColumn: '1 / -1', justifySelf: 'end', border: 0, background: 'transparent', color: 'var(--clay)', fontSize: 12 }}>Remove size</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={() => setVariants(rows => [...rows, { name: '', description: '', price: '', recipe_multiplier: '1', is_available: true }])} disabled={variants.length >= 12 || saving} style={{ marginTop: 10, border: '1px dashed var(--brand-primary)', borderRadius: 8, padding: '9px 12px', background: 'transparent', color: 'var(--ink)', fontWeight: 700 }}>+ Add another size</button>
+        {error && <div role="alert" style={{ color: 'var(--clay)', fontSize: 12, marginTop: 10 }}>{error}</div>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+          <button type="button" onClick={onRemoveAll} disabled={saving} style={{ flex: 1, border: '1px solid var(--line)', borderRadius: 9, padding: 11, background: 'var(--paper)', color: 'var(--ink)', fontWeight: 700 }}>Use single price</button>
+          <button type="button" onClick={onSave} disabled={saving || variants.length === 0} style={{ flex: 1, border: 0, borderRadius: 9, padding: 11, background: 'var(--brand-primary)', color: 'var(--brand-primary-text)', fontWeight: 800 }}>{saving ? 'Saving…' : 'Save sizes'}</button>
+        </div>
+      </div>
     </div>
   )
 }
