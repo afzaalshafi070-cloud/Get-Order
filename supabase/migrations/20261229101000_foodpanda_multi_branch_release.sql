@@ -2364,7 +2364,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_ALREADY_ACTIVE';
 end;
-$function$
+$function$;
 
 
 REVOKE ALL ON FUNCTION public._staff_login_branch_unratelimited(text,text,text,text,boolean,text,uuid) FROM PUBLIC, anon, authenticated;
