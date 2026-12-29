@@ -240,7 +240,7 @@ async function subscribeToBranchOrders(auth, sessionId, label) {
   return { client, channel, events };
 }
 
-async function placeTestOrder(auth, session, tableId, menuItemId, customerName, fulfillment) {
+async function placeTestOrder(auth, session, tableId, menuItemId, customerName, fulfillment, variantId = null) {
   const bootstrap = await rpcOk(auth, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID,
     p_qr_secret: session.qr_secret,
@@ -251,7 +251,8 @@ async function placeTestOrder(auth, session, tableId, menuItemId, customerName, 
   const order = await rpcOk(auth, 'place_customer_order_with_location', {
     p_session_id: session.id,
     p_table_id: tableId,
-    p_items: [{ id: menuItemId, qty: 1 }],
+    // Deliberately forge the browser price. The database must ignore it and price from its own variant row.
+    p_items: [{ id: menuItemId, qty: 1, price: 1, ...(variantId ? { variant_id: variantId } : {}) }],
     p_note: 'Get Order staging branch isolation test',
     p_fulfillment: fulfillment,
     p_customer_name: customerName,
@@ -314,6 +315,22 @@ try {
   assert.ok(seededAreasA.length > 0, 'First branch session must expose an initial delivery area');
   const areaAName = seededAreasA[0];
 
+  // Create a generic pizza size option in Branch A before Branch B's first shift.
+  // The new branch session must receive an independent copy of the options.
+  const pizzaA = await insertMenuItem(staffA, loginA.session.id, 'CI Pizza Size Clone', 99);
+  await rpcOk(staffA, 'staff_replace_menu_item_variants', {
+    p_session_id: loginA.session.id,
+    p_menu_item_id: pizzaA.id,
+    p_variants: [
+      { name: 'Small', description: '9 inch', price: 180, recipe_multiplier: 1, is_available: true },
+      { name: 'Large', description: '14 inch', price: 320, recipe_multiplier: 2, is_available: true },
+    ],
+  });
+  const pizzaVariantsA = await selectSessionRows(
+    staffA, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginA.session.id,
+  );
+  assert.equal(pizzaVariantsA.length, 2);
+
   const staffB = await signInAnonymously('staff-branch-b');
   const preflightB = await rpcOk(staffB, 'staff_login_branch', {
     p_restaurant_name: RESTAURANT_NAME,
@@ -339,6 +356,47 @@ try {
   });
   assert.equal(loginB.session?.branch_id, BRANCH_B);
   assert.notEqual(loginA.session.id, loginB.session.id);
+
+  const pizzaCloneRowsB = await restRequest(
+    staffB, 'GET',
+    'menu_items?' + new URLSearchParams({
+      select: 'id,name,category,sort_order',
+      session_id: 'eq.' + loginB.session.id,
+      name: 'eq.CI Pizza Size Clone',
+    }).toString(),
+  );
+  assert.ok(pizzaCloneRowsB.ok, 'Branch B must read its cloned pizza item');
+  assert.equal(pizzaCloneRowsB.payload?.length, 1, 'Branch B receives an independent copy of the pizza menu item');
+  const pizzaB = pizzaCloneRowsB.payload[0];
+  assert.notEqual(pizzaB.id, pizzaA.id, 'The branch menu item IDs must be independent');
+
+  const pizzaVariantsBInitial = await selectSessionRows(
+    staffB, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginB.session.id,
+  );
+  assert.equal(pizzaVariantsBInitial.length, 2, 'New branch shift must clone all size options');
+  assert.ok(pizzaVariantsBInitial.every(v => v.menu_item_id === pizzaB.id));
+  assert.ok(pizzaVariantsBInitial.every(v => v.session_id === loginB.session.id));
+  assert.ok(pizzaVariantsBInitial.every(v => !pizzaVariantsA.some(a => a.id === v.id)),
+    'Each branch must own distinct option IDs');
+
+  // Change the Small price only in Branch B. Branch A's price must remain unchanged.
+  await rpcOk(staffB, 'staff_replace_menu_item_variants', {
+    p_session_id: loginB.session.id,
+    p_menu_item_id: pizzaB.id,
+    p_variants: [
+      { name: 'Small', description: '9 inch', price: 175, recipe_multiplier: 1, is_available: true },
+      { name: 'Large', description: '14 inch', price: 320, recipe_multiplier: 2, is_available: true },
+    ],
+  });
+  const pizzaVariantsB = await selectSessionRows(
+    staffB, 'menu_item_variants', 'id,session_id,menu_item_id,name,description,price,recipe_multiplier,is_available', loginB.session.id,
+  );
+  const smallVariantA = pizzaVariantsA.find(v => v.name === 'Small');
+  const largeVariantA = pizzaVariantsA.find(v => v.name === 'Large');
+  const smallVariantB = pizzaVariantsB.find(v => v.name === 'Small');
+  assert.equal(smallVariantB.price, 175);
+  assert.equal(smallVariantA.price, 180, 'Changing one outlet price must not change the other outlet');
+  assert.notEqual(smallVariantB.id, smallVariantA.id);
 
   // Branch B's first shift inherits the default branch baseline, then gains local configuration.
   await insertDeliveryArea(staffB, loginB.session.id, 'South');
@@ -395,8 +453,8 @@ try {
   const menuRowsB = await selectSessionRows(staffB, 'menu_items', 'id,session_id,name', loginB.session.id);
   const menuRowsAFromB = await selectSessionRows(staffA, 'menu_items', 'id,session_id,name', loginB.session.id);
   const menuRowsBFromA = await selectSessionRows(staffB, 'menu_items', 'id,session_id,name', loginA.session.id);
-  assert.deepEqual(menuRowsA.map(x => x.id), [menuA.id]);
-  assert.deepEqual(menuRowsB.map(x => x.id), [menuB.id]);
+  assert.deepEqual(menuRowsA.map(x => x.id).sort(), [menuA.id, pizzaA.id].sort());
+  assert.deepEqual(menuRowsB.map(x => x.id).sort(), [menuB.id, pizzaB.id].sort());
   assert.deepEqual(menuRowsAFromB, [], 'Branch A Auth identity must not read Branch B menu rows');
   assert.deepEqual(menuRowsBFromA, [], 'Branch B Auth identity must not read Branch A menu rows');
 
@@ -458,8 +516,38 @@ try {
 
   const customerA = await signInAnonymously('customer-branch-a');
   const customerB = await signInAnonymously('customer-branch-b');
-  const orderA = await placeTestOrder(customerA, loginA.session, 'T1', menuA.id, 'CI Customer A', null);
-  const orderB = await placeTestOrder(customerB, loginB.session, 'takeaway', menuB.id, 'CI Customer B', 'takeaway');
+
+  await rpcOk(customerA, 'customer_bootstrap', {
+    p_restaurant_id: RESTAURANT_ID, p_qr_secret: loginA.session.qr_secret, p_table_id: 'T1',
+  });
+  await rpcFails(customerA, 'place_customer_order_with_location', {
+    p_session_id: loginA.session.id, p_table_id: 'T1',
+    p_items: [{ id: pizzaA.id, qty: 1 }],
+    p_note: 'Missing required size must fail',
+    p_fulfillment: null, p_customer_name: null, p_customer_phone: null,
+    p_customer_address: null, p_area_name: null, p_customer_lat: null, p_customer_lng: null,
+  }, 'MENU_VARIANT_REQUIRED');
+
+  const orderA = await placeTestOrder(customerA, loginA.session, 'T1', pizzaA.id, 'CI Customer A', null, largeVariantA.id);
+  assert.equal(orderA.items?.[0]?.variant_name, 'Large');
+  assert.equal(Number(orderA.items?.[0]?.price), 320, 'Order line uses authoritative database price, not forged browser price 1');
+  assert.equal(Number(orderA.items?.[0]?.cost_multiplier), 2);
+
+  await rpcOk(customerB, 'customer_bootstrap', {
+    p_restaurant_id: RESTAURANT_ID, p_qr_secret: loginB.session.qr_secret, p_table_id: 'takeaway',
+  });
+  await rpcFails(customerB, 'place_customer_order_with_location', {
+    p_session_id: loginB.session.id, p_table_id: 'takeaway',
+    p_items: [{ id: pizzaB.id, qty: 1, variant_id: smallVariantA.id, price: 1 }],
+    p_note: 'Cross-branch variant must fail',
+    p_fulfillment: 'takeaway', p_customer_name: 'CI Customer B', p_customer_phone: null,
+    p_customer_address: null, p_area_name: null, p_customer_lat: null, p_customer_lng: null,
+  }, 'Menu variant unavailable');
+
+  const orderB = await placeTestOrder(customerB, loginB.session, 'takeaway', pizzaB.id, 'CI Customer B', 'takeaway', smallVariantB.id);
+  assert.equal(orderB.items?.[0]?.variant_name, 'Small');
+  assert.equal(Number(orderB.items?.[0]?.price), 175, 'Branch B order must use Branch B price after local edit');
+  assert.equal(orderB.session_id, loginB.session.id);
   assert.equal(orderA.session_id, loginA.session.id);
   assert.equal(orderB.session_id, loginB.session.id);
 
@@ -471,12 +559,22 @@ try {
   const customerDealsB = await selectSessionRows(customerB, 'deals', 'id,session_id,name', loginB.session.id);
   const customerMenuAcrossA = await selectSessionRows(customerA, 'menu_items', 'id,session_id,name', loginB.session.id);
   const customerMenuAcrossB = await selectSessionRows(customerB, 'menu_items', 'id,session_id,name', loginA.session.id);
+  const customerVariantsA = await selectSessionRows(customerA, 'menu_item_variants', 'id,session_id,menu_item_id,name,price', loginA.session.id);
+  const customerVariantsB = await selectSessionRows(customerB, 'menu_item_variants', 'id,session_id,menu_item_id,name,price', loginB.session.id);
+  const customerVariantsAcrossA = await selectSessionRows(customerA, 'menu_item_variants', 'id,session_id,name', loginB.session.id);
+  const customerVariantsAcrossB = await selectSessionRows(customerB, 'menu_item_variants', 'id,session_id,name', loginA.session.id);
+  assert.equal(customerVariantsA.length, 2);
+  assert.equal(customerVariantsB.length, 2);
+  assert.equal(customerVariantsB.find(v => v.name === 'Small').price, 175);
+  assert.deepEqual(customerVariantsAcrossA, [], 'Branch A customer must not read Branch B size options');
+  assert.deepEqual(customerVariantsAcrossB, [], 'Branch B customer must not read Branch A size options');
+
   const customerOrdersA = await selectSessionRows(customerA, 'orders', 'id,session_id,table_id,status', loginA.session.id);
   const customerOrdersB = await selectSessionRows(customerB, 'orders', 'id,session_id,table_id,status', loginB.session.id);
   const customerOrdersAcrossA = await selectSessionRows(customerA, 'orders', 'id,session_id,table_id,status', loginB.session.id);
   const customerOrdersAcrossB = await selectSessionRows(customerB, 'orders', 'id,session_id,table_id,status', loginA.session.id);
-  assert.deepEqual(customerMenuA.map(x => x.id), [menuA.id]);
-  assert.deepEqual(customerMenuB.map(x => x.id), [menuB.id]);
+  assert.deepEqual(customerMenuA.map(x => x.id).sort(), [menuA.id, pizzaA.id].sort());
+  assert.deepEqual(customerMenuB.map(x => x.id).sort(), [menuB.id, pizzaB.id].sort());
   assert.equal(customerDealsA.length, 1);
   assert.equal(customerDealsB.length, 1);
   assert.deepEqual(customerMenuAcrossA, []);
@@ -705,6 +803,9 @@ try {
       'cross-branch logout cannot detach another tab identity',
       'direct Data API RLS isolation for menu, deals, delivery areas and orders',
       'customer order submission routes through each branch QR secret and session',
+      'menu size choices clone into independent branch options and prices',
+      'required sizes, server-authoritative variant prices and recipe multipliers are enforced',
+      'cross-branch variant IDs are rejected and variant RLS remains isolated',
       'customer Data API reads remain isolated to the QR-selected branch',
       'Realtime order events reach only staff assigned to the matching branch session',
       'restaurant logo Storage upload/read/delete and cross-branch staff denial',
