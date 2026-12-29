@@ -538,6 +538,7 @@ try {
   await rpcOk(customerB, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID, p_qr_secret: loginB.session.qr_secret, p_table_id: 'takeaway',
   });
+  console.log('STAGING_BRANCH_B_CUSTOMER_BOOTSTRAPPED');
 
   await rpcFails(customerB, 'place_customer_order_with_location', {
     p_session_id: loginB.session.id, p_table_id: 'takeaway',
