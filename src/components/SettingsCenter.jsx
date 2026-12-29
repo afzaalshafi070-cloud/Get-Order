@@ -103,18 +103,19 @@ function BranchRequestForm({ session }) {
     <div>
       {branches.length > 0 && (
         <div style={{ marginBottom: 14 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45, margin: '0 0 8px' }}>
+            Branch switching temporarily disabled hai kyun ke is waqt login screen branch select nahi karti. Naya branch-aware login release hone ke baad yeh option safe tareeqe se wapas aayega. Existing QR/session ko doosri branch mein move na karein.
+          </p>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Active branches</div>
           {branches.map(b => (
             <div key={b.id} style={{ padding: '8px 10px', border: '1px solid var(--border, var(--line))', borderRadius: 8, marginBottom: 6, fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                 <div><b>{b.branch_name}</b>{b.is_default ? ' · default' : ''}<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{[b.area, b.address].filter(Boolean).join(' · ')}</div></div>
-                <button type="button" onClick={async () => {
-                  try {
-                    const { data, error } = await supabase.rpc('staff_set_current_branch', { p_session_id: session.id, p_tab_secret: getOrCreateTabSecret(), p_branch_id: b.id })
-                    if (error) throw error
-                    setMsg(`Current branch: ${data?.branch_name || b.branch_name}`)
-                  } catch (e) { setMsg(e?.message || 'Branch switch nahi hua') }
-                }} style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800 }}>Use this branch</button>
+                {b.id === session.branch_id ? (
+                  <span style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 9px', fontSize: 10, fontWeight: 800, color: 'var(--text-muted)' }}>CURRENT</span>
+                ) : (
+                  <button type="button" disabled title="Available after branch-aware login is released" style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800, opacity: 0.55, cursor: 'not-allowed' }}>Switch unavailable</button>
+                )}
               </div>
             </div>
           ))}
