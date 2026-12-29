@@ -304,8 +304,7 @@ begin
 exception when unique_violation then
   raise exception 'RESTAURANT_ALREADY_ACTIVE';
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.inherit_menu_item_catalog_key()
 RETURNS trigger
