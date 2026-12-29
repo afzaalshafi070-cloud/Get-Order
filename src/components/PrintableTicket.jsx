@@ -71,7 +71,7 @@ export default function PrintableTicket({
           style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}
         >
           <span>
-            {it.qty}x {it.name}
+            {it.qty}x {it.name}{it.variant_name ? ' · ' + it.variant_name : ''}
           </span>
           {isBill && (
             <span>
