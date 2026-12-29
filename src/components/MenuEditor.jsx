@@ -404,8 +404,10 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
                     <input
                       defaultValue={item.price}
                       type="number"
+                      disabled={item.variants?.length > 0}
+                      title={item.variants?.length ? 'Fallback price is ignored while size options are enabled' : 'Menu item price'}
                       onBlur={e => Number(e.target.value) !== Number(item.price) && updateItem(item.id, { price: Number(e.target.value) })}
-                      style={{ ...inputStyle, width: 85 }}
+                      style={{ ...inputStyle, width: 85, opacity: item.variants?.length ? 0.55 : 1 }}
                     />
                     <input
                       defaultValue={item.badge || ''}
@@ -458,7 +460,9 @@ export default function MenuEditor({ sessionId, planInfo, onUpgrade }) {
                       </button>
                     )}
 
-                    <ProfitChip profit={profitMap[item.id]} />
+                    {item.variants?.length
+                      ? <span title="Profit is based on the selected size recipe multiplier and price" style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Size costing uses multiplier</span>
+                      : <ProfitChip profit={profitMap[item.id]} />}
 
                     <button
                       type="button"
