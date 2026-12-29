@@ -1,4 +1,4 @@
-import ColorThief from 'colorthief'
+import { getPaletteSync } from 'colorthief'
 
 export const DEFAULT_THEME = {
   primary: '#e2a13a',
@@ -60,8 +60,8 @@ function isUsefulBrandColor(c) {
 export async function extractThemeFromLogo(logoUrl) {
   try {
     const img = await loadImage(logoUrl)
-    const colorThief = new ColorThief()
-    const palette = colorThief.getPalette(img, 10) || []
+    const palette = (getPaletteSync(img, { colorCount: 10, colorSpace: 'rgb' }) || [])
+      .map(color => color.array())
     if (!palette.length) return DEFAULT_THEME
 
     // ColorThief returns palette entries in approximate visual-frequency order.
