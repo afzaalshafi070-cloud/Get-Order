@@ -31,6 +31,35 @@ CREATE TABLE IF NOT EXISTS public.menu_item_variants (
     REFERENCES public.menu_items(catalog_key, session_id) ON DELETE CASCADE
 );
 
+ALTER TABLE public.menu_item_variants
+  ADD COLUMN IF NOT EXISTS catalog_key uuid;
+
+UPDATE public.menu_item_variants v
+SET catalog_key=m.catalog_key
+FROM public.menu_items m
+WHERE m.id=v.menu_item_id
+  AND m.session_id=v.session_id
+  AND v.catalog_key IS NULL;
+
+ALTER TABLE public.menu_item_variants
+  ALTER COLUMN catalog_key SET NOT NULL;
+
+DO $variant_fk$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.menu_item_variants'::regclass
+      AND conname='menu_item_variants_catalog_session_fkey'
+  ) THEN
+    ALTER TABLE public.menu_item_variants
+      ADD CONSTRAINT menu_item_variants_catalog_session_fkey
+      FOREIGN KEY (catalog_key, session_id)
+      REFERENCES public.menu_items(catalog_key, session_id)
+      ON DELETE CASCADE;
+  END IF;
+END
+$variant_fk$;
+
 CREATE UNIQUE INDEX IF NOT EXISTS menu_item_variants_item_name_uidx
   ON public.menu_item_variants (session_id, menu_item_id, lower(name));
 CREATE INDEX IF NOT EXISTS menu_item_variants_session_item_idx
@@ -38,6 +67,9 @@ CREATE INDEX IF NOT EXISTS menu_item_variants_session_item_idx
 
 ALTER TABLE public.menu_item_variants ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS menu_item_variants_select ON public.menu_item_variants;
+DROP POLICY IF EXISTS menu_item_variants_staff_insert ON public.menu_item_variants;
+DROP POLICY IF EXISTS menu_item_variants_staff_update ON public.menu_item_variants;
+DROP POLICY IF EXISTS menu_item_variants_staff_delete ON public.menu_item_variants;
 CREATE POLICY menu_item_variants_select
   ON public.menu_item_variants FOR SELECT TO authenticated
   USING (
@@ -85,8 +117,10 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Menu item not found'; END IF;
 
-  IF jsonb_typeof(p_variants) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(p_variants) > 12 THEN
+  IF p_variants IS NULL OR jsonb_typeof(p_variants) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Invalid menu options';
+  END IF;
+  IF jsonb_array_length(p_variants) > 12 THEN
     RAISE EXCEPTION 'Invalid menu options';
   END IF;
 
@@ -135,7 +169,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.staff_replace_menu_item_variants(uuid,uuid,jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.staff_replace_menu_item_variants(uuid,uuid,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.staff_replace_menu_item_variants(uuid,uuid,jsonb) TO authenticated, service_role;
 
 -- Preserve size/price configuration when a branch starts a new shift. When a new
@@ -328,12 +362,12 @@ begin
 
       if v_has_variants then
         if nullif(item->>'variant_id','') is null then
-          raise exception 'Menu option required';
+          raise exception 'MENU_VARIANT_REQUIRED';
         end if;
         begin
           v_variant_id := (item->>'variant_id')::uuid;
         exception when others then
-          raise exception 'Invalid menu option';
+          raise exception 'Invalid menu variant';
         end;
         select v.name, v.description, v.price, v.recipe_multiplier
           into v_variant_name, v_variant_description, v_price, v_recipe_multiplier
@@ -342,9 +376,9 @@ begin
           and v.session_id = p_session_id
           and v.menu_item_id = v_item_id
           and v.is_available = true;
-        if not found then raise exception 'Menu option unavailable'; end if;
+        if not found then raise exception 'Menu variant unavailable'; end if;
       elsif nullif(item->>'variant_id','') is not null then
-        raise exception 'Menu option unavailable';
+        raise exception 'Menu variant unavailable';
       end if;
 
       v_rows := v_rows || jsonb_build_array(jsonb_build_object(
@@ -356,7 +390,7 @@ begin
         'variant_id', v_variant_id,
         'variant_name', v_variant_name,
         'variant_description', v_variant_description,
-        'recipe_multiplier', v_recipe_multiplier
+        'cost_multiplier', v_recipe_multiplier
       ));
     end if;
     subtotal := subtotal + (v_price * qty);
@@ -430,7 +464,7 @@ begin
         and rm.is_active = true
     loop
       v_deduct := v_recipe.quantity * v_qty
-        * greatest(0.01, least(coalesce(nullif(v_item->>'recipe_multiplier','')::numeric, 1), 20));
+        * greatest(0.01, least(coalesce(nullif(v_item->>'cost_multiplier','')::numeric, 1), 20));
 
       update raw_materials
       set current_stock = current_stock - v_deduct,
