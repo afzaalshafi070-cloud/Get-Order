@@ -266,29 +266,31 @@ export default function CustomerPortal() {
   }
 
   const addItem = (item) => {
+    const key = item.cartKey || item.id
     setCart(prev => ({
       ...prev,
-      [item.id]: { ...item, qty: (prev[item.id]?.qty || 0) + 1 }
+      [key]: { ...item, cartKey: key, qty: (prev[key]?.qty || 0) + 1 }
     }))
   }
   const removeItem = (item) => {
+    const key = item.cartKey || item.id
     setCart(prev => {
-      const existing = prev[item.id]
+      const existing = prev[key]
       if (!existing) return prev
       if (existing.qty <= 1) {
-        const { [item.id]: _drop, ...rest } = prev
+        const { [key]: _drop, ...rest } = prev
         return rest
       }
-      return { ...prev, [item.id]: { ...existing, qty: existing.qty - 1 } }
+      return { ...prev, [key]: { ...existing, qty: existing.qty - 1 } }
     })
   }
 
   const sendOrder = async (contact = {}) => {
-    const items = Object.values(cart).map(({ id, qty, isDeal }) => {
+    const items = Object.values(cart).map(({ id, qty, isDeal, variant_id }) => {
       const raw = String(id)
       return raw.startsWith('deal:') || isDeal
         ? { id: raw.replace(/^deal:/, ''), qty, type: 'deal' }
-        : { id: raw, qty, type: 'item' }
+        : { id: raw, qty, type: 'item', ...(variant_id ? { variant_id } : {}) }
     })
     if (items.length === 0) return
     setSending(true)
@@ -572,7 +574,7 @@ export default function CustomerPortal() {
                 )}
                 <div style={{ marginTop: 8, fontSize: 13, color: 'var(--ink)' }}>
                   {normalizeOrderItems(order.items).map((it, i) => (
-                    <div key={i} style={{ color: 'var(--ink)' }}>{it.qty} × {itemName(menuById[String(it.id)] || it, lang)}</div>
+                    <div key={i} style={{ color: 'var(--ink)' }}>{it.qty} × {it.variant_name ? (it.name || itemName(menuById[String(it.id)] || it, lang)) + ' · ' + it.variant_name : itemName(menuById[String(it.id)] || it, lang)}</div>
                   ))}
                 </div>
                 <div style={{ fontFamily: 'var(--mono)', marginTop: 6, color: 'var(--ink)' }}>
@@ -811,7 +813,7 @@ function normalizeOrderItems(items) {
 function friendlyOrderError(message, t) {
   const m = String(message || '')
   if (m.includes('Customer session expired')) return t('cp_err_session')
-  if (m.includes('Menu item unavailable') || m.includes('Deal unavailable')) return t('cp_err_unavailable')
+  if (m.includes('Menu item unavailable') || m.includes('Deal unavailable') || m.includes('Menu variant unavailable') || m.includes('MENU_VARIANT_REQUIRED')) return t('cp_err_unavailable')
   if (m.includes('Invalid order items')) return t('cp_err_invalid')
   if (m.includes('Delivery details required')) return t('cp_err_delivery')
   if (m.includes('RATE_LIMIT')) return t('cp_err_rate')
