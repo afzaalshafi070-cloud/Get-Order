@@ -205,7 +205,7 @@ function friendlyAdminError(err) {
     ['RESTAURANT_NOT_FOUND', 'Restaurant nahi mila. Naam dobara check karein.'],
     ['ALREADY_ACTIVATED', 'Ye restaurant pehle hi activate ho chuka hai, naya code nahi banega.'],
     ['RECOVERY_NOT_REQUIRED', 'Is restaurant ke liye new-device Recovery Code enabled nahi hai.'],
-    ['RECOVERY_RESET_FAILED', 'Recovery Code generate nahi hua. Dobara try karein.'],
+    ['RECOVERY_RESET_FAILED', 'Recovery Code generate nahi hua. Dobara try karein.']
   ]
   for (const [key, text] of map) if (raw.includes(key)) return text
   return raw || 'Kuch masla hua. Dobara try karein.'

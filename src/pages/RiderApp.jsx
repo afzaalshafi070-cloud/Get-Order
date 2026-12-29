@@ -378,7 +378,7 @@ export default function RiderApp() {
         p_whatsapp: edit.whatsapp.trim() || null,
         p_photo_url: photoUrl,
         p_bike_number: edit.bike_number.trim() || null,
-        p_primary_area: edit.primary_area.trim() || null,
+        p_primary_area: rider?.primary_area || null,
         p_email: edit.email.trim() || null,
       })
       if (err) throw err
@@ -649,7 +649,7 @@ export default function RiderApp() {
             <Input label="Phone" inputMode="tel" value={edit.phone || ''} onChange={e => setEdit(x => ({ ...x, phone: e.target.value }))} />
             <Input label="WhatsApp number" placeholder="03XXXXXXXXX" inputMode="tel" value={edit.whatsapp || ''} onChange={e => setEdit(x => ({ ...x, whatsapp: e.target.value }))} />
             <Input label="Bike number" placeholder="LEA-1234" value={edit.bike_number || ''} onChange={e => setEdit(x => ({ ...x, bike_number: e.target.value }))} />
-            <Input label="Primary area" value={edit.primary_area || ''} onChange={e => setEdit(x => ({ ...x, primary_area: e.target.value }))} />
+            <div style={{ padding: '9px 0', fontSize: 12, color: 'var(--text-secondary)' }}>Primary area: <strong>{rider?.primary_area || 'Not assigned'}</strong> · Restaurant staff manages delivery areas.</div>
             <Input label="Email (optional)" type="email" value={edit.email || ''} onChange={e => setEdit(x => ({ ...x, email: e.target.value }))} />
             {alertMessage && <div className="rdr-alert" role="status">{alertMessage}</div>}
             <RippleButton type="submit" variant="primary" disabled={infoBusy}>{infoBusy ? 'Saving…' : 'Save info'}</RippleButton>

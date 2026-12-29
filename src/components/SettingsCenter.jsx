@@ -50,7 +50,7 @@ function parseTheme(theme) {
 }
 
 
-function BranchRequestForm({ session }) {
+function BranchRequestForm({ session, onBranchSwitch }) {
   const [branchName, setBranchName] = useState('')
   const [address, setAddress] = useState('')
   const [area, setArea] = useState('')
@@ -103,18 +103,24 @@ function BranchRequestForm({ session }) {
     <div>
       {branches.length > 0 && (
         <div style={{ marginBottom: 14 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45, margin: '0 0 8px' }}>
+            Doosri branch par jane ke liye current session se safe logout hoga. Unpaid/open orders ya pending customer requests hon to pehle unhein complete karein. Existing QR/session ko doosri branch mein move nahi kiya jayega.
+          </p>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Active branches</div>
           {branches.map(b => (
             <div key={b.id} style={{ padding: '8px 10px', border: '1px solid var(--border, var(--line))', borderRadius: 8, marginBottom: 6, fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                 <div><b>{b.branch_name}</b>{b.is_default ? ' · default' : ''}<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{[b.area, b.address].filter(Boolean).join(' · ')}</div></div>
-                <button type="button" onClick={async () => {
-                  try {
-                    const { data, error } = await supabase.rpc('staff_set_current_branch', { p_session_id: session.id, p_tab_secret: getOrCreateTabSecret(), p_branch_id: b.id })
-                    if (error) throw error
-                    setMsg(`Current branch: ${data?.branch_name || b.branch_name}`)
-                  } catch (e) { setMsg(e?.message || 'Branch switch nahi hua') }
-                }} style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800 }}>Use this branch</button>
+                {b.id === session.branch_id ? (
+                  <span style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 9px', fontSize: 10, fontWeight: 800, color: 'var(--text-muted)' }}>CURRENT</span>
+                ) : (
+                  <button type="button" onClick={async () => {
+                    try {
+                      const result = await onBranchSwitch?.(b)
+                      if (result?.ok === false) setMsg(result.message || 'Branch switch nahi hua')
+                    } catch (e) { setMsg(e?.message || 'Branch switch nahi hua') }
+                  }} style={{ border: '1px solid var(--line)', background: 'var(--surface-elevated, #fff)', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800 }}>Switch via login</button>
+                )}
               </div>
             </div>
           ))}
@@ -151,6 +157,7 @@ export default function SettingsCenter({
   onPlanRefresh,
   onCloseShift,
   onLogout,
+  onBranchSwitch,
   onUpgrade,
 }) {
   const { t, lang } = useT()
@@ -433,7 +440,7 @@ export default function SettingsCenter({
             <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 0, lineHeight: 1.5 }}>
               {t('set_branches_text')}
             </p>
-            <BranchRequestForm session={session} />
+            <BranchRequestForm session={session} onBranchSwitch={onBranchSwitch} />
           </Section>
         ) : (
           <UpgradeGate featureKey="multi_branch" onUpgrade={() => { setSection('subscription'); onUpgrade?.() }} />

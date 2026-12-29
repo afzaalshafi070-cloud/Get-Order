@@ -323,11 +323,232 @@ The latest documentation-only commit 8ad8e595d696c4bab2321aad310cab6de9674960 wa
 Implementation remains intentionally unstarted at the production database boundary. The available environment does not have the Supabase CLI installed, and there is no local repository checkout in which to run the required supabase migration new workflow or a local migration/test cycle. No attempt was made to bypass that migration workflow with a hand-invented production migration. No application files, production functions, grants, policies, rider records, assignments, or orders were changed in this pass.
 ### Legacy branchless session follow-up (27 December 2026)
 
-A targeted read-only query identified the exact branchless active session context:
+The branch-mapping decision has now been completed with an explicitly authorized, narrowly scoped production data update:
 
-- The active session without branch_id belongs to restaurant midnight-cafe, has two configured session delivery areas, and currently has zero orders (including zero delivery orders).
-- The restaurant currently has no rows in restaurant_branches and no branch_delivery_areas rows. Therefore there is no existing branch record that can be safely inferred as its intended parent.
-- The configured session areas are Boys Hostel and Girls Hostel, both currently configured with zero delivery charge. These remain customer checkout settings and are not changed.
-- Because there is no branch to map to, assigning a synthetic Main Branch or changing the active session's branch_id would be a business/data decision, not a safe automatic migration. Keep this session out of branch-scoped rider dispatch until the restaurant owner explicitly chooses whether to create/use a Main Branch or leave it branchless.
+- Created the active default branch `Main Branch` for restaurant `midnight-cafe`.
+- Linked the one active Midnight Cafe session (`40a5f431-c352-4bd9-a0b5-15e034180873`) to that branch.
+- Copied the session's two configured delivery areas, `Boys Hostel` and `Girls Hostel`, into the new branch's `branch_delivery_areas` records with their existing zero delivery charges.
+- Preserved the original session-scoped `delivery_areas` rows. Customer checkout and delivery pricing remain sourced from those original session rows.
+- Verified the new branch is active/default, the session references its branch ID, both branch area records exist with zero charge, and the session currently has zero orders.
+- No rider, rider assignment, order, dispatch function, policy, grant, or frontend file was changed by this mapping operation.
 
-No data was modified. This is now the only identified production-data mapping decision blocking a complete branch-scoped rollout.
+This resolves the previously open branchless-session data decision for Midnight Cafe. It does not by itself complete branch-scoped rider dispatch. The rider security work remains a coordinated database + frontend change and must pass isolated regression tests before production rollout.
+
+### Owner workflow and design constraints
+
+The owner has explicitly instructed that this work must preserve every existing workflow and the current design. No visual redesign or customer-portal styling/layout changes are permitted. Any rider-area management must use a straightforward configured-area selection, not free-text entry, while preserving the existing rider login, session resume, profile contact edits, shift controls, delivery acceptance, and customer-PIN completion flows. Customer checkout delivery areas and charges must remain unchanged.
+
+Implementation is being prepared on the isolated Git branch `work/branch-scoped-rider-security`; no production application or rider-security database changes have been made.
+
+
+### Branch delivery-area source verification (27 December 2026)
+
+A read-only production check confirms there are currently no sessions with a null `branch_id`. It also exposed an important source-of-truth distinction that the implementation must preserve:
+
+- Customer checkout and delivery pricing are configured in session-scoped `delivery_areas` rows (`session_id`, `name`, `charge` / `delivery_charge`).
+- The separate `branch_delivery_areas` table is not consistently populated: Burger Blaster's `bahria town` branch currently has zero rows there, while its six sessions each have the same two configured session areas (`Khuda Baksh colony`, `Sadar cantt`). The Burger Blaster branch named `Burger Blaster` has two branch-area rows and eight sessions with those same two session areas. Midnight Cafe Main Branch has two branch-area rows and one session with `Boys Hostel` and `Girls Hostel`.
+- Therefore, staff area choices and assignment validation must derive the allowed area names from the staff session's branch and the active/configured sessions' existing `delivery_areas` rows, deduplicated by normalized area name. Do not treat `branch_delivery_areas` as a complete source and do not write into it as part of rider assignment.
+- Keep each customer's existing session-level delivery area list and charges untouched. The rider assignment should store the selected branch identity alongside the normalized area name; dispatch must match both against the order's session branch.
+
+Current live rider data remains empty (zero rider assignments; no rider records were found in the prior inventory check), so there is no existing assignment backfill to perform. This is still not permission to change production functions or schema before the coordinated migration and regression suite are validated.
+
+
+### Multi-branch isolation architecture audit (27 December 2026)
+
+The next rollout must address more than rider assignments. A read-only review of the live schema and RPCs found that the current branch support is only partial:
+
+**What already exists**
+- `sessions.branch_id` links a staff shift/QR session to a restaurant branch.
+- A unique partial index, `sessions_one_active_branch_idx`, already permits at most one active session per restaurant + branch. This is the right concurrency boundary for separate branch counters.
+- `staff_list_branches` and `staff_set_current_branch` exist. Branch switching is currently blocked when that session has active orders.
+- Customer QR menu lookup resolves the exact QR secret to a session and then returns `menu_items` for that session. Customer active promo also reads the exact session's promo fields. This prevents a QR from directly querying another session's menu/promo.
+- RLS on `menu_items`, `deals`, and `delivery_areas` currently scopes staff access to the owning `session_id`.
+
+**Confirmed gaps that block a real multi-branch launch**
+1. The live `_staff_login_unratelimited` still searches for an active session by `restaurant_id` only, so it can resume/lock the restaurant's latest active shift instead of selecting a specific branch. Its new-shift path also copies from the latest restaurant session, not the latest session for the selected branch. This defeats the existing per-branch active-session index and prevents two branches from operating independently at the same time.
+2. `menu_items`, `deals`, and `delivery_areas` are session-owned, not branch-owned. The new-shift routine clones these rows from the previous session. This makes them shift snapshots and can propagate one branch's current data into another branch's new shift if the previous session belongs to a different branch.
+3. Live Burger Blaster currently has two branches and 14 sessions. Each of those sessions presently has 38 menu rows, 3 deals, and 2 delivery areas. The counts are consistent across both branches, but counts alone do not prove every row is identical. The current session-clone behavior is the likely reason branch data has been copied across sessions; row-level content comparison is still required before any migration or cleanup.
+4. Customer QR menu/promo lookup is session-specific, which is a useful isolation boundary, but the QR must be tied to the intended branch's session. The app must not let a branch's QR/session accidentally resolve to another branch's active session.
+5. Delivery areas must be maintained independently per branch. Customer checkout must continue reading the selected branch session's existing `delivery_areas` rows and charges. Rider matching must additionally validate that the order's session branch and rider assignment branch are identical.
+
+**Implementation direction**
+- Keep one restaurant account with multiple independent branches.
+- Allow one active counter session per branch at the same time. Staff must select a branch before login/resume; branch selection must be part of the server-validated login/session path, not just a client-side filter.
+- Preserve session-specific QR secrets and orders, but make branch-owned menu, deals, delivery-area configuration and promo settings the source of truth. Each shift/session should read the selected branch's configuration, rather than cloning another branch's session data.
+- Keep branch-scoped RLS/RPC checks on every staff write and customer read. Verify branch ownership through the authenticated session on the server.
+- Do not merge or delete current menu/deal/area rows until row-level comparisons, ownership mapping, and rollback-safe migration tests are complete.
+- No production function, policy, schema, menu, deal, delivery-area, or order data was changed during this audit.
+
+**Required multi-branch regression tests**
+- Two branches of one restaurant can be active simultaneously, with separate staff sessions and QR secrets.
+- A login/resume for Branch A never resumes or locks Branch B's session.
+- New shift for Branch A copies only Branch A's branch-owned settings; Branch B's settings are never used as a fallback.
+- Branch A menu, item prices, availability, deals and promo changes do not appear in Branch B customer QR or counter views, and vice versa.
+- Branch A delivery-area names and charges are visible only to Branch A QR checkout; Branch B can independently configure its own list and charges.
+- An order created from Branch B QR is always attached to Branch B's session and cannot enter Branch A's counter/kitchen/rider queue.
+- Staff branch switch cannot silently move an active session or its historical orders to another branch.
+- Existing single-branch restaurants and all tested order/payment/kitchen/rider workflows remain functional.
+
+This audit changes the implementation priority: branch-aware login/session concurrency and branch-owned configuration are foundational. Rider branch assignment remains a dependent workstream and must be implemented after these boundaries are defined.
+
+
+### Cross-branch configuration fingerprint check (27 December 2026)
+
+A read-only content fingerprint comparison was run for all 14 Burger Blaster sessions. The six sessions linked to `bahria town` and the eight sessions linked to `Burger Blaster` each currently have one identical menu fingerprint, one identical deals fingerprint, and one identical delivery-area fingerprint across every session. This confirms that the two branches currently carry identical menu/deal/area content. It does not by itself prove unauthorized customer visibility, because each QR menu lookup is session-bound; it does show that the intended branch-specific configurations have not yet been established in the stored data.
+
+The branch settings UI also calls `staff_set_current_branch` and displays a success message, but the handler does not refresh its in-memory session object after the server changes `sessions.branch_id`. This can leave the visible dashboard context stale. Branch switching should be corrected as part of the new branch-selection/session flow, not patched in isolation.
+
+
+### Login path and implementation boundary confirmed (27 December 2026)
+
+The frontend path was checked in `src/pages/CounterDashboard.jsx`:
+
+- The visible staff login calls `staff_login` with restaurant name, PIN, activation code, tab secret, silent flag and device token. There is currently no branch ID in this request.
+- Silent resume calls `staff_resume` with only the tab secret. Therefore, branch selection cannot be reliably bolted onto the current post-login Settings branch switch.
+- Login creates a fresh anonymous Auth identity before calling the RPC. The existing same-tab resume depends on the stored tab secret and anonymous identity; this behavior must be preserved.
+- After login, the Counter Dashboard seeds the starter menu only for a first-ever restaurant. Existing shifts are populated server-side. The new branch-aware login must not trigger starter-menu seeding for an existing branch.
+- The existing heartbeat is keyed by session ID and must remain so. A transient heartbeat/network error must not log staff out.
+
+The current branch switch in Settings is post-login and only displays a success message after updating `sessions.branch_id`; it does not refresh the parent CounterDashboard session state. This confirms that a pre-login branch selector and branch-aware resume contract are required, while a local Settings-only patch would not solve independent branch sessions.
+
+A PostgreSQL 16 branch-foundation contract test and a dedicated CI job have now been added on the isolated work branch. This fixture checks the intended database invariants (one active session per branch, concurrent sessions across two branches, rejection of cross-restaurant branch links, and separate menu/deal/area rows). It is explicitly not represented as an integration test of the production RPCs. The actual login, clone, RLS, QR, Realtime and rider dispatch tests remain required before production changes.
+
+
+### Staff multi-branch authentication follow-up (27 December 2026)
+
+The live function review confirmed the following precise behavior:
+
+- `staff_login` is the rate-limited wrapper. It hashes restaurant + authenticated UID and restaurant + client IP into separate failure buckets, applies the configured 5-per-user and 30-per-IP limits, and records only invalid-PIN failures.
+- `_staff_login_unratelimited` validates restaurant/PIN and device recovery, but its active-session and previous-shift queries are restaurant-wide. New shifts clone configuration from the latest session for the restaurant, without branch filtering. This is the confirmed implementation gap behind simultaneous independent branch operation.
+- `staff_resume(p_tab_secret)` looks up the exact access row by `auth.uid()` + tab secret and then resumes that access row's session. It does not select a session by restaurant. The returned session already contains its branch. A branch parameter is not needed for resume; the server must instead reject resume if the session or its assigned branch is inactive.
+- The login UI currently collects restaurant name, PIN and optional activation/recovery code. CounterDashboard creates a fresh anonymous Auth identity for interactive login, and uses the existing identity + tab secret for silent resume. Preserve these behaviors.
+- `staff_access` has a unique constraint on session_id, while user_id is indexed but not unique. This permits one user to hold distinct sessions in separate tabs/devices, subject to the active-session rules.
+- `sessions.branch_id` has only a single-column FK to restaurant_branches.id. That does not enforce same-restaurant ownership. A composite FK or equivalent server-side ownership guard is required before branch IDs are trusted.
+- The active-session unique index already scopes by restaurant_id + branch_id. It should remain the final concurrency guard.
+
+The pre-login branch picker must not expose branch names through an unauthenticated restaurant-name lookup. Require valid PIN and applicable new-device recovery before returning branch options, preserve the existing rate limits, and revalidate the chosen branch and credentials in the final login transaction. Do not weaken auth or add an unmetered PIN-check endpoint.
+
+This is a read-only review. No production DDL, function, grant, RLS, Auth, frontend, or deployment change was made.
+
+
+## CI verification update (27 December 2026)
+- Latest multi-branch PR head reviewed: `a349fbcf3a02c87ac0e440cf4f533ee6d06a649f`.
+- GitHub Actions run 52152170227 completed with all jobs successful: branch foundation contract, payment SQL regression, and release checks.
+- This confirms the test fixtures and existing regression checks pass. It does not close the live two-tenant isolation drill or validate production RPC/RLS behavior.
+- Cloudflare Pages preview for the branch was successful. No production deployment or production database mutation was performed.
+
+
+## Rider branch-isolation contract extension (28 December 2026)
+
+A separate PostgreSQL 16 fixture, `tests/sql/rider_branch_isolation_contract.test.sql`, has been added to the work branch and wired into its own CI job. The fixture now checks:
+
+- Staff can assign a rider only when rider and staff session belong to the same active branch.
+- The requested delivery area must be configured for that exact staff session/branch.
+- Composite ownership prevents a rider-area assignment from claiming a different restaurant/branch tuple.
+- Cross-restaurant branch IDs cannot be attached to a rider.
+- Dispatch selects only active, on-duty riders assigned to the order's exact branch and area.
+- Dispatch does not fall back to a restaurant-wide or unassigned rider.
+- Rider self-profile area input cannot alter the staff-approved primary routing area.
+
+**Important test boundary:** this is a PostgreSQL contract fixture with isolated stand-in tables and functions. It validates the intended invariants and test harness, not the deployed Supabase RPC bodies, RLS policies, Auth identity, or Realtime behavior. The production rider functions remain unchanged. Do not treat this as proof that live rider routing is already branch-isolated.
+
+The current production login functions were re-read in a read-only query on 28 December. The existing rate-limited `staff_login` wrapper calls `_staff_login_unratelimited`; the latter still selects active and previous sessions restaurant-wide and creates a new session without explicitly persisting the selected branch. Its snapshot-copy exception blocks still suppress some errors. `staff_resume` still resumes the exact tab-secret session without checking whether its linked branch remains active. These are still implementation blockers.
+
+No production schema, function, policy, rider assignment, session, frontend, or Cloudflare deployment was changed in this batch.
+
+
+## Isolated staging readiness re-check (28 December 2026)
+
+A fresh read-only catalog comparison was run against production project `vawynibsdxjppcaibdvo` and isolated staging project `tycwwuzagdrfuidhbrqg`.
+
+- Production currently has 49 public base tables, 207 public functions, and 50 public RLS policies.
+- Staging currently has only 3 public tables (`admin_audit_log`, `restaurant_plans`, and `staging_admin_key`), 2 public functions, and 0 public RLS policies.
+- Production reports 40 applied migrations in its migration history; staging reports only 4 staging-specific harness/recovery migrations. The repository migration folder is not a faithful reconstruction of the live production migration history.
+- Production has application-specific tables including sessions, staff_access, restaurant_branches, branch_delivery_areas, riders, rider_area_assignments, orders, menu_items, payments, and customer/rider access records. These are not present in staging.
+- Production extension inventory includes pgcrypto, pg_trgm, pg_stat_statements, supabase_vault, uuid-ossp, and plpgsql. This inventory must be reconciled before attempting a faithful schema rebuild.
+
+### Decision
+
+Staging is **not currently a valid integration-test environment** for branch-aware login or rider isolation. The PostgreSQL contract fixtures in GitHub remain useful for testing modeled constraints, but they do not execute the live RPCs, RLS policies, Auth identity lifecycle, or Storage/Realtime boundaries.
+
+Do not apply the old `schema.sql`, copy production data, or run branch migrations against production as a workaround. The next safe engineering task is to reconstruct a versioned, reviewed schema baseline from the live catalog and repository history, then add synthetic-only fixtures and validate the resulting staging project. This requires careful treatment of Auth/Storage schemas and privileged functions; a blind dump-and-replay is not an acceptable shortcut.
+
+No production or staging schema/data/function was changed during this re-check. No Cloudflare deployment was triggered.
+
+
+### Schema reconstruction inventory (28 December 2026)
+
+The production catalog was also checked for non-table objects and Storage configuration:
+
+- Public schema has 132 indexes, 15 triggers, 50 RLS policies, 199 SECURITY DEFINER functions, and 8 non-SECURITY-DEFINER functions.
+- The public schema has no views, enums, or standalone sequences in the current catalog snapshot.
+- Four Storage buckets exist: `menu-photos`, `payment-qr`, `restaurant-logos`, and `rider-photos`. All are public, each currently has a 10 MiB upload limit and image MIME allow-list. Their bucket and object policies must be reconstructed separately from ordinary public-schema DDL.
+- Branch-related production structure is incomplete for the desired feature: `sessions.branch_id` exists, but `riders` has no `branch_id`; `rider_area_assignments` has no `branch_id`; `branch_delivery_areas` has both branch and restaurant IDs. Existing ownership checks and FKs need a deliberate migration plan, not a blind column addition.
+
+This inventory is a snapshot, not a schema dump. It narrows the work required to rebuild staging: tables/constraints/indexes/triggers/functions/grants/RLS, Auth-dependent behavior, Storage bucket policies, and synthetic fixture identities must all be covered. No database object or Storage configuration was changed.
+
+
+## Verification update (28 December 2026, 07:39 PKT)
+
+- GitHub Actions run `52210411706` for PR head `98d9f2e4171779fd8874d0be807db19c065faf96` completed successfully. The workflow conclusion is success. This is CI evidence for the configured release checks and contract fixtures, not a live Supabase integration pass.
+- Cloudflare Pages reported a successful branch-preview deployment for this same commit at `https://work-branch-scoped-rider-sec.get-order.pages.dev`. This is a preview deployment only; the canonical production site was not changed by this batch.
+- The staging project remains incomplete. Its current Supabase advisor reports 3 RLS-enabled tables without policies, 1 table without a primary key, and 1 authenticated-callable SECURITY DEFINER warning on the staging-only recovery-reset RPC. These are staging findings and must not be conflated with production.
+- Production advisor still reports 134 authenticated-callable SECURITY DEFINER warnings and leaked-password protection disabled. The 134 count is an exposure inventory, not a vulnerability count. No blanket revoke or Auth setting change was made.
+- No production/staging schema, data, RLS, grants, functions, Auth settings, frontend, or Cloudflare production deployment was changed in this verification pass.
+
+
+## Staging reconstruction progress (28 December 2026)
+
+The first controlled schema-only rebuild has now been applied to the isolated staging project `tycwwuzagdrfuidhbrqg`. Existing staging rows and the staging-only recovery helper have been preserved.
+
+Applied staging migrations:
+1. `staging_public_schema_baseline_20261228`
+2. `staging_public_acl_baseline_20261228`
+3. `staging_storage_baseline_20261228`
+4. `staging_realtime_publication_20261228`
+5. `staging_shared_table_alignment_20261228`
+
+Read-only parity verification:
+- 49 production public tables and 539 columns match staging by table/column name, type, nullability, default, identity and generated-column metadata.
+- 134 constraints, 132 indexes, 50 RLS policies, 15 triggers match.
+- 205 production public function definitions match byte-for-byte after excluding the two staging-specific recovery harness functions.
+- ACL privileges match for all 49 production tables and all 205 imported production functions.
+- Four Storage buckets and all 16 Storage policies match. No production Storage objects or files were copied.
+- Eight application tables in `supabase_realtime` match production. The separate `realtime.messages` managed publication was not recreated manually.
+- Existing staging records remain: 2 `restaurant_plans`, 3 `admin_audit_log`, and 1 `staging_admin_key` row. The four Storage buckets contain zero copied objects.
+
+### Remaining Auth configuration gate
+
+The production Supabase advisor reports anonymous sign-ins enabled; the staging advisor does not report that setting. The connected Supabase tools can inspect projects and database objects but do not expose the hosted Auth Providers toggle. Before real staff/customer/rider integration tests, enable **Allow anonymous sign-ins** in staging only:
+`https://supabase.com/dashboard/project/tycwwuzagdrfuidhbrqg/auth/providers`
+
+Do not change the production Auth setting. This staging project must remain isolated, with synthetic users and fixture data only.
+
+### Advisor interpretation
+
+Staging reports the same 3 public-callable and 134 authenticated-callable SECURITY DEFINER warnings as production. These are inherited ACL/exposure inventory warnings, not proof of vulnerabilities. The 12 RLS-enabled/no-policy tables are the same 11 production tables plus the intentionally preserved staging-only `staging_admin_key`. The extra no-primary-key advisor finding is also confined to that staging-only table. Unused-index counts are higher in empty staging and are not a production regression.
+
+### Release boundary
+
+No production Supabase schema, data, function, RLS policy, grant, Auth setting, or Cloudflare application source was changed by the staging restore. The only Cloudflare production builds triggered during this work came from temporary staging documentation/SQL files briefly committed to `main`; those four files were moved to the work branch and removed from `main`. They do not contain application code or production SQL execution. The final queued Cloudflare builds must still be checked for completion.
+
+
+## Rider photo Storage RLS finding (28 December 2026)
+
+- **Finding:** `rider-photos` upload/update/delete policies directly queried `public.rider_portal_sessions`, but that table has an intentional authenticated deny-all RLS policy.
+- **Observed effect:** real rider anonymous Auth identity successfully logged into the rider portal and received a valid portal session, but uploading to its own `rider-photos/{rider_id}/...` path returned Storage 403 `new row violates row-level security policy`.
+- **Scope:** read-only audit confirmed the same policy shape on production. No production data, RLS, Storage policy or function was changed.
+- **Fix:** a narrow `SECURITY DEFINER` predicate checks `auth.uid()`, the rider ID folder, non-revoked portal session and 30-day last-seen window. Storage insert/update/delete policies call this function rather than querying the RLS-deny-all table directly.
+- **Staging:** fix installed in the isolated staging project. Live regression must prove rider-owned upload/read/update/delete succeeds and restaurant staff/other riders cannot upload or delete the file.
+- **Production gate:** migration `supabase/migrations/20261228150000_fix_rider_photo_storage_rls.sql` is in the review branch only. Production remains unchanged pending explicit approval and full staging regression.
+
+
+## Expanded live integration result and production gate (28 December 2026)
+
+GitHub Actions run #238 passed all six jobs. The live staging job passed real anonymous Auth, branch-scoped login/resume, dine-in/takeaway customer order placement, RLS isolation, actual Realtime WebSocket branch fan-out, logo Storage ACLs, rider-photo Storage ACLs, rider portal lifecycle, fail-closed dispatch and persistent PIN lockout. Test fixtures, Auth identities and Storage objects were removed; final staging counts were zero.
+
+The rider-photo policy defect was found in both staging and production by read-only comparison. Staging was fixed and live tested using a narrowly scoped SECURITY DEFINER predicate while keeping `rider_portal_sessions` RLS deny-all. Production remains unchanged. The production migration is present in the review branch only.
+
+The CI dependency installation currently reports 9 npm audit vulnerabilities (2 moderate, 5 high, 2 critical). A non-blocking inventory step is being added to release CI so package/advisory details are visible. Do not run `npm audit fix --force`; any dependency upgrade must be reviewed and regression-tested.
+
+Production release ordering remains: PR #45 hotfix first, then PR #42 branch-aware login, then rider-photo Storage policy migration, then Cloudflare Pages deployment. None of these production changes have been applied by this verification work.

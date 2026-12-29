@@ -4,7 +4,14 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, work/branch-scoped-rider-security]
+  workflow_dispatch:
+    inputs:
+      run_staging_auth_smoke:
+        description: "Run live staging Auth/RPC tests after applying the disposable fixture"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,12 +25,85 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Inventory dependency security advisories
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities || {};
+          const packages = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+            name,
+            severity: item.severity,
+            direct: item.isDirect,
+            range: item.range,
+            fixAvailable: item.fixAvailable,
+            advisories: item.via.map(entry => typeof entry === 'string'
+              ? { dependency: entry }
+              : { title: entry.title, url: entry.url, range: entry.range }),
+          }));
+          console.log('DEPENDENCY_AUDIT_SUMMARY', JSON.stringify({ counts, packages }, null, 2));
+          NODE
+          rm -f npm-audit.json
       - name: Run release checks
         run: npm run release:check
+
+  branch-foundation-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: branch_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d branch_contract_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify branch isolation data contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d branch_contract_test -v ON_ERROR_STOP=1 -f tests/sql/branch_foundation_contract.test.sql
+
+  rider-branch-isolation-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rider_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rider_contract_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify rider branch isolation contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d rider_contract_test -v ON_ERROR_STOP=1 -f tests/sql/rider_branch_isolation_contract.test.sql
 
   payment-sql-regression:
     runs-on: ubuntu-latest
@@ -66,3 +146,51 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d getorder_test -v ON_ERROR_STOP=1 -f tests/sql/payment_core.test.sql
+
+  admin-recovery-code-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: admin_recovery_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d admin_recovery_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test one-time admin Recovery Code rotation and access controls
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d admin_recovery_test -v ON_ERROR_STOP=1 -f tests/sql/admin_recovery_code_reset.test.sql
+
+  staging-auth-multibranch-smoke:
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_staging_auth_smoke == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-staging-auth]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install integration dependencies
+        run: npm ci
+      - name: Check staging integration test syntax
+        run: node --check tests/integration/staging_multibranch_auth_smoke.mjs
+      - name: Run real Supabase anonymous Auth and multi-branch RPC smoke test
+        env:
+          SUPABASE_URL: https://tycwwuzagdrfuidhbrqg.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_tdIlCI_EHLxOvt81L16Uzw_fu3vpTCh
+        run: node tests/integration/staging_multibranch_auth_smoke.mjs
