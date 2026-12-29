@@ -538,6 +538,7 @@ try {
   await rpcOk(customerB, 'customer_bootstrap', {
     p_restaurant_id: RESTAURANT_ID, p_qr_secret: loginB.session.qr_secret, p_table_id: 'takeaway',
   });
+
   await rpcFails(customerB, 'place_customer_order_with_location', {
     p_session_id: loginB.session.id, p_table_id: 'takeaway',
     p_items: [{ id: pizzaB.id, qty: 1, variant_id: smallVariantA.id, price: 1 }],
