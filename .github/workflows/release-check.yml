@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, work/branch-scoped-rider-security]
+    branches: [main, work/branch-scoped-rider-security, work/launch-hardening-pizza-variants]
   workflow_dispatch:
     inputs:
       run_staging_auth_smoke:
@@ -52,6 +52,32 @@ jobs:
           rm -f npm-audit.json
       - name: Run release checks
         run: npm run release:check
+
+  branch-switch-guard-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: branch_switch_guard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d branch_switch_guard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify live-session branch reassignment is blocked
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d branch_switch_guard_test -v ON_ERROR_STOP=1 -f tests/sql/staff_branch_switch_guard.test.sql
 
   branch-foundation-contract:
     runs-on: ubuntu-latest
