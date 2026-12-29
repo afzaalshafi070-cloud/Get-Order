@@ -574,7 +574,7 @@ export default function CustomerPortal() {
                 )}
                 <div style={{ marginTop: 8, fontSize: 13, color: 'var(--ink)' }}>
                   {normalizeOrderItems(order.items).map((it, i) => (
-                    <div key={i} style={{ color: 'var(--ink)' }}>{it.qty} × {it.variant_name ? (it.name || itemName(menuById[String(it.id)] || it, lang)) + ' · ' + it.variant_name : itemName(menuById[String(it.id)] || it, lang)}</div>
+                    <div key={i} style={{ color: 'var(--ink)' }}>{it.qty} × {it.name || itemName(menuById[String(it.id)] || it, lang)}{it.variant_name ? ' · ' + it.variant_name : ''}</div>
                   ))}
                 </div>
                 <div style={{ fontFamily: 'var(--mono)', marginTop: 6, color: 'var(--ink)' }}>
@@ -813,7 +813,8 @@ function normalizeOrderItems(items) {
 function friendlyOrderError(message, t) {
   const m = String(message || '')
   if (m.includes('Customer session expired')) return t('cp_err_session')
-  if (m.includes('Menu item unavailable') || m.includes('Deal unavailable') || m.includes('Menu variant unavailable') || m.includes('MENU_VARIANT_REQUIRED')) return t('cp_err_unavailable')
+  if (m.includes('Menu option required') || m.includes('MENU_VARIANT_REQUIRED')) return 'Please choose a size for this item.'
+  if (m.includes('Menu option unavailable') || m.includes('Menu item unavailable') || m.includes('Deal unavailable') || m.includes('Menu variant unavailable')) return t('cp_err_unavailable')
   if (m.includes('Invalid order items')) return t('cp_err_invalid')
   if (m.includes('Delivery details required')) return t('cp_err_delivery')
   if (m.includes('RATE_LIMIT')) return t('cp_err_rate')
