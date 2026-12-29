@@ -587,7 +587,7 @@ const primaryBtn = {
 }
 function subTabStyle(active) {
   return {
-    border: 'none', borderRadius: 999, padding: '8px 16px', fontWeight: 700, fontSize: 13,
+    borderRadius: 999, padding: '8px 16px', fontWeight: 700, fontSize: 13,
     background: active ? 'var(--brand-primary)' : '#fff',
     color: active ? 'var(--brand-primary-text)' : 'var(--ink)',
     border: active ? 'none' : '1px solid var(--line)',
