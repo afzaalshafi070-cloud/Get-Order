@@ -16,7 +16,16 @@ export function useMenuItems(sessionId) {
       .select('*')
       .eq('session_id', sessionId)
       .order('sort_order', { ascending: true })
-    setItems(data || [])
+    let variants = []
+    if (Array.isArray(data) && data.length) {
+      const { data: rows, error: variantsError } = await supabase.from('menu_item_variants').select('*').eq('session_id', sessionId).order('sort_order', { ascending: true })
+      if (!variantsError && Array.isArray(rows)) variants = rows
+    }
+    const byItem = variants.reduce((map, variant) => {
+      ;(map[variant.menu_item_id] ||= []).push(variant)
+      return map
+    }, {})
+    setItems((data || []).map(item => ({ ...item, variants: byItem[item.id] || [] })))
   }, [sessionId])
 
   useEffect(() => {
