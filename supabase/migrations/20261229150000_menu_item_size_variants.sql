@@ -5,7 +5,7 @@
 ALTER TABLE public.menu_items
   ADD COLUMN IF NOT EXISTS catalog_key uuid NOT NULL DEFAULT gen_random_uuid();
 
-CREATE UNIQUE INDEX IF NOT EXISTS menu_items_id_session_uidx
+CREATE UNIQUE INDEX IF NOT EXISTS menu_items_id_session_key
   ON public.menu_items (id, session_id);
 CREATE UNIQUE INDEX IF NOT EXISTS menu_items_session_catalog_key_uidx
   ON public.menu_items (session_id, catalog_key);
@@ -62,7 +62,7 @@ $variant_fk$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS menu_item_variants_item_name_uidx
   ON public.menu_item_variants (session_id, menu_item_id, lower(name));
-CREATE INDEX IF NOT EXISTS menu_item_variants_session_item_idx
+CREATE INDEX IF NOT EXISTS menu_item_variants_session_item_order_idx
   ON public.menu_item_variants (session_id, menu_item_id, sort_order);
 
 ALTER TABLE public.menu_item_variants ENABLE ROW LEVEL SECURITY;
