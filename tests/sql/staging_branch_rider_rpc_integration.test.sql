@@ -122,8 +122,8 @@ BEGIN
   v_rows := public.staff_list_riders(
     '22222222-2222-4222-8222-222222222222','test-tab-secret-b'
   );
-  IF jsonb_array_length(v_rows)<>1 OR (v_rows->0->>'id')::uuid<>v_legacy THEN
-    RAISE EXCEPTION 'FAIL: Branch B rider list exposed Branch A rider: %',v_rows;
+  IF jsonb_array_length(v_rows)<>0 THEN
+    RAISE EXCEPTION 'FAIL: Branch B rider list exposed a rider assigned to Branch A: %',v_rows;
   END IF;
 
   -- Profile RPC must ignore rider-supplied area, including an unconfigured name.
