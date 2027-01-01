@@ -17,10 +17,10 @@ VALUES
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','__go_rider_rpc_fixture__','Branch A',true,true),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','__go_rider_rpc_fixture__','Branch B',false,true);
 
-INSERT INTO public.sessions (id,user_id,restaurant_id,restaurant_name,is_active,branch_id,shift_started_at)
+INSERT INTO public.sessions (id,restaurant_id,restaurant_name,is_active,branch_id,shift_started_at)
 VALUES
- ('11111111-1111-4111-8111-111111111111','10000000-0000-4000-8000-000000000001','__go_rider_rpc_fixture__','Get Order Rider RPC Fixture',true,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now()),
- ('22222222-2222-4222-8222-222222222222','10000000-0000-4000-8000-000000000002','__go_rider_rpc_fixture__','Get Order Rider RPC Fixture',true,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now());
+ ('11111111-1111-4111-8111-111111111111','__go_rider_rpc_fixture__','Get Order Rider RPC Fixture',true,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now()),
+ ('22222222-2222-4222-8222-222222222222','__go_rider_rpc_fixture__','Get Order Rider RPC Fixture',true,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',now());
 
 INSERT INTO public.staff_access (session_id,user_id,tab_secret)
 VALUES
