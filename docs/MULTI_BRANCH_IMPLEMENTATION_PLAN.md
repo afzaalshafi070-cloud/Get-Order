@@ -342,3 +342,8 @@ The live staging smoke test passed after the rider-photo Storage RLS correction.
 The live Storage test exposed a rider-photo policy bug that also existed in production. Staging is fixed with `rider_portal_can_manage_photo(text)`, a narrowly scoped SECURITY DEFINER predicate. Production remains unchanged; the production migration is ready in this PR and must be approved and applied as part of the controlled release.
 
 Production rollout remains gated by hotfix PR #45 first, then this PR, then the rider-photo Storage policy migration, followed by Cloudflare Pages deployment. Branch Preview is not safe for data-entry testing because its current environment variables point to Production Supabase. Do not use Preview to submit orders.
+
+
+### Fresh staging smoke rerun (2 January 2027)
+
+The isolated CI fixture was reset and re-seeded on staging only before the latest real Auth/Data API/Realtime smoke run. Legacy staging Auth identities were preserved because deleting them triggers protected order-field updates; no production data or schema was changed.
